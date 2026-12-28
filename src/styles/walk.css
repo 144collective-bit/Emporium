@@ -195,6 +195,45 @@
 .city.is-looking .walk-look {
   opacity: 0;
 }
+/* Waking at home (docs/spawn-plan.md Phase 4): the street outside still loading, a line and its bar in the middle under
+   the header, below the "look around" hint and a touch screen's toast */
+.street-line {
+  position: absolute;
+  top: calc(var(--head-h) + 60px);
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  gap: 7px;
+  width: 210px;
+  margin: 0;
+  padding: 8px 14px 9px;
+  background: #0b0a12d0;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.street-line[hidden] {
+  display: none;
+}
+.street-line b {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+}
+.street-line i {
+  height: 3px;
+  background: linear-gradient(var(--p-cyan) 0 0) 0 / calc(var(--p, 0) * 100%) 100% no-repeat #ffffff24;
+}
+/* (the narrowest phones, where a toast takes two lines) */
+@media (max-width: 380px) {
+  .street-line {
+    top: calc(var(--head-h) + 82px);
+  }
+}
 /* While the mouse is captured, a small crosshair marks the centre */
 .walk-crosshair {
   display: none;

@@ -857,6 +857,13 @@ export interface Item {
   /** Carried in the right hand (put away while Degen holds a gun) */
   held?: boolean;
 }
+/** An item as `items()` lists it: a function's pieces are cut the first time somebody wears it (docs/spawn-plan.md 3b4) */
+type Cut = Omit<Item, 'pieces'> & { pieces: Piece[] | (() => Piece[]) };
+/** Worked out the first time it's asked for */
+const once = <T>(make: () => T) => {
+  let made: { v: T } | null = null;
+  return () => (made ??= { v: make() }).v;
+};
 
 /** The art's skin tone: the hands and the eye opening when an outfit doesn't say (docs/faces-plan.md) */
 export const SKIN = '#e8c39e';
@@ -872,7 +879,7 @@ const WHITE = '#f3f2f7';
 const PATCH = '#dedce8';
 /** Shirts a shade under white, so the key light doesn't bloom them */
 const SHIRT = '#e4e3ea';
-const GOLD = '#e2b04a';
+export const GOLD = '#e2b04a';
 
 const itemsCache: Partial<Record<string, Item[]>> = {};
 
@@ -1200,7 +1207,7 @@ export function items(q: Detail, hero = false): Item[] {
   if (itemsCache[key]) return itemsCache[key]!;
   /** Ring segments at this detail level */
   const R = (n: number) => Math.max(5, Math.round(n * [0.36, 0.7, 1, 1.5][q]));
-  bend = q === 3 ? 0.02 : q === 2 ? 0.03 : 0;
+  const fineness = (bend = q === 3 ? 0.02 : q === 2 ? 0.03 : 0);
   /**
    * The tops' bodies keep the phone's rings on the desktop until their own phases (3 and 4) smooth them,
    * and the trousers take 28: the counts the clipping test holds (finer tops over the hips met the
@@ -1598,22 +1605,24 @@ export function items(q: Detail, hero = false): Item[] {
     const [, hw, hd, z = 0] = secAt(HEAD, y);
     return { hw, zf: z + hd, zb: z - hd };
   };
-  const insideHead = (x: number, y: number, z: number) => {
-    if (hero) return inHead(x, y, z);
-    if (y < HEAD[0][0] || y > HEAD_HI) return false;
+  /** Inside the head at one height, its section found once (`headR()` asks two dozen times at each) */
+  const insideHeadAt = (y: number): ((x: number, z: number) => boolean) => {
+    if (hero) return (x, z) => inHead(x, y, z);
+    if (y < HEAD[0][0] || y > HEAD_HI) return () => false;
     const [, hw, hd, zc = 0] = secAt(HEAD, y);
-    return Math.abs(x / hw) ** HN + Math.abs((z - zc) / hd) ** HN < 1;
+    return (x, z) => Math.abs(x / hw) ** HN + Math.abs((z - zc) / hd) ** HN < 1;
   };
   /** How far the head's surface is from its middle at height y, along (dx, dz) */
   const headR = (y: number, dx: number, dz: number) => {
     const { zf, zb } = headAt(y);
     const zc = (zf + zb) / 2;
-    if (!insideHead(0, y, zc)) return 0;
+    const within = insideHeadAt(y);
+    if (!within(0, zc)) return 0;
     let lo = 0;
     let hi = 0.2;
     for (let k = 0; k < 22; k++) {
       const m = (lo + hi) / 2;
-      if (insideHead(dx * m, y, zc + dz * m)) lo = m;
+      if (within(dx * m, zc + dz * m)) lo = m;
       else hi = m;
     }
     return lo;
@@ -1996,7 +2005,7 @@ export function items(q: Detail, hero = false): Item[] {
   })();
   // Twists: locs from the crown hanging round the back and sides, clear of the ears (above them at the sides, to the
   // nape at the back), never over the face
-  const twists = (() => {
+  const twists = () => {
     const n = [0, 8, 14, 18][q];
     const out: THREE.BufferGeometry[] = [];
     for (let k = 0; k < n; k++) {
@@ -2015,9 +2024,9 @@ export function items(q: Detail, hero = false): Item[] {
       out.push(tube(pts, 0.0065, q === 3 ? 8 : q === 2 ? 6 : 4, q === 1 ? 3 : q === 2 ? 5 : 6));
     }
     return out;
-  })();
+  };
   // The high-top: a tall flat top over a fade, snug to the head at its foot (`hightopHair`: `hightop` is the sneaker)
-  const hightopHair = (() => {
+  const hightopHair = () => {
     // (sized from the head itself, its brow and all, every way out from its middle)
     const at = (y: number, g: number): Sec => {
       const { zf, zb } = headAt(y);
@@ -2029,7 +2038,7 @@ export function items(q: Detail, hero = false): Item[] {
     const [, hw, hd, zc] = at(0.178, 0.006);
     const secs: Sec[] = [at(0.166, 0.0012), at(0.172, 0.004), [0.178, hw, hd, zc], [0.23, hw * 1.04, hd * 1.03, zc], [0.282, hw * 1.05, hd * 1.04, zc], [0.29, hw, hd, zc], [0.2915, 0.002, 0.002, zc]];
     return openLoft(secs, R(20), 3.2);
-  })();
+  };
   // Long: to the jaw at the sides and the back, framing the face, falling straight below the cheekbones
   const LONG_END = 0.02;
   const LONG_HANG = 0.12;
@@ -2037,22 +2046,22 @@ export function items(q: Detail, hero = false): Item[] {
     const f = Math.sin(a);
     return f > 0.55 ? hairline(a) : LONG_END + (hairline(a) - LONG_END) * ease(f, 0.2, 0.55);
   };
-  const hairs: Record<HairCut, THREE.BufferGeometry[]> = {
-    buzz: [hairShell(CUT_GAP.buzz)],
-    crop: [hairShell(CUT_GAP.crop)],
-    curls: [hairShell(CUT_GAP.curls)],
-    bun: [hairShell(CUT_GAP.bun), bun],
-    twists: [hairShell(CUT_GAP.twists)],
+  const hairs: Record<HairCut, () => THREE.BufferGeometry[]> = {
+    buzz: () => [hairShell(CUT_GAP.buzz)],
+    crop: () => [hairShell(CUT_GAP.crop)],
+    curls: () => [hairShell(CUT_GAP.curls)],
+    bun: () => [hairShell(CUT_GAP.bun), bun],
+    twists: () => [hairShell(CUT_GAP.twists)],
     // (the fade in fewer rows: above its foot the block hides it)
-    hightop: [hairShell(CUT_GAP.hightop, Infinity, { more: 0.6 }), hightopHair],
-    long: [hairShell(CUT_GAP.long, Infinity, { line: longLine, hang: LONG_HANG, more: q === 1 ? 1.6 : 2.2 })],
+    hightop: () => [hairShell(CUT_GAP.hightop, Infinity, { more: 0.6 }), hightopHair()],
+    long: () => [hairShell(CUT_GAP.long, Infinity, { line: longLine, hang: LONG_HANG, more: q === 1 ? 1.6 : 2.2 })],
   };
   /** The hair left showing under a hat (or a helmet): close to the scalp at the back, below the lowest hat's band */
   const NAPE_TOP = 0.162;
-  const nape = hairShell(() => 0.0012, NAPE_TOP);
+  const nape = () => hairShell(() => 0.0012, NAPE_TOP);
   // (long hair still hangs below a hat)
   // (only round the sides and the back, rising to the band at the sides, clear of the brow)
-  const longUnder = hairShell((y, a) => 0.0012 + overEars(y, a), NAPE_TOP, {
+  const longUnder = () => hairShell((y, a) => 0.0012 + overEars(y, a), NAPE_TOP, {
     line: (a) => LONG_END + (NAPE_TOP + 0.01 - LONG_END) * ease(Math.sin(a), -0.05, 0.2),
     hang: LONG_HANG,
     more: 2.2,
@@ -2063,7 +2072,7 @@ export function items(q: Detail, hero = false): Item[] {
   // (and under a snapback, the hair up under its crown: what shows through the opening at its back, and at the
   // temples under its band, worn as high as it is)
   const CAPFILL_TOP = 0.214;
-  const capFill = q >= 2 ? hairShell(() => 0.001, CAPFILL_TOP, { line: (a) => Math.max(hairline(a), NAPE_TOP - 0.004) }) : null;
+  const capFill = q >= 2 ? () => hairShell(() => 0.001, CAPFILL_TOP, { line: (a) => Math.max(hairline(a), NAPE_TOP - 0.004) }) : null;
 
   // The cap: six panels close over the crown, rising a touch higher than the head, the brim from the band
   const CAP_GAP = (y: number) => 0.003 + 0.011 * THREE.MathUtils.smoothstep(y, 0.176, HEAD_HI);
@@ -2403,9 +2412,9 @@ export function items(q: Detail, hero = false): Item[] {
       mark: fit ? boxAt(0.042, 0.042, BOX_Y + 0.003, 0.0022, 4) : boxAt(0.0254, 0.0254, BOX_Y, 0.0022, 2),
     };
   };
-  const snap = q >= 2 ? { cap: snapback(false), back: snapback(true), fitted: snapback(false, true) } : null;
+  const snap = q >= 2 ? { cap: () => snapback(false), back: () => snapback(true), fitted: once(() => snapback(false, true)) } : null;
   /** The snapback's pieces: its cloth, the darker underbrim and strap, the seams, and the box on its front */
-  const snapPieces = (s: NonNullable<typeof snap>['cap']): Piece[] => [
+  const snapPieces = (s: ReturnType<typeof snapback>): Piece[] => [
     P('head', one(s.crown), 'cap'),
     P('head', s.under, 'cap', { shade: 0.62 }),
     P('head', one(s.seams), 'cap', { shade: 0.6, detail: true }),
@@ -2846,11 +2855,11 @@ export function items(q: Detail, hero = false): Item[] {
     const edge = loop((a) => { const [x, y, z] = rimAt(a, 1, false); return [x, y - T / 2, z]; }, na, T / 2, q === 3 ? 6 : 4);
     return { shell: [shell.geo, sheet(false), edge], under: sheet(true), ridge };
   };
-  const knit = q >= 2 ? { beanie: knitBeanie(), skully: knitSkully(), hard: hardShell() } : null;
-  const soft = q >= 2 ? { low: softBucket(true), high: softBucket(false) } : null;
+  const knit = q >= 2 ? { beanie: once(knitBeanie), skully: once(knitSkully), hard: once(hardShell) } : null;
+  const soft = q >= 2 ? { low: () => softBucket(true), high: () => softBucket(false) } : null;
   /** Nothing on the eyes: the bucket hat's worn low */
   const bareEyes = (o: Outfit) => !eyesOf(o) && !coversEyes(o.faceGear);
-  const softPieces = (b: NonNullable<typeof soft>['low']): Piece[] => [
+  const softPieces = (b: ReturnType<typeof softBucket>): Piece[] => [
     P('head', one(b.cloth), 'bucket'),
     P('head', b.under, 'bucket', { shade: 0.66 }),
     P('head', one(b.seams), 'bucket', { shade: 0.6, detail: true }),
@@ -4758,16 +4767,23 @@ export function items(q: Detail, hero = false): Item[] {
       return false;
     };
     const mid = (y: number) => secAtSorted(mainSorted, Math.max(lo, y))[3] ?? 0;
+    // (the shoulder's top is looked for down the same heights whatever the x: each shell's half width there, and how
+    // much of `inside()`'s sum its middle takes, worked out once a top; it was a fifth of making the wardrobe)
+    const rows: { y: number; shells: [number, number, number][] }[] = [];
+    for (let y = 0.5; y > 0.2; y -= 0.002) {
+      const z = mid(y);
+      const at = shells.flatMap(([ss, k]): [number, number, number][] => {
+        if (y < ss[0][0] || y > ss[ss.length - 1][0]) return [];
+        const [, hw, hd, zc = 0] = secAtSorted(ss, y);
+        return [[hw, k, Math.abs((z - zc) / hd) ** k]];
+      });
+      if (at.length) rows.push({ y, shells: at });
+    }
     const tops = new Map<number, number>();
     const topAt = (x: number) => {
       let top = tops.get(x);
       if (top === undefined) {
-        top = 0.2;
-        for (let y = 0.5; y > 0.2; y -= 0.002)
-          if (inside(x, y, mid(y))) {
-            top = y;
-            break;
-          }
+        top = rows.find((r) => r.shells.some(([hw, k, rest]) => Math.abs(x / hw) ** k + rest < 1))?.y ?? 0.2;
         tops.set(x, top);
       }
       return top;
@@ -4884,12 +4900,12 @@ export function items(q: Detail, hero = false): Item[] {
   const B = -0.3;
   // Per top, its items: the necklace and its pendant (the puffer's high collar covers it), the backpack and its
   // straps, the crossbody bag, the skateboard, the duffel and its strap, the wings
-  const OVER = TORSOS.flatMap((t): Item[] => {
+  const OVER = TORSOS.flatMap((t): Cut[] => {
     const o = torsoOf(t);
     const top = (x: number) => o.topAt(x) + 0.05;
     const sx = t.strapX;
     // The necklace: round the neck under the collar and down onto the chest
-    const necklace = [
+    const necklace = once(() => [
       strapOver(
         t,
         [
@@ -4907,10 +4923,10 @@ export function items(q: Detail, hero = false): Item[] {
         0.002,
         true
       ),
-    ];
-    const pendant = new THREE.OctahedronGeometry(0.024).scale(0.9, 1.25, 0.5).translate(0, 0.265, o.front(0, 0.265) + t.over + 0.018);
+    ]);
+    const pendant = once(() => new THREE.OctahedronGeometry(0.024).scale(0.9, 1.25, 0.5).translate(0, 0.265, o.front(0, 0.265) + t.over + 0.018));
     const BK = o.back;
-    const backpack = [
+    const backpack = once(() => [
       rb(0.21, 0.25, 0.09, 0.03, 0, 0.24, BK(0, 0.24) - 0.04),
       rb(0.15, 0.08, 0.03, 0.012, 0, 0.17, BK(0, 0.17) - 0.09),
       ...[-1, 1].map((s) =>
@@ -4922,9 +4938,9 @@ export function items(q: Detail, hero = false): Item[] {
           [s * 0.105, 0.13, F],
         ], 0.009)
       ),
-    ];
+    ]);
     const cx = Math.max(0.12, sx);
-    const crossbody = [
+    const crossbody = once(() => [
       rb(0.12, 0.09, 0.045, 0.016, 0.105, 0.03, o.front(0.105, 0.03) + 0.022),
       strapOver(t, [
         [0.1, 0.07, F],
@@ -4935,18 +4951,18 @@ export function items(q: Detail, hero = false): Item[] {
         [0.06, 0.12, B],
         [0.15, 0.05, 0],
       ], 0.008),
-    ];
+    ]);
     const deckZ = BK(0, 0.2) - 0.04;
-    const deck = new THREE.CapsuleGeometry(0.08, 0.4, q === 3 ? 6 : 4, R(12)).scale(1, 1, 0.13).translate(0, 0.2, deckZ);
-    const trucks = [0.42, 0.0].map((y) => new THREE.BoxGeometry(0.13, 0.018, 0.018).translate(0, y, deckZ - 0.024));
-    const wheels = [0.42, 0.0].flatMap((y) => [-0.065, 0.065].map((x) => new THREE.CylinderGeometry(0.02, 0.02, 0.022, R(10)).rotateZ(Math.PI / 2).translate(x, y, deckZ - 0.038)));
+    const deck = once(() => new THREE.CapsuleGeometry(0.08, 0.4, q === 3 ? 6 : 4, R(12)).scale(1, 1, 0.13).translate(0, 0.2, deckZ));
+    const trucks = once(() => [0.42, 0.0].map((y) => new THREE.BoxGeometry(0.13, 0.018, 0.018).translate(0, y, deckZ - 0.024)));
+    const wheels = once(() => [0.42, 0.0].flatMap((y) => [-0.065, 0.065].map((x) => new THREE.CylinderGeometry(0.02, 0.02, 0.022, R(10)).rotateZ(Math.PI / 2).translate(x, y, deckZ - 0.038))));
     // The duffel: a long round bag slung across the back from the right shoulder to the left hip, its ends piped,
     // a handle along the top and a strap over the chest
     const duffelZ = BK(0, 0.2) - 0.07;
     const slung = (g: THREE.BufferGeometry) => g.rotateZ(-0.75).translate(0, 0.2, duffelZ);
     const L = 0.18;
     const DR = 0.074;
-    const duffelBody = slung(
+    const duffelBody = once(() => slung(
       loft(
         // (its ends rounded: a quarter round in rows)
         [0, 1, 2, 3].flatMap((k): Sec[] => {
@@ -4960,11 +4976,11 @@ export function items(q: Detail, hero = false): Item[] {
         }),
         R(16)
       )
-    );
-    const duffelEnds = [-1, 1].map((e) => slung(new THREE.TorusGeometry(DR - 0.006, 0.0045, q === 3 ? 6 : 4, R(16)).rotateX(Math.PI / 2).translate(0, e * (L - 0.004), 0)));
-    const duffelHandle = slung(tube([[0, -0.07, -DR + 0.004], [0, -0.055, -DR - 0.026], [0, 0.055, -DR - 0.026], [0, 0.07, -DR + 0.004]], 0.007, R(12), q === 3 ? 8 : 5));
+    ));
+    const duffelEnds = once(() => [-1, 1].map((e) => slung(new THREE.TorusGeometry(DR - 0.006, 0.0045, q === 3 ? 6 : 4, R(16)).rotateX(Math.PI / 2).translate(0, e * (L - 0.004), 0))));
+    const duffelHandle = once(() => slung(tube([[0, -0.07, -DR + 0.004], [0, -0.055, -DR - 0.026], [0, 0.055, -DR - 0.026], [0, 0.07, -DR + 0.004]], 0.007, R(12), q === 3 ? 8 : 5)));
     const dx = Math.max(0.11, sx);
-    const duffelStrap = strapOver(t, [
+    const duffelStrap = once(() => strapOver(t, [
       [0.11, 0.33, B],
       [dx, top(dx), o.mid(0.36)],
       [0.09, 0.36, F],
@@ -4972,7 +4988,7 @@ export function items(q: Detail, hero = false): Item[] {
       [-0.12, 0.06, F],
       [-0.15, 0.03, 0],
       [-0.12, 0.05, B],
-    ], 0.011);
+    ], 0.011));
     /*
      * The bags of Phase 5 (docs/wardrobe-plan.md): a sling bag diagonal on the back, its strap over the right shoulder
      * and down the chest to the left hip; a chest rig, a wide pouch on the chest on two shoulder straps that cross on
@@ -5000,17 +5016,17 @@ export function items(q: Detail, hero = false): Item[] {
     // The sling: on the back, from high on the left (-x) down to the right
     const SA = -0.88;
     const [slX, slY, slW, slH, slD] = [0.01, 0.245, 0.2, 0.09, 0.05];
-    const slZ = seat(slX, slY, slW, slH, SA, -1) - slD / 2 - 0.004;
-    const slingBody = placed(rb(slW, slH, slD, 0.03), SA, slX, slY, slZ);
-    const slingDetail = detailed
+    const slZ = once(() => seat(slX, slY, slW, slH, SA, -1) - slD / 2 - 0.004);
+    const slingBody = once(() => placed(rb(slW, slH, slD, 0.03), SA, slX, slY, slZ()));
+    const slingDetail = once(() => detailed
       ? [
           // (a zip along its outer face's top edge, its pull, and a small zipped pocket lower down)
-          placed(bx(slW - 0.04, 0.0035, 0.003, 0.001), SA, slX - Math.sin(SA) * 0.022, slY + Math.cos(SA) * 0.022, slZ - slD / 2 - 0.001),
-          pull(slX + Math.cos(SA) * 0.07 - Math.sin(SA) * 0.022, slY + Math.sin(SA) * 0.07 + Math.cos(SA) * 0.022, slZ - slD / 2 - 0.004, SA),
-          placed(bx(0.09, 0.035, 0.006, 0.006), SA, slX + Math.sin(SA) * 0.014, slY - Math.cos(SA) * 0.014, slZ - slD / 2 - 0.002),
+          placed(bx(slW - 0.04, 0.0035, 0.003, 0.001), SA, slX - Math.sin(SA) * 0.022, slY + Math.cos(SA) * 0.022, slZ() - slD / 2 - 0.001),
+          pull(slX + Math.cos(SA) * 0.07 - Math.sin(SA) * 0.022, slY + Math.sin(SA) * 0.07 + Math.cos(SA) * 0.022, slZ() - slD / 2 - 0.004, SA),
+          placed(bx(0.09, 0.035, 0.006, 0.006), SA, slX + Math.sin(SA) * 0.014, slY - Math.cos(SA) * 0.014, slZ() - slD / 2 - 0.002),
         ]
-      : [];
-    const slingStrap = strapOver(t, [
+      : []);
+    const slingStrap = once(() => strapOver(t, [
       [slX - Math.cos(SA) * 0.1, slY - Math.sin(SA) * 0.1, B],
       [-sx, top(-sx), o.mid(0.36)],
       [-0.085, 0.34, F],
@@ -5018,20 +5034,20 @@ export function items(q: Detail, hero = false): Item[] {
       [0.12, 0.07, F],
       [0.155, 0.06, 0],
       [slX + Math.cos(SA) * 0.1, slY + Math.sin(SA) * 0.1, B],
-    ], 0.008);
+    ], 0.008));
     // The chest rig: its pouch across the chest
     const [rgY, rgW, rgH, rgD] = [0.205, 0.2, 0.085, 0.045];
-    const rgZ = seat(0, rgY, rgW, rgH, 0, 1) + rgD / 2 + 0.004;
-    const rigBody = rb(rgW, rgH, rgD, 0.016, 0, rgY, rgZ);
-    const rigDetail = detailed
+    const rgZ = once(() => seat(0, rgY, rgW, rgH, 0, 1) + rgD / 2 + 0.004);
+    const rigBody = once(() => rb(rgW, rgH, rgD, 0.016, 0, rgY, rgZ()));
+    const rigDetail = once(() => detailed
       ? [
           // (two zips across its front, a pull on each, and a buckle where each side strap meets it)
-          ...[0.022, -0.004].map((dy) => bx(rgW - 0.03, 0.0035, 0.003, 0.001, 0, rgY + dy, rgZ + rgD / 2 + 0.001)),
-          ...[0.022, -0.004].map((dy, i) => pull((i ? -1 : 1) * 0.07, rgY + dy - 0.006, rgZ + rgD / 2 + 0.003)),
-          ...[-1, 1].map((s) => bx(0.012, 0.024, 0.008, 0.002, s * (rgW / 2 + 0.006), rgY, rgZ - 0.004)),
+          ...[0.022, -0.004].map((dy) => bx(rgW - 0.03, 0.0035, 0.003, 0.001, 0, rgY + dy, rgZ() + rgD / 2 + 0.001)),
+          ...[0.022, -0.004].map((dy, i) => pull((i ? -1 : 1) * 0.07, rgY + dy - 0.006, rgZ() + rgD / 2 + 0.003)),
+          ...[-1, 1].map((s) => bx(0.012, 0.024, 0.008, 0.002, s * (rgW / 2 + 0.006), rgY, rgZ() - 0.004)),
         ]
-      : [];
-    const rigStraps = [-1, 1].flatMap((s) => [
+      : []);
+    const rigStraps = once(() => [-1, 1].flatMap((s) => [
       strapOver(t, [
         [s * 0.075, rgY + rgH / 2 - 0.004, F],
         [s * 0.085, 0.33, F],
@@ -5046,21 +5062,21 @@ export function items(q: Detail, hero = false): Item[] {
         [s * 0.16, 0.2, 0],
         [s * (rgW / 2 + 0.004), rgY, F],
       ], 0.006),
-    ]);
+    ]));
     // The waist bag across the chest: rising to the left (+x) shoulder
     const WA = 0.42;
     const [wbX, wbY, wbW, wbH, wbD] = [0.015, 0.25, 0.17, 0.068, 0.05];
-    const wbZ = seat(wbX, wbY, wbW, wbH, WA, 1) + wbD / 2 + 0.004;
-    const waistBody = placed(rb(wbW, wbH, wbD, 0.026), WA, wbX, wbY, wbZ);
-    const waistDetail = detailed
+    const wbZ = once(() => seat(wbX, wbY, wbW, wbH, WA, 1) + wbD / 2 + 0.004);
+    const waistBody = once(() => placed(rb(wbW, wbH, wbD, 0.026), WA, wbX, wbY, wbZ()));
+    const waistDetail = once(() => detailed
       ? [
-          placed(bx(wbW - 0.04, 0.0035, 0.003, 0.001), WA, wbX - Math.sin(WA) * 0.016, wbY + Math.cos(WA) * 0.016, wbZ + wbD / 2 + 0.001),
-          pull(wbX + Math.cos(WA) * 0.055 - Math.sin(WA) * 0.016, wbY + Math.sin(WA) * 0.055 + Math.cos(WA) * 0.016 - 0.006, wbZ + wbD / 2 + 0.003, WA),
+          placed(bx(wbW - 0.04, 0.0035, 0.003, 0.001), WA, wbX - Math.sin(WA) * 0.016, wbY + Math.cos(WA) * 0.016, wbZ() + wbD / 2 + 0.001),
+          pull(wbX + Math.cos(WA) * 0.055 - Math.sin(WA) * 0.016, wbY + Math.sin(WA) * 0.055 + Math.cos(WA) * 0.016 - 0.006, wbZ() + wbD / 2 + 0.003, WA),
           // (the strap's buckle where it comes off the bag's low end)
           placed(bx(0.026, 0.016, 0.007, 0.002), WA, wbX - Math.cos(WA) * (wbW / 2 + 0.03), wbY - Math.sin(WA) * (wbW / 2 + 0.03), seat(wbX - Math.cos(WA) * (wbW / 2 + 0.03), wbY - Math.sin(WA) * (wbW / 2 + 0.03), 0.03, 0.02, WA, 1) + 0.008),
         ]
-      : [];
-    const waistStrap = strapOver(t, [
+      : []);
+    const waistStrap = once(() => strapOver(t, [
       [wbX + Math.cos(WA) * (wbW / 2 - 0.01), wbY + Math.sin(WA) * (wbW / 2 - 0.01), F],
       [0.1, 0.34, F],
       [sx, top(sx), o.mid(0.36)],
@@ -5069,10 +5085,10 @@ export function items(q: Detail, hero = false): Item[] {
       [-0.14, 0.12, B],
       [-0.16, 0.13, 0],
       [wbX - Math.cos(WA) * (wbW / 2 - 0.01), wbY - Math.sin(WA) * (wbW / 2 - 0.01), F],
-    ], 0.0075);
+    ], 0.0075));
     // The backpack's single-figure detail
     const packZ = BK(0, 0.24) - 0.04;
-    const packDetail = detailed
+    const packDetail = once(() => detailed
       ? [
           // (the grab handle over its top, the main zip round its top edge with two pulls, the front pocket's zip)
           tube([[-0.03, 0.362, packZ + 0.012], [-0.022, 0.382, packZ + 0.008], [0.022, 0.382, packZ + 0.008], [0.03, 0.362, packZ + 0.012]], 0.0045, R(10), 4),
@@ -5082,8 +5098,8 @@ export function items(q: Detail, hero = false): Item[] {
           // (a compression strap down each side)
           ...[-1, 1].map((s) => bx(0.004, 0.17, 0.016, 0.0015, s * 0.107, 0.24, packZ)),
         ]
-      : [];
-    const sternum = detailed
+      : []);
+    const sternum = once(() => detailed
       ? [
           strapOver(t, [
             [-0.1, 0.262, F],
@@ -5092,27 +5108,27 @@ export function items(q: Detail, hero = false): Item[] {
           ], 0.0045, 0.006),
           bx(0.024, 0.014, 0.008, 0.002, 0, 0.262, o.front(0, 0.262) + t.over + 0.02),
         ]
-      : [];
+      : []);
     // The duffel's: a zip along its top, two pulls, a wrap round the handle
-    const duffelDetail = detailed
+    const duffelDetail = once(() => detailed
       ? [
           slung(tube([[0.036, -L + 0.03, -DR * 0.9 + 0.002], [0.036, L - 0.03, -DR * 0.9 + 0.002]], 0.0025, 4, 4)),
           ...[-0.05, 0.06].map((y) => slung(bx(0.012, 0.007, 0.004, 0.0015, 0.04, y, -DR * 0.92 - 0.004))),
           slung(bx(0.022, 0.034, 0.022, 0.008, 0, 0, -DR - 0.026)),
         ]
-      : [];
+      : []);
     const is = (o: Outfit) => o.kind === t.kind;
     const k = t.kind;
-    const phones = NECKS[k] ? fitPhones(t, NECKS[k]!) : null;
+    const phones = NECKS[k] ? once(() => fitPhones(t, NECKS[k]!)) : null;
     return [
       ...(phones
         ? [
             {
               id: `headphones-${k}`,
               when: (o: Outfit) => !!o.headphones && is(o) && !(hoodie(o) && o.hood),
-              pieces: [
-                P('torso', one(headphones.map((g) => g.clone().applyMatrix4(phones))), 'headphones', { detail: true }),
-                ...(cushions.length ? [P('torso', one(cushions.map((g) => g.clone().applyMatrix4(phones))), 'headphones', { shade: 0.45, detail: true })] : []),
+              pieces: () => [
+                P('torso', one(headphones.map((g) => g.clone().applyMatrix4(phones()))), 'headphones', { detail: true }),
+                ...(cushions.length ? [P('torso', one(cushions.map((g) => g.clone().applyMatrix4(phones()))), 'headphones', { shade: 0.45, detail: true })] : []),
               ],
             },
           ]
@@ -5120,10 +5136,10 @@ export function items(q: Detail, hero = false): Item[] {
       ...(k === 'puffer' || k === 'vest' || k === 'shell'
         ? []
         : [
-            { id: `necklace-${k}`, when: (o: Outfit) => !!o.necklace && is(o) && !pendantOf(o), pieces: [P('torso', one(necklace), GOLD), P('torso', pendant, '#9ff8ff')] },
+            { id: `necklace-${k}`, when: (o: Outfit) => !!o.necklace && is(o) && !pendantOf(o), pieces: () => [P('torso', one(necklace()), GOLD), P('torso', pendant(), '#9ff8ff')] },
             // A character's own pendant on the chain in the diamond's place (docs/characters-plan.md: Smilex's PulseChain symbol)
             ...(heads && q >= 2
-              ? heads.ids.flatMap((id): Item[] => {
+              ? heads.ids.flatMap((id): Cut[] => {
                   const parts = heads!.pendant(id, q as 2 | 3);
                   if (!parts) return [];
                   const at = new THREE.Matrix4().makeTranslation(0, 0.258, o.front(0, 0.258) + t.over + 0.012);
@@ -5132,8 +5148,8 @@ export function items(q: Detail, hero = false): Item[] {
                       id: `necklace-${id}-${k}`,
                       when: (o: Outfit) => !!o.necklace && is(o) && o.character === id,
                       // (his own chain where he has one: Smilex's chunky curb links, along the cord's own path)
-                      pieces: [
-                        P('torso', one(heads!.chain(id, q as 2 | 3, (necklace[0] as THREE.TubeGeometry).parameters.path) ?? necklace), GOLD),
+                      pieces: () => [
+                        P('torso', one(heads!.chain(id, q as 2 | 3, (necklace()[0] as THREE.TubeGeometry).parameters.path) ?? necklace()), GOLD),
                         ...parts.map((h) => P('torso', one(h.geos.map((g) => g.clone().applyMatrix4(at))), h.color)),
                       ],
                     },
@@ -5144,53 +5160,53 @@ export function items(q: Detail, hero = false): Item[] {
       {
         id: `backpack-${k}`,
         when: (o) => !!o.backpack && is(o),
-        pieces: [
-          P('torso', one(backpack), 'backpack', CHEST),
-          ...(detailed ? [P('torso', one(packDetail), 'backpack', { shade: 0.7, detail: true, ...CHEST }), P('torso', one(sternum), 'backpack', { shade: 0.6, detail: true })] : []),
+        pieces: () => [
+          P('torso', one(backpack()), 'backpack', CHEST),
+          ...(detailed ? [P('torso', one(packDetail()), 'backpack', { shade: 0.7, detail: true, ...CHEST }), P('torso', one(sternum()), 'backpack', { shade: 0.6, detail: true })] : []),
         ],
       },
-      { id: `crossbody-${k}`, when: (o) => !!o.crossbody && is(o), pieces: [P('torso', one(crossbody), 'crossbody')] },
+      { id: `crossbody-${k}`, when: (o) => !!o.crossbody && is(o), pieces: () => [P('torso', one(crossbody()), 'crossbody')] },
       {
         id: `board-${k}`,
         when: (o) => !!o.board && is(o),
-        pieces: [P('torso', deck, 'board', CHEST), P('torso', one(trucks), '#8b889c', { detail: true, ...CHEST }), P('torso', one(wheels), WHITE, { detail: true, ...CHEST })],
+        pieces: () => [P('torso', deck(), 'board', CHEST), P('torso', one(trucks()), '#8b889c', { detail: true, ...CHEST }), P('torso', one(wheels()), WHITE, { detail: true, ...CHEST })],
       },
       {
         id: `duffel-${k}`,
         when: (o) => !!o.duffel && is(o),
-        pieces: [
-          P('torso', one([duffelBody, duffelHandle]), 'duffel', CHEST),
-          P('torso', one(duffelEnds), 'duffel', { shade: 0.6, ...CHEST }),
-          P('torso', duffelStrap, 'duffel', { shade: 0.6 }),
-          ...(detailed ? [P('torso', one(duffelDetail), 'duffel', { shade: 0.6, detail: true, ...CHEST })] : []),
+        pieces: () => [
+          P('torso', one([duffelBody(), duffelHandle()]), 'duffel', CHEST),
+          P('torso', one(duffelEnds()), 'duffel', { shade: 0.6, ...CHEST }),
+          P('torso', duffelStrap(), 'duffel', { shade: 0.6 }),
+          ...(detailed ? [P('torso', one(duffelDetail()), 'duffel', { shade: 0.6, detail: true, ...CHEST })] : []),
         ],
       },
       {
         id: `sling-${k}`,
         // (the small bags left off the far crowd: a few pixels, and a shape more on every person of the kind)
         when: (o) => !!o.sling && is(o) && !far,
-        pieces: [
-          P('torso', slingBody, 'sling', CHEST),
-          ...(slingDetail.length ? [P('torso', one(slingDetail), 'sling', { shade: 0.7, detail: true, ...CHEST })] : []),
-          P('torso', slingStrap, 'sling', { shade: 0.6 }),
+        pieces: () => [
+          P('torso', slingBody(), 'sling', CHEST),
+          ...(slingDetail().length ? [P('torso', one(slingDetail()), 'sling', { shade: 0.7, detail: true, ...CHEST })] : []),
+          P('torso', slingStrap(), 'sling', { shade: 0.6 }),
         ],
       },
       {
         id: `chestrig-${k}`,
         when: (o) => !!o.chestrig && is(o),
-        pieces: [
-          P('torso', rigBody, 'chestrig'),
-          ...(rigDetail.length ? [P('torso', one(rigDetail), 'chestrig', { shade: 0.62, detail: true })] : []),
-          P('torso', one(rigStraps), 'chestrig', { shade: 0.6 }),
+        pieces: () => [
+          P('torso', rigBody(), 'chestrig'),
+          ...(rigDetail().length ? [P('torso', one(rigDetail()), 'chestrig', { shade: 0.62, detail: true })] : []),
+          P('torso', one(rigStraps()), 'chestrig', { shade: 0.6 }),
         ],
       },
       {
         id: `waist-${k}`,
         when: (o) => !!o.waist && is(o) && !far,
-        pieces: [
-          P('torso', waistBody, 'waist'),
-          ...(waistDetail.length ? [P('torso', one(waistDetail), 'waist', { shade: 0.65, detail: true })] : []),
-          P('torso', waistStrap, 'waist', { shade: 0.6 }),
+        pieces: () => [
+          P('torso', waistBody(), 'waist'),
+          ...(waistDetail().length ? [P('torso', one(waistDetail()), 'waist', { shade: 0.65, detail: true })] : []),
+          P('torso', waistStrap(), 'waist', { shade: 0.6 }),
         ],
       },
     ];
@@ -5289,7 +5305,7 @@ export function items(q: Detail, hero = false): Item[] {
   });
   const shoeMark = ([-1, 1] as const).map((s) => decal(0.034, (u, v) => [s * 0.049, G + 0.054 + v, 0.045 - s * u]));
   merch.push({ id: 'shoeMarks', when: (o) => kicks(o) && !!o.shoeMark, pieces: both('shin', shoeMark, 'ink', { mat: 'logo', logo: 'shoe', ...SHOE }) });
-  const all: Item[] = [
+  const all: Cut[] = [
     {
       // (the balaclava's black, or the skin unmasked: the `head` colour)
       id: 'head',
@@ -5346,18 +5362,18 @@ export function items(q: Detail, hero = false): Item[] {
         ]),
     // (the far crowd's every cut the crop: a few pixels can't tell them apart, and each is a shell more on every person)
     ...(far ? (['crop'] as const) : HAIR_CUTS).map(
-      (c): Item => ({
+      (c): Cut => ({
         id: `hair-${c}`,
         when: (o) => hairy(o) && !covered(o) && (far || (o.cut ?? 'crop') === c),
         // (the locs a detail: the phones' light crowd keeps the hair under them)
-        pieces: [P('head', one(hairs[c]), 'hair'), ...(c === 'twists' && twists.length ? [P('head', one(twists), 'hair', { detail: true })] : [])],
+        pieces: () => [P('head', one(hairs[c]()), 'hair'), ...(c === 'twists' && q ? [P('head', one(twists()), 'hair', { detail: true })] : [])],
       })
     ),
     // (long hair below a hat on single figures only: the crowd's, the nape)
-    { id: 'hair-nape', when: (o) => hairy(o) && covered(o) && (q < 2 || o.cut !== 'long'), pieces: [P('head', nape, 'hair')] },
-    ...(q < 2 ? [] : [{ id: 'hair-longunder', when: (o: Outfit) => hairy(o) && covered(o) && o.cut === 'long', pieces: [P('head', longUnder, 'hair')] }]),
+    { id: 'hair-nape', when: (o) => hairy(o) && covered(o) && (q < 2 || o.cut !== 'long'), pieces: () => [P('head', nape(), 'hair')] },
+    ...(q < 2 ? [] : [{ id: 'hair-longunder', when: (o: Outfit) => hairy(o) && covered(o) && o.cut === 'long', pieces: () => [P('head', longUnder(), 'hair')] }]),
     // (under a snapback, the hair on up under its crown: docs/hats-plan.md)
-    ...(capFill ? [{ id: 'hair-capfill', when: (o: Outfit) => hairy(o) && hasCap(o), pieces: [P('head', capFill, 'hair')] }] : []),
+    ...(capFill ? [{ id: 'hair-capfill', when: (o: Outfit) => hairy(o) && hasCap(o), pieces: () => [P('head', capFill(), 'hair')] }] : []),
     ...CHAINS.map(([kind, geo]): Item => ({
       id: `chain-${kind}`,
       when: (o) => !!o.chain && !!eyesOf(o) && o.kind === kind && !(hoodie(o) && o.hood),
@@ -5372,25 +5388,25 @@ export function items(q: Detail, hero = false): Item[] {
       id: 'cap',
       when: (o) => curvedCap(o) && !o.capBack,
       // (single figures wear the snapback; the crowd its lighter cap, plain)
-      pieces: snap ? snapPieces(snap.cap) : [P('head', one(cap.crown), 'cap'), P('head', one(cap.seams), 'cap', { shade: 0.62, detail: true })],
+      pieces: () => snap ? snapPieces(snap.cap()) : [P('head', one(cap.crown), 'cap'), P('head', one(cap.seams), 'cap', { shade: 0.62, detail: true })],
     },
     {
       id: 'capBack',
       when: (o) => curvedCap(o) && !!o.capBack,
-      pieces: snap ? snapPieces(snap.back) : [P('head', one(capBack.crown), 'cap'), P('head', one(capBack.seams), 'cap', { shade: 0.62, detail: true })],
+      pieces: () => snap ? snapPieces(snap.back()) : [P('head', one(capBack.crown), 'cap'), P('head', one(capBack.seams), 'cap', { shade: 0.62, detail: true })],
     },
     {
       id: 'fitted',
       when: (o) => hasCap(o) && !!o.capFlat && !far,
       // (single figures: the snapback's crown closed all round with a flat brim, the hat's mark, when one's picked,
       // embroidered on its front; the crowd's its lighter one, plain)
-      pieces: snap
+      pieces: () => snap
         ? [
-            P('head', one(snap.fitted.crown), 'cap'),
-            P('head', snap.fitted.under, 'cap', { shade: 0.62 }),
-            P('head', one(snap.fitted.seams), 'cap', { shade: 0.6, detail: true }),
-            P('head', one(snap.fitted.eyelets), 'cap', { shade: 0.4, detail: true }),
-            P('head', snap.fitted.mark, 'ink', { mat: 'logo', logo: 'hat' }),
+            P('head', one(snap.fitted().crown), 'cap'),
+            P('head', snap.fitted().under, 'cap', { shade: 0.62 }),
+            P('head', one(snap.fitted().seams), 'cap', { shade: 0.6, detail: true }),
+            P('head', one(snap.fitted().eyelets), 'cap', { shade: 0.4, detail: true }),
+            P('head', snap.fitted().mark, 'ink', { mat: 'logo', logo: 'hat' }),
           ]
         : [P('head', one(fitted.crown), 'cap'), P('head', one(fitted.seams), 'cap', { shade: 0.62, detail: true })],
     },
@@ -5398,19 +5414,19 @@ export function items(q: Detail, hero = false): Item[] {
       id: 'bucket',
       // (single figures wear the soft bucket hat, low over bare eyes or clear of what's on them; the crowd its lighter one with the band)
       when: (o) => !!o.bucket && bare(o) && (!soft || !bareEyes(o)),
-      pieces: soft ? softPieces(soft.high) : [P('head', one(bucket), 'bucket'), P('head', bucketBand, BLACK, { detail: true })],
+      pieces: () => soft ? softPieces(soft.high()) : [P('head', one(bucket), 'bucket'), P('head', bucketBand, BLACK, { detail: true })],
     },
-    ...(soft ? [{ id: 'bucket', when: (o: Outfit) => !!o.bucket && bare(o) && bareEyes(o), pieces: softPieces(soft.low) }] : []),
+    ...(soft ? [{ id: 'bucket', when: (o: Outfit) => !!o.bucket && bare(o) && bareEyes(o), pieces: () => softPieces(soft.low()) }] : []),
     {
       id: 'beanie',
       when: (o) => !!o.beanie && (!o.skully || far) && bare(o),
       // (single figures: the cuffed rib knit; the crowd its lighter one)
-      pieces: knit
+      pieces: () => knit
         ? [
-            P('head', knit.beanie.crown, 'beanie'),
-            P('head', knit.beanie.cuff, 'beanie', { shade: 0.8 }),
-            P('head', one(knit.beanie.darts), 'beanie', { shade: 0.7, detail: true }),
-            ...hatPatch(knit.beanie.patch, knit.beanie.logo),
+            P('head', knit.beanie().crown, 'beanie'),
+            P('head', knit.beanie().cuff, 'beanie', { shade: 0.8 }),
+            P('head', one(knit.beanie().darts), 'beanie', { shade: 0.7, detail: true }),
+            ...hatPatch(knit.beanie().patch, knit.beanie().logo),
           ]
         : [P('head', one(beanie), 'beanie'), P('head', beanieCuff, 'beanie', { shade: 0.82 })],
     },
@@ -5418,17 +5434,17 @@ export function items(q: Detail, hero = false): Item[] {
       id: 'hardhat',
       when: (o) => !!o.hardhat && bare(o),
       // (single figures: the moulded shell with its ridges and rolled rim; the crowd its lighter one)
-      pieces: knit ? [P('head', one(knit.hard.shell), 'hardhat'), P('head', knit.hard.under, 'hardhat', { shade: 0.7 }), P('head', knit.hard.ridge, 'hardhat', { shade: 0.9 })] : [P('head', one([hardCrown, hardBrim]), 'hardhat'), P('head', one(hardRidge), 'hardhat', { shade: 0.88 })],
+      pieces: () => knit ? [P('head', one(knit.hard().shell), 'hardhat'), P('head', knit.hard().under, 'hardhat', { shade: 0.7 }), P('head', knit.hard().ridge, 'hardhat', { shade: 0.9 })] : [P('head', one([hardCrown, hardBrim]), 'hardhat'), P('head', one(hardRidge), 'hardhat', { shade: 0.88 })],
     },
     {
       id: 'skully',
       when: (o) => !!o.beanie && !!o.skully && !far && bare(o),
-      pieces: knit
+      pieces: () => knit
         ? [
-            P('head', knit.skully.crown, 'beanie'),
-            P('head', knit.skully.hem, 'beanie', { shade: 0.84 }),
-            P('head', one(knit.skully.darts), 'beanie', { shade: 0.7, detail: true }),
-            ...hatPatch(knit.skully.patch, knit.skully.logo),
+            P('head', knit.skully().crown, 'beanie'),
+            P('head', knit.skully().hem, 'beanie', { shade: 0.84 }),
+            P('head', one(knit.skully().darts), 'beanie', { shade: 0.7, detail: true }),
+            ...hatPatch(knit.skully().patch, knit.skully().logo),
           ]
         : [P('head', skully, 'beanie'), P('head', skullyHem, 'beanie', { shade: 0.85 })],
     },
@@ -6014,7 +6030,24 @@ export function items(q: Detail, hero = false): Item[] {
   const out = all.map((it): Item => {
     const own = DEGEN_HEAD_ITEMS(it.id);
     // (until the heads' chunk is in, he's Degen as he is: never a figure with no head)
-    return { ...it, when: (o) => (o.character && heads ? !own && it.when(headless(o)) : it.when(o)) };
+    const { pieces, ...rest } = it;
+    const when = (o: Outfit) => (o.character && heads ? !own && it.when(headless(o)) : it.when(o));
+    if (typeof pieces !== 'function') return { ...rest, pieces, when };
+    // (cut at this detail's fineness, whatever's been made since)
+    const cut = once(() => {
+      const was = bend;
+      bend = fineness;
+      const made = pieces();
+      bend = was;
+      return made;
+    });
+    return {
+      ...rest,
+      when,
+      get pieces() {
+        return cut();
+      },
+    };
   });
   itemsCache[key] = out;
   return out;

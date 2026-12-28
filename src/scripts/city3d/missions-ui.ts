@@ -26,7 +26,7 @@
  *
  * Everything here is game progress for fun: Dorras and XP only, no prizes.
  */
-import { BADGES, COUNTER_NAMES, MISSIONS, MISSIONS_MAX, abandonMission, acceptMission, activeMissions, checkBadges, claimMission, hasBadge, mission, missionProgress, missionState, type Mission } from './missions';
+import { type Badge, COUNTER_NAMES, MISSIONS, MISSIONS_MAX, abandonMission, acceptMission, activeMissions, checkBadges, claimMission, hasBadge, knownBadges, mission, missionProgress, missionState, type Mission } from './missions';
 import { MAX_LEVEL, levelProgress, titleFor } from './catalog';
 import { GUIDE_STEPS, level, type ActiveMission, type TycoonSave } from './tycoon';
 import { GUIDE, advanceGuide, guideDone, guideStep, hideGuide, type GuideStep } from './guide';
@@ -193,11 +193,12 @@ export function createMissionsUI(root: HTMLElement, game: GameDeps, hooks: Missi
     const s = game.save();
     const lp = levelProgress(s.xp);
     const title = titleFor(lp.level);
-    const earned = BADGES.filter((b) => hasBadge(s, b.id)).length;
+    const known = knownBadges(s);
+    const earned = known.filter((b) => hasBadge(s, b.id)).length;
     const toGo = lp.level >= MAX_LEVEL ? 'Top level' : `${fmt.format(lp.toGo)} XP to level ${lp.level + 1}`;
     if (levelTag && levelTag.textContent !== `Lv ${lp.level}`) levelTag.textContent = `Lv ${lp.level}`;
     levelBar?.style.setProperty('--v', String(lp.into));
-    const label = `Level ${lp.level}, ${title}. ${toGo}. ${earned} of ${BADGES.length} badges`;
+    const label = `Level ${lp.level}, ${title}. ${toGo}. ${earned} of ${known.length} badges`;
     if (levelSummary && levelSummary.getAttribute('aria-label') !== label) {
       levelSummary.setAttribute('aria-label', label);
       levelSummary.title = `${title} · ${toGo}`;
@@ -210,11 +211,12 @@ export function createMissionsUI(root: HTMLElement, game: GameDeps, hooks: Missi
   function badgesHtml() {
     const s = game.save();
     const lp = levelProgress(s.xp);
-    const earned = BADGES.filter((b) => hasBadge(s, b.id));
-    const locked = BADGES.filter((b) => !hasBadge(s, b.id));
+    const known = knownBadges(s);
+    const earned = known.filter((b) => hasBadge(s, b.id));
+    const locked = known.filter((b) => !hasBadge(s, b.id));
     const active = activeMissions(s);
     const done = s.missions.done.map((id) => mission(id)).filter((m): m is Mission => !!m);
-    const row = (b: (typeof BADGES)[number], on: boolean) =>
+    const row = (b: Badge, on: boolean) =>
       `<li class="${on ? 'is-earned' : 'is-locked'}"><i class="badge-mark" aria-hidden="true"></i><b>${esc(b.name)}</b><small>${esc(b.blurb)}${b.xp ? ` +${fmt.format(b.xp)} XP` : ''}</small></li>`;
     const tab = (id: typeof hubTab, label: string, n: string) =>
       `<button type="button" role="tab" data-mtab="${id}" aria-selected="${hubTab === id}" tabindex="${hubTab === id ? 0 : -1}">${label} <small>${n}</small></button>`;
@@ -231,7 +233,7 @@ export function createMissionsUI(root: HTMLElement, game: GameDeps, hooks: Missi
     return `<p class="walk-skins-head"><span>Level ${lp.level} · ${esc(titleFor(lp.level))}</span><span>${fmt.format(s.xp)} XP</span></p>
       <i class="stall-bar" style="--v:${lp.into}"></i>
       <small class="level-togo">${lp.level >= MAX_LEVEL ? 'Top level' : `${fmt.format(lp.toGo)} XP to level ${lp.level + 1}`}</small>
-      <div class="set-tabs mission-tabs" role="tablist" aria-label="Missions">${tab('active', 'Active', `${active.length}/${MISSIONS_MAX}`)}${tab('badges', 'Badges', `${earned.length}/${BADGES.length}`)}${tab('done', 'Done', String(done.length))}</div>
+      <div class="set-tabs mission-tabs" role="tablist" aria-label="Missions">${tab('active', 'Active', `${active.length}/${MISSIONS_MAX}`)}${tab('badges', 'Badges', `${earned.length}/${known.length}`)}${tab('done', 'Done', String(done.length))}</div>
       <div class="mission-tab" role="tabpanel">${body}</div>`;
   }
   const paintProfile = () => badgesEl && repaint(badgesEl, badgesHtml());

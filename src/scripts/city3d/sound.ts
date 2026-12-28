@@ -1431,6 +1431,21 @@ export function createSound(given?: AudioContext) {
         case 'count':
           tone(t, 'square', 330, 330, 0.14, 0.1);
           break;
+        // Tallow Row (tallowrow.ts): a gas lamp's soft pop and breath, a drip into a barrel, a slow bell a long way off
+        case 'lampOn':
+          crack(t, 'lowpass', 420, 0.7, 0.42, 0.12, true);
+          crack(t + 0.03, 'bandpass', 1500, 0.6, 0.09, 0.5);
+          tone(t, 'sine', 180, 95, 0.12, 0.14);
+          break;
+        case 'drip':
+          tone(t, 'sine', 780, 1350, 0.16, 0.05, true);
+          tone(t + 0.07, 'sine', 1150, 1500, 0.07, 0.04, true);
+          break;
+        case 'rowBell':
+          tone(t, 'sine', 262, 261, 0.3, 3.2, true);
+          tone(t, 'sine', 523, 522, 0.14, 2.2, true);
+          tone(t, 'triangle', 629, 628, 0.07, 1.3);
+          break;
       }
     },
     /**
@@ -1969,9 +1984,10 @@ export function createSound(given?: AudioContext) {
     },
     /**
      * A tune over the city (a cut scene's: scenesound.ts), its own sounds dropped under it. `skip`: where in it to
-     * start (below 0: that long from now); `rise`: how long it takes to come up (s). Null with the sound off
+     * start (below 0: that long from now); `rise`: how long it takes to come up (s); `quiet`: this loud against a
+     * scene's, along with the city's sounds instead of over them (Tallow Row's: rowmusic.ts). Null with the sound off
      */
-    music(p: { rate: number; l: Float32Array; r: Float32Array }, skip: number, rise: number) {
+    music(p: { rate: number; l: Float32Array; r: Float32Array }, skip: number, rise: number, quiet?: number) {
       if (!ctx || !on) return null;
       const buf = ctx.createBuffer(2, p.l.length, p.rate);
       buf.getChannelData(0).set(p.l);
@@ -1982,10 +1998,10 @@ export function createSound(given?: AudioContext) {
       const t = ctx.currentTime;
       const from = t + Math.max(0, -skip);
       g.gain.setValueAtTime(0.0001, from);
-      g.gain.linearRampToValueAtTime(MUSIC, from + rise);
+      g.gain.linearRampToValueAtTime(MUSIC * (quiet ?? 1), from + rise);
       src.connect(g).connect(out);
       src.start(from, Math.max(0, skip));
-      const under = (k: number, over: number) => master.gain.setTargetAtTime(k, ctx!.currentTime, over);
+      const under = (k: number, over: number) => quiet === undefined && master.gain.setTargetAtTime(k, ctx!.currentTime, over);
       under(UNDER, 0.15);
       src.onended = () => {
         g.disconnect();

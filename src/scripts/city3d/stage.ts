@@ -16,7 +16,8 @@
  */
 import * as THREE from 'three';
 import type { Look } from '../net/profile-data';
-import { createDegen, headsReady, idlePose, loadHeads, lookOutfit, walkPose, type Degen } from './character';
+import { headsReady, idlePose, loadHeads, lookOutfit, walkPose, type Degen } from './character';
+import { playerDegen } from './playerfig';
 import { emotePose, emoteSeconds } from './emotes';
 import { drawnMirror, newFightPose, sampleClip } from './fight-anim';
 import { plantLegs } from './fightfeet';
@@ -140,7 +141,7 @@ export function createStage(d: { reduced: boolean; low: boolean }, opts: { zoom?
     }
     const o = lookOutfit(l);
     shown = l;
-    fig = createDegen(o);
+    fig = playerDegen(o);
     fig.g.traverse((m) => ((m as THREE.Mesh).castShadow = false));
     turn.add(fig.g);
     frame();

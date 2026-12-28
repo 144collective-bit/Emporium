@@ -139,7 +139,8 @@ keep it up to date when what it describes changes.
 - **Missions, levels and badges** (Phase 5): the rules are `missions.ts`
   (`MISSIONS` in tiers by level, up to `MISSIONS_MAX` at once, counted from
   the save's `counters` as they stood when taken; `BADGES` are lifetime
-  milestones awarded by `checkBadges()`) and `catalog.ts` (`xpForLevel`,
+  milestones awarded by `checkBadges()`; one with `hush` isn't listed until
+  it's earned, `knownBadges()`) and `catalog.ts` (`xpForLevel`,
   `levelFor`, `levelProgress`, `titleFor`, `XP` per deed), on the save in
   `tycoon.ts`. The screens are `missions-ui.ts` (styles in `missions.css`):
   the level pill in the header tools next to the Dorras readout

@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** Every module that calls `baked()` */
-const MODULES = ['golfbake', 'mansions', 'westlake', 'parklife', 'gardens', 'parktrees', 'terrain', 'crestland', 'crestcover', 'sunridgelots', 'routes', 'crowdclips', 'commons', 'verges', 'rolls', 'metro', 'viadress', 'south', 'highroad', 'southterraces', 'council', 'villageplots', 'southline', 'cableline'];
+const MODULES = ['golfbake', 'mansions', 'westlake', 'parklife', 'gardens', 'parktrees', 'terrain', 'crestland', 'crestcover', 'sunridgelots', 'routes', 'crowdclips', 'commons', 'verges', 'rolls', 'metro', 'viadress', 'south', 'highroad', 'southterraces', 'council', 'villageplots', 'southline', 'cableline', 'southsquares'];
 /**
  * The keys baked into a file of their own, fetched only where they're asked for (baked.ts `bakedApart()`): none since
  * the new interchanges' traffic became the city's (docs/exits-plan.md Phase 7a2)

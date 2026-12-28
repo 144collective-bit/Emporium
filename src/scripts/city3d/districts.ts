@@ -209,11 +209,13 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
   // (a district behind a switch that's off isn't one: not loaded, not counted)
   const list = (opts.list ?? LAZY_DISTRICTS).filter((d) => !d.when || d.when());
   const state = new Map<string, 'loading' | 'done' | 'failed'>();
+  /** Those on their way: asked for again, the same promise (waking up waits for the one the title screen began) */
+  const coming = new Map<string, Promise<void>>();
   let near = 0;
   function load(d: LazyDistrict): Promise<void> {
-    if (state.has(d.id)) return Promise.resolve();
+    if (state.has(d.id)) return coming.get(d.id) ?? Promise.resolve();
     state.set(d.id, 'loading');
-    return d
+    const p = d
       .load()
       .then(async (m) => {
         m.register({ low: opts.low, scene: opts.scene, tick: opts.tick });
@@ -225,7 +227,10 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
       .catch(() => {
         // (a chunk that wouldn't load: tried again when it comes into reach again)
         state.delete(d.id);
-      });
+      })
+      .finally(() => coming.delete(d.id));
+    coming.set(d.id, p);
+    return p;
   }
   return {
     step(x, z, far) {

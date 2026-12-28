@@ -1,5 +1,5 @@
 /*
- * The city's own music (docs/editor-plan.md Phase 4), written here as notes and played by synth.ts: six tracks, each
+ * The city's own music (docs/editor-plan.md Phase 4), written here as notes and played by synth.ts: seven tracks, each
  * made to whatever length is asked for, with a way in, a rise and an ending of its own (never cut off or looped).
  * DOM-free, tested in tests/music.test.ts. Another track: a line in `TRACKS` with its tempo, scale, chords and `bar()`.
  */
@@ -45,6 +45,8 @@ export interface Track {
   bar(b: Bar): void;
   /** What the last chord's played on */
   end: readonly Voice[];
+  /** Let down gently at the end, or gentle all through: no crash or rush up into what's fuller either */
+  easy?: 'end' | 'all';
 }
 
 /** Up and down a chord over so many octaves */
@@ -79,6 +81,14 @@ const DAWN: Tune = [
   [[2, 2, 71], [4, 8, 74]],
   [[4, 4, 72], [8, 3, 69], [11, 5, 72]],
   [[0, 10, 67]],
+];
+
+/** Tallow Row's: like something wound up and left playing in a front room */
+const LAMPLIGHT: Tune = [
+  [[0, 6, 74], [6, 2, 76], [8, 6, 71], [14, 2, 69]],
+  [[0, 6, 67], [6, 2, 69], [8, 8, 71]],
+  [[0, 6, 76], [6, 2, 74], [8, 4, 72], [12, 4, 71]],
+  [[0, 8, 69], [10, 6, 74]],
 ];
 
 export const TRACKS: readonly Track[] = [
@@ -149,6 +159,7 @@ export const TRACKS: readonly Track[] = [
     home: [36, 55, 59, 64, 67],
     swing: 0.22,
     end: ['keys', 'pad'],
+    easy: 'end',
     bar(b) {
       const [root, ...top] = b.chord;
       top.forEach((k, i) => {
@@ -248,6 +259,31 @@ export const TRACKS: readonly Track[] = [
       top.forEach((k, i) => b.put('brass', b.i % 2 ? 8 : 0, 8, k + 12, 0.7, 1 - i));
     },
   },
+  {
+    id: 'lamplight',
+    name: 'Leave a Light On',
+    mood: 'Gaslight, going home',
+    bpm: 76,
+    scale: [7, 9, 11, 0, 2, 4, 6],
+    chords: [[43, 59, 62, 67], [40, 59, 64, 67], [36, 60, 64, 67], [38, 57, 62, 66]],
+    home: [43, 59, 62, 67, 71],
+    end: ['keys', 'bell', 'pad'],
+    easy: 'all',
+    bar(b) {
+      const [root, ...top] = b.chord;
+      top.forEach((k, i) => b.put('pad', 0, 16, k, 0.7, i - 1));
+      b.put('round', 0, 10, root, 0.75);
+      // (a chord let go a note at a time, up and back)
+      const run = climb(top, 1);
+      for (let s = 0; s < 16; s += 2) b.put('keys', s, 3, run[(s / 2) % run.length], s % 8 ? 0.42 : 0.6, s % 4 ? 0.35 : -0.35);
+      if (b.level === 1) return;
+      sing(b, 'bell', LAMPLIGHT, b.level === 3 ? 0.8 : 0.6);
+      b.put('round', 10, 5, root + 12, 0.45);
+      if (b.level < 3) return;
+      top.forEach((k, i) => b.put('bow', 0, 15, k, 0.5, 1 - i));
+      b.beat('soft', 'x.........o.....', 0.5);
+    },
+  },
 ];
 export const trackOf = (id: string) => TRACKS.find((t) => t.id === id);
 
@@ -294,6 +330,7 @@ export function scoreOf(t: Track, want: number): Score {
       i, of: n, level, chord, first, last, put,
       beat: (on, line, gain = 1, pan = 0, key = 60) => [...line].forEach((c, s) => (c === 'x' || c === 'o') && put(on, s, 1, key, gain * (c === 'o' ? 0.45 : 1), pan)),
     });
+    if (t.easy === 'all') continue;
     if (level > 1 && first) put('crash', 0, 16, 0, 0.8);
     // (a rush up into whatever's fuller next)
     if (i < n - 1 && shape[i + 1] > level) put('rise', 0, 16, 0, 0.8);
@@ -304,9 +341,9 @@ export function scoreOf(t: Track, want: number): Score {
   const [root, ...top] = t.home;
   for (const on of t.end) top.forEach((k, i) => put(on, 0, ring * 0.7, k, 1, (i - 1) * 0.6));
   put('bass', 0, ring * 0.5, root - (root > 40 ? 12 : 0));
-  put(t.id === 'dawn' ? 'soft' : 'kick', 0, 1, 0);
-  put('crash', 0, 16, 0, t.id === 'dawn' ? 0.35 : 1);
-  if (t.id !== 'dawn') put('boom', 0, 8, 0, 0.8);
+  put(t.easy ? 'soft' : 'kick', 0, 1, 0);
+  if (t.easy !== 'all') put('crash', 0, 16, 0, t.easy ? 0.35 : 1);
+  if (!t.easy) put('boom', 0, 8, 0, 0.8);
   notes.sort((a, b) => a.at - b.at);
   return { notes, secs, beat: bar / 4, end };
 }

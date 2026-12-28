@@ -648,10 +648,11 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   }
 
   // Lot 9's doings (its cut scene's, lot9stage3d.ts: its own chunk, fetched when a film has them)
-  let lot9: import('./lot9stage3d').Lot9Scene | null = null;
+  // (and the way down's: rowstage3d.ts)
+  let lot9: { pose(t: number, now: number): void; dispose(): void } | null = null;
   let lot9Asked = false;
   function syncLot9() {
-    if (!active || !film.lot9) {
+    if (!active || !(film.lot9 || film.row)) {
       lot9?.dispose();
       lot9 = null;
       return;
@@ -659,11 +660,11 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     if (lot9 || lot9Asked) return;
     lot9Asked = true;
     making++;
-    void import('./lot9stage3d').then(
-      (m) => {
+    void (film.row ? import('./rowstage3d').then((m) => () => m.makeRow(d.scene, film)) : import('./lot9stage3d').then((m) => () => m.makeLot9(d.scene, film))).then(
+      (make) => {
         making--;
         lot9Asked = false;
-        if (active && film.lot9) lot9 = m.makeLot9(d.scene, film);
+        if (active && (film.lot9 || film.row)) lot9 = make();
       },
       () => making--,
     );

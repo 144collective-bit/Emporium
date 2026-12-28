@@ -2,10 +2,11 @@
 // server cleans them, dressed on the single figure at the desktop's and the phone's detail. Every one builds, every
 // point is a number, nothing retired is worn, nothing is in his hand, the colours go on as picked (held under white)
 // and the figure stays inside its budget of triangles (`BUDGET`; WARDROBE_REPORT=1 prints the most).
+// What only some people wear (hats, hair, what goes over a top) is cut when it's first worn, once (docs/spawn-plan.md 3b4).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BAGS, BOTTOMS, CUT_IDS, EYE_IDS, FACE_IDS, HATS, PALETTE, KINDS, coversEyes, MARK_IDS, PATTERN_IDS, SHOE_STYLES, SLOT_IDS, cleanLook, safeColour, type Look } from '../src/scripts/net/profile-data';
-import { bottomsOf, lookOutfit, shoesOf } from '../src/scripts/city3d/wardrobe';
+import { HAIR_CUTS, bottomsOf, items, lookOutfit, shoesOf } from '../src/scripts/city3d/wardrobe';
 import { dress } from './dress';
 
 /** A seeded generator (the same looks every run) */
@@ -163,4 +164,19 @@ test('details on near-black cloth show; on every other colour they shade as they
   }
   // Never past white
   for (const v of shadeRGB(0.95, 0.95, 0.95, 1.45)) assert.ok(v <= 1);
+});
+
+test('wardrobe: hats, hair and bags are cut when first worn, and once', () => {
+  for (const q of [3, 2, 1] as const) {
+    const list = items(q, true);
+    const waits = (id: string) => list.filter((i) => i.id === id).every((i) => !!Object.getOwnPropertyDescriptor(i, 'pieces')?.get);
+    for (const id of ['cap', 'capBack', 'fitted', 'bucket', 'beanie', 'skully', 'hardhat', 'hair-nape', ...HAIR_CUTS.map((c) => `hair-${c}`), 'backpack-suit', 'crossbody-tee', 'duffel-hoodie', 'sling-track', 'chestrig-bomber', 'waist-coach', 'necklace-tee', 'headphones-suit', 'board-varsity']) {
+      const it = list.find((i) => i.id === id);
+      assert.ok(it, `${id} is in the wardrobe at ${q}`);
+      assert.ok(waits(id), `${id} waits until it's worn`);
+      const first = it.pieces;
+      assert.ok(first.length && first.every((p) => p.geo.attributes.position.count > 0), `${id} has its pieces`);
+      assert.equal(it.pieces, first, `${id} is cut once`);
+    }
+  }
 });

@@ -37,6 +37,7 @@ import { bare, fx, mergeMeshes, moving, neon, toon } from './kit';
 import { paintAll } from './carparts';
 import { BIKES, QUAD, steeringHead, wheelZs, type BikeId } from './mybike';
 import { ridePose, riderRoot } from './acts';
+import { holdOn } from './skeleton';
 import { DRIVER_SCALE } from './carinside';
 
 const FRAME = '#24222d';
@@ -714,6 +715,7 @@ export function createBike(id: BikeId, paint: string): Bike {
   function poseRider() {
     if (!rider) return;
     ridePose(rider.pose, id, footNow, steerNow);
+    holdOn(rider.pose, true);
     rider.update();
   }
 

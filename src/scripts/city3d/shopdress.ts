@@ -101,7 +101,7 @@ function kerbGap([x, z]: Pt) {
 function clear(s: CornerShop, p: Pt, m: number) {
   const ring = lotRing(s, 0.05, CORNER.depth + 0.05, 0.05);
   const own = (b: Box) => inside(ring, [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]);
-  return kerbGap(p) > m && SOLIDS.every((b) => own(b) || !inBox(b, p, m));
+  return kerbGap(p) > m && SOLIDS.every((b) => !inBox(b, p, m) || own(b));
 }
 
 /** Every council lot with its front garden (the shops' first, in order): a neighbour's ground, not a yard */

@@ -21,8 +21,8 @@ to load the rest of the needed assets." The owner's answers:
 - **Getting started** gets a new first step at home (the owner's call, 2026-11-18): **Head out**, out of the front
   door; the stall downtown is the second.
 
-**Status:** Phases 1 and 2 built and signed off (2026-11-18), and with 3a merged to `main` (PR #189); 3b has the owner's go
-(2026-12-01): next to build, then 4. Each phase with the owner's sign-off.
+**Status:** Phases 1 and 2 built and signed off (2026-11-18), and with 3a merged to `main` (PR #189); 3b, in steps, and 4
+are built (2026-12-27, the build loop): the plan is done but for a real phone's timing.
 
 ## Today, measured
 
@@ -152,10 +152,67 @@ What it says:
    blocks). The live settings' saving doesn't show here (they fail at once in this sandbox); on the live site it's up
    to 1.5 s when the backend is slow. The runs differ by more than the saving, so 3a is a small step; the boot's own
    5.3 s is 3b's.
-4. **Polish.** A small loading line in the room while the street gets ready (in `chrome`), the copy (draft), the
-   room's light by day and at night with the curtains, every width (320, 375, 768, 1024, 1440, phones on their
-   side), the guide files (`menus.md`'s start menu, `endswood.md`'s home, `performance.md`'s start-up,
-   `walk-mode.md`), and the home plan's note that walking starts in the room.
+   **3b, measured again and split into steps** (2026-12-27, the build loop, on the owner's pick; the same headless
+   desktop, with the drawing itself stubbed out: the software renderer takes 3.5 s a frame here, which no visitor's
+   graphics chip does, so with it the numbers say nothing about the city's own work). A new save, Single player pressed
+   as soon as it can be:
+
+   | | |
+   |---|---|
+   | page opened to "The city is ready" | 6.8 to 7.6 s: the ground 1.4, the raceway's rules 1.3, the landmarks 1.1, the crowd and traffic 0.45, the tiles, shaders and the rest |
+   | the press to standing in the room | 8.7 to 11.4 s: his house only began to load at the press, then the waking scene its parts and his street |
+
+   So the longest wait was after the press, not before it, and much of the rest is layouts worked out afresh on every
+   visit that the build could work out once. In order, the safest first:
+
+   - [x] **3b1, his house behind the title screen.** What the press waits for is made ready while the title's still up
+     (index.ts `makeReady()`): his house's chunk (or his flat's block), the waking scene's parts, and the building in
+     slices pointed at his street, not at the City view nobody sees yet. One rule says where he wakes, there and at the
+     press (spawn.ts `wakesAt()`). A district asked for twice waits for the one on its way (districts.ts `load()`: it
+     came back at once, as if it were in).
+     The press to the room, three runs each: pressed at once, 8.7-11.4 s before and 8.1-8.5 after; pressed after a few
+     seconds on the title, 6.7 before and **3.8** after.
+   - [x] **3b2, no layout worked out twice, or the slow way.** The estate's squares are worked out by the build
+     (`baked()`, `south-squares`: 1 s of the start here); the interchanges once, not once for each district that asks
+     (exits2.ts); the raceway's line measures again only where it moved; and the terraces' fences, the corner shops and
+     the country hedges ask what's near before the slow question. Every number the same (92 sets compared, before and
+     after). Nine more pieces of drawing-only data out of the start-up code (`airfieldbeds.ts`, `streetscreens.ts`,
+     `docksberths.ts`): 774.8 to 773.8 KB gz. Timed turn about with 3b1, three runs of each, on the machine as slow as
+     it was that hour: the page opened to the room 22.1 to 18.9 s pressed at once, 21.1 to 18.3 after a few seconds on
+     the title; "ready" itself about as it was (8.9 and 8.7).
+   - [x] **3b3, the clothes, and his house first.** The wardrobe's straps and bags look for a shoulder's top down
+     heights worked out once a top, and its hats and hair find the head's section once a height (wardrobe.ts
+     `topAt()`, `insideHeadAt()`): every garment's points the same, 3,681 pieces compared at the four levels of detail.
+     While his house is being made ready the City view hidden behind the title is drawn every 5 s, not every second
+     (index.ts `COVERED_AHEAD`), and what nobody needs in the room (the cars' fine detail, the free camera's buildings,
+     the bikes) waits until his house is in (`late()`). Timed turn about with 3b2, three runs of each: the press to the
+     room 6.9 to 5.9 s pressed at once, 3.9 to 2.5 after a few seconds on the title; the page opened to the room 15.9
+     to 14.0 and 15.0 to 12.6. With the software renderer's drawing left in, about half a second. **The ground was left
+     alone**: its slowest part (the hills' shade, a slope measured at every corner) is already tuned, and going faster
+     would mean changing its colours a little.
+   - [x] **3b4, clothes cut when they're worn.** Planned as "what's left behind the walls": whatever the boot still
+     builds before "ready" that the room doesn't need. Measured first: a second of it was the whole wardrobe, all 352
+     items made for the dozen the first figure has on. So hats, hair and what goes over a top (bags, straps, necklaces,
+     headphones) are cut the first time somebody wears them (wardrobe.ts `Cut`, `once()`), and nothing in the city is
+     put off or missing. Listing the wardrobe 896 to 290 ms at the desktop's detail, 481 to 126 at the phone's, 781 to
+     219 for the crowd's two; the 3,681 pieces the same, point by point, cut in order or in reverse. Timed turn about
+     with 3b3 (drawing stubbed out): "ready" 7.2 to 6.4 s, the page opened to the room 14.8 to 13.7 pressed at once
+     (five runs of each) and 14.3 to 12.7 after a few seconds on the title (three); on the phone tier 6.3 to 5.9 and
+     12.0 to 11.6 (two). **Building the city itself after he's in the room was left**: what remains is mostly the
+     ground, the crowd and the landmarks, which much of the game takes as there, for perhaps a second or two more.
+     Phase 3b is done; a real phone's timing is still to come.
+4. **Polish.** (*built*, 2026-12-27, the build loop, on the owner's pick; the copy draft) A small loading line in the
+   room while the street gets ready (in `chrome`), the copy, the room's light by day and at night with the curtains,
+   every width, the guide files, and the home plan's note that walking starts in the room.
+   - **The line**: "The street is loading" and a bar that fills, in the middle under the header, below a toast; "The
+     street is ready" for a moment as the ways out open, then gone. Not in the first 0.7 s, so a street that's up as he
+     wakes says nothing. Its rules are streetwait.ts (DOM-free, tested in `tests/spawn.test.ts`), its drawing
+     streetline.ts, fetched as he wakes; waking in the flat has none (its door doesn't wait).
+   - **The room at night**: the windows' glass is dark after dark (it was the day's blue all night: home3d.ts
+     `NIGHT_PANE`), and Degen is lit by the lamps, warm, not by the moon outside (he was a blue shape in a lit room:
+     sky.ts `LAMPLIT`, while `setIndoors()` is on). By day nothing changed; the curtains right by day and at night.
+   - **Checked** at 320, 375, 768, 1024 and 1440 wide and phones on their side (667 and 812): the line clear of the
+     header, the buttons, the prompt, the hint and the toasts, no sideways scroll. The start's code 774.8 KB of 775.
 
 ## Checked after the merge (2026-11-18)
 
