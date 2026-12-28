@@ -8,19 +8,22 @@
  *
  * - /auth (HTTP, JSON): logging in with a wallet and its basic profile, see accounts.ts.
  * - GET /deeds/door (JSON): the deeds experiment (docs/deeds-plan.md): does a home's front door open for whoever asks?
- *   Only on a Worker with `DEEDS_PRETEND` set (wrangler.estate.jsonc); nothing on any other.
+ *   The one with a deed asks PulseChain (deeds.ts), the rest are made up. Only on a Worker with `DEEDS_PRETEND` set
+ *   (wrangler.estate.jsonc); nothing on any other.
  * - Everything else: the website itself (static files built into ../dist).
  *
  * Only pages listed in ALLOWED_ORIGINS can connect.
  */
-import { doorAnswer } from '../../src/scripts/net/deeds';
-import { Accounts } from './accounts';
+import { doorAnswer, testDeed } from '../../src/scripts/net/deeds';
+import type { DoorAnswer } from '../../src/scripts/net/door';
+import { Accounts, bearer } from './accounts';
 import { Boards } from './boards';
+import { Deeds } from './deeds';
 import { Lobby } from './lobby';
 import { Profile } from './profile';
 import { Room } from './door';
 
-export { Accounts, Boards, Lobby, Profile, Room };
+export { Accounts, Boards, Deeds, Lobby, Profile, Room };
 
 export interface Env {
   LOBBY: DurableObjectNamespace<Lobby>;
@@ -28,13 +31,20 @@ export interface Env {
   PROFILES: DurableObjectNamespace<Profile>;
   ACCOUNTS: DurableObjectNamespace<Accounts>;
   BOARDS: DurableObjectNamespace<Boards>;
+  /** The deeds experiment's Worker only */
+  DEEDS?: DurableObjectNamespace<Deeds>;
   /** The built website (wrangler.jsonc "assets") */
   ASSETS?: Fetcher;
   ALLOWED_ORIGINS: string;
   /** The network wallets log in on: 943 (PulseChain Testnet v4) or 369 (PulseChain) */
   AUTH_CHAIN_ID?: string;
-  /** Who holds which home, made up (`home=name`, comma between), until Phase 3 asks the blockchain */
+  /** Who holds which home, made up (`home=name`, comma between): every home but the one with a deed */
   DEEDS_PRETEND?: string;
+  /** The one home with a deed, `home=contract:number` (docs/deeds-check-plan.md): a secret, so a deploy keeps it. Without it, none */
+  DEEDS_TEST?: string;
+  /** Where the NFTs are (369, PulseChain), and the public nodes to ask, in order (commas between) */
+  DEEDS_CHAIN_ID?: string;
+  DEEDS_NODES?: string;
   /**
    * Typed screen names (docs/deeds-plan.md "Screen names"), both secrets set in Cloudflare's dashboard, never in the repo:
    * the owner's own wallet (without it nobody can type a name, as nobody could take a bad one back), and the words no
@@ -85,8 +95,19 @@ export default {
       const origin = req.headers.get('Origin');
       if (origin && !allowed(origin, env)) return new Response('Forbidden', { status: 403 });
       const headers: Record<string, string> = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin', ...(origin ? { 'Access-Control-Allow-Origin': origin } : {}) };
+      // (a page of another address, a local preview, asks first whether it may send its login)
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Max-Age': '600' } });
       const say = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
       if (req.method !== 'GET') return say({ error: 'Read only' }, 405);
+      const deed = testDeed(env.DEEDS_TEST);
+      if (deed && (deed === 'unreadable' || !env.DEEDS)) return say({ error: "Can't check right now" }, 503);
+      if (deed && url.searchParams.get('home') === deed.home) {
+        const state = await env.DEEDS!.get(env.DEEDS!.idFromName('main'))
+          .door(deed, bearer(req.headers.get('Authorization')), req.headers.get('CF-Connecting-IP') ?? 'local')
+          .catch(() => null);
+        if (state === 'slow') return say({ error: 'Slow down' }, 429);
+        return state ? say({ home: deed.home, state } satisfies DoorAnswer) : say({ error: "Can't check right now" }, 503);
+      }
       const answer = doorAnswer(url.searchParams.get('home'), url.searchParams.get('as'), env.DEEDS_PRETEND);
       return answer ? say(answer) : say({ error: 'No such home' }, 404);
     }

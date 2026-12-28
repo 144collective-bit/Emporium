@@ -100,7 +100,15 @@ name the config: a plain `npx wrangler deploy` (or `npm run deploy`) is `emporiu
 Its start is kept short as `emporium`'s is (`src/door.ts`; `tests/serverstart.test.ts` checks).
 
 `GET /deeds/door?home=<id>&as=<name>` answers whether a home opens (`src/scripts/net/deeds.ts`), only where
-`DEEDS_PRETEND` is set (made-up holders, `bungalow-14=tester` and so on), so `emporium` never has it.
+`DEEDS_PRETEND` is set (made-up holders, `bungalow-0=tester` and so on), so `emporium` never has it.
+
+**The home with a deed** (`docs/deeds-check-plan.md`) asks PulseChain instead: who's asking is the wallet's login
+(`Authorization: Bearer`), who holds the NFT is read from the public nodes in `DEEDS_NODES` (`src/chain.ts`), and answers
+are kept 5 minutes for the holder, 30 seconds for anyone else, an hour with no node answering (`src/holders.ts`, in the
+`Deeds` object). One secret links it, typed in as the ones below are, and kept by a deploy:
+
+- `DEEDS_TEST`: `bungalow-14=<the collection's address>:<the NFT's number>`. One home only. Delete it and nobody holds that
+  home. Mistyped, every home's door says it can't check, rather than fall back to a made-up holder.
 
 **Screen names** (`docs/deeds-plan.md` "Screen names"): a wallet's player may type a name nobody else has
 (`POST /auth/name`; `src/namebook.ts` who has which, `src/namerules.ts` what a name may be). Off until the Worker has the

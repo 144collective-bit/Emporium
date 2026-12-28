@@ -6,9 +6,11 @@
  * phone's normal browser, a computer without an extension) WalletConnect
  * links a phone wallet by QR code or app switch; its SDK only loads when
  * picked. No keys ever touch the site: the wallet asks the visitor to
- * approve each request.
+ * approve each request. All it's ever asked for is its address and a signed
+ * login message: on the deeds experiment's branch nothing here can ask for a
+ * payment or a transaction, nor for leave to (tests/deedcheck.test.ts).
  */
-import { CHAINS, type Chain } from '../net/auth';
+import { CHAINS } from '../net/auth';
 import { WALLETCONNECT_PROJECT_ID } from '../../data/site';
 
 interface Eip1193 {
@@ -40,8 +42,10 @@ function walletConnect(): Promise<WcProvider> {
     const ids = Object.keys(CHAINS).map(Number);
     return (await EthereumProvider.init({
       projectId: WC_ID,
-      // Optional, so a wallet that doesn't list a PulseChain network can still connect (ensureChain adds it)
+      // Optional, so a wallet that doesn't list a PulseChain network can still connect
       optionalChains: ids as [number, ...number[]],
+      // Only this is asked leave for: left out, the SDK asks to send transactions too
+      optionalMethods: ['personal_sign'],
       rpcMap: Object.fromEntries(ids.map((id) => [id, CHAINS[id].rpc])),
       showQrModal: true,
       qrModalOptions: { themeMode: 'dark' },
@@ -113,31 +117,6 @@ export function walletError(e: unknown) {
   return m.length > 160 ? `${m.slice(0, 157)}…` : m;
 }
 
-const hexId = (n: number) => `0x${n.toString(16)}`;
-/** Installed wallets answer eth_chainId in hex; WalletConnect answers with a plain number */
-const chainOf = async (w: WalletInfo) => {
-  const v = await w.provider.request({ method: 'eth_chainId' });
-  return typeof v === 'number' ? v : /^0x/i.test(String(v)) ? Number.parseInt(String(v), 16) : Number(v);
-};
-
-/** Make sure the wallet is on `chain`, adding the network to the wallet if it doesn't know it */
-export async function ensureChain(w: WalletInfo, chain: Chain) {
-  const current = await chainOf(w);
-  if (current === chain.id) return;
-  try {
-    await w.provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hexId(chain.id) }] });
-  } catch (e) {
-    const err = e as { code?: number; message?: string };
-    if (err.code !== 4902 && !/unrecognized|not added|unknown chain/i.test(err.message ?? '')) throw e;
-    await w.provider.request({
-      method: 'wallet_addEthereumChain',
-      params: [{ chainId: hexId(chain.id), chainName: chain.name, nativeCurrency: { name: chain.symbol, symbol: chain.symbol, decimals: 18 }, rpcUrls: [chain.rpc], blockExplorerUrls: [chain.explorer] }],
-    });
-  }
-  const now = await chainOf(w);
-  if (now !== chain.id) throw new Error(`Switch your wallet to ${chain.name}`);
-}
-
 /** Ask the wallet for an account (it shows its own connect prompt) */
 export async function requestAccount(w: WalletInfo) {
   const accounts = (await w.provider.request({ method: 'eth_requestAccounts' })) as string[];
@@ -153,16 +132,6 @@ export async function knownAccount(w: WalletInfo) {
   } catch {
     return null;
   }
-}
-
-/** Balance in wei */
-export async function balanceOf(w: WalletInfo, address: string) {
-  return BigInt(String(await w.provider.request({ method: 'eth_getBalance', params: [address, 'latest'] })));
-}
-
-/** Send `wei` to `to`; the wallet shows the payment for approval. Returns the transaction hash. */
-export async function pay(w: WalletInfo, from: string, to: string, wei: bigint) {
-  return String(await w.provider.request({ method: 'eth_sendTransaction', params: [{ from, to, value: `0x${wei.toString(16)}` }] })).toLowerCase();
 }
 
 /** personal_sign: the wallet shows the message and signs it (no transaction, no gas) */

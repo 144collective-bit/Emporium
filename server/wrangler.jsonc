@@ -53,7 +53,7 @@
   "env": {
     "test": {
       "name": "emporium-test",
-      // (on the branch with the homes: their doors answer here too, held by made-up names as on emporium-estate)
+      // (on the branch with the homes: their doors answer here too, all held by made-up names: only emporium-estate asks PulseChain)
       "assets": {
         "directory": "../dist",
         "binding": "ASSETS",

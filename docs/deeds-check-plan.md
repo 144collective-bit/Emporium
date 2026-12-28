@@ -1,7 +1,7 @@
 # Phase 3's plan: asking the blockchain who holds a home
 
 > **The deeds experiment only** ([deeds-plan](deeds-plan.md)): its own branch and Worker, never `main`, never
-> degenemporium.com. Written 2026-12-28. **Nothing here is built.** It waits for the owner's answers (the end of this page).
+> degenemporium.com. Written 2026-12-28. **Steps 1 to 4 are built (the owner's "Accept all six and build", 2026-12-28): all of A.** Deployed 2026-12-28 on the owner's yes. Waiting for the owner's `DEEDS_TEST` and their own try.
 
 ## What changes for a player
 
@@ -80,6 +80,7 @@ names: `emporium-estate` → *Settings* → *Variables and Secrets* → *Add*, t
 - **It's the off switch too:** delete it and the home goes back to "nobody holds this home yet".
 - A home in `DEEDS_TEST` never falls back to a made-up holder.
 - It takes one home only. More than one waits for Phase 4's checks and log.
+- Mistyped, every home's door says it can't check, so a slip shows at once and opens nothing.
 
 ## Found while planning
 
@@ -87,6 +88,9 @@ names: `emporium-estate` → *Settings* → *Variables and Secrets* → *Add*, t
   branch promises never to, so Phase 3 takes it out, with a test that keeps every kind of transaction request out.
 - **The login message names the test network** (chain 943) though the NFTs are on PulseChain (369). It proves the same
   address either way, but it would puzzle a player. Question 6.
+- **WalletConnect asked phone wallets for leave to send transactions** (found while building): its library's usual list, though
+  the site never used it. It asks only for the signed login now. A phone linked before keeps its old list until it's
+  linked again.
 - **Safe and other contract wallets can't log in:** the server only reads an ordinary wallet's signature. An NFT kept in one
   can't open a door yet.
 - **This workspace can't reach PulseChain** (its network settings). I can build and try everything here against a pretend
@@ -94,13 +98,13 @@ names: `emporium-estate` → *Settings* → *Variables and Secrets* → *Add*, t
 
 ## The steps
 
-- [ ] **1. The reader** (`server/src/chain.ts`, its rules DOM-free in `net/`): asks who holds one NFT, two places, the
+- [x] **1. The reader** (`server/src/chain.ts`, its rules DOM-free in `net/`): asks who holds one NFT, two places, the
   checks above. Tests with a pretend PulseChain that lies, lags, times out and talks nonsense.
-- [ ] **2. The answers kept** (a new store on the Worker, `Deeds`): the times above, one question at a time a home, and
+- [x] **2. The answers kept** (a new store on the Worker, `Deeds`): the times above, one question at a time a home, and
   a limit on how often one visitor can knock. Phase 4's deeds and log go in it later.
-- [ ] **3. The door**: `/deeds/door` reads the login; the page sends it and has the two new lines. `?deeds=tester` keeps
+- [x] **3. The door**: `/deeds/door` reads the login; the page sends it and has the two new lines. `?deeds=tester` keeps
   working at the other fifteen bungalows. `pay()` comes out.
-- [ ] **4. Tried here from end to end**: two made-up wallets and the pretend PulseChain, through all the cases below. The full tests,
+- [x] **4. Tried here from end to end**: two made-up wallets and the pretend PulseChain, through all the cases below. The full tests,
   the budgets (none raised), the guide's pages.
 - [ ] **5. Deployed**, on the owner's yes. Then the owner's own try.
 
@@ -146,7 +150,7 @@ Its docs, read again on 2026-12-28, don't say:
 
 Its docs do list **Burnable** as a choice when making a collection. Leave it off: a burned NFT is a home nobody can ever open.
 
-## Questions for the owner
+## Questions for the owner (answered 2026-12-28: A to all six)
 
 | | Question | Suggested | Or |
 |---|---|---|---|
@@ -156,3 +160,14 @@ Its docs do list **Burnable** as a choice when making a collection. Leave it off
 | 4 | Who's asked second, if PulseChain's own address doesn't answer? | **A.** PublicNode's public address for PulseChain | **B.** Nobody: the door waits. **C.** A paid service, with a key kept as a secret |
 | 5 | What do the other fifteen bungalows do meanwhile? | **A.** Stay made up, for trying | **B.** All locked |
 | 6 | Which network does the login message name? | **A.** PulseChain, where the NFTs are | **B.** The test network, as now |
+
+## As built (2026-12-28)
+
+- An older block never replaces a newer answer, so a node that's behind can't bring back whoever sold the home.
+- The door waits 7 seconds for the server (it was 6): two nodes get 2.5 seconds each.
+- 40 knocks a minute from one internet address.
+- **Tried here**, the server running against a pretend PulseChain: the right wallet, the wrong one, none, forged and
+  logged-out logins, a sale (the new holder in after 30 seconds, the old one out), out of reach, the second node, an auction,
+  burned. Then at the door itself in a browser, on a desktop and a 320 px phone. The 5 minutes and the hour are held by
+  the tests' own clock. No wallet's address was in the server's log.
+- **Not tried:** the real PulseChain, a real wallet app, a real phone.
