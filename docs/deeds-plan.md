@@ -385,3 +385,5 @@ its holder; visitors by invitation.
   sixteen bungalows first ([home-cards-plan](home-cards-plan.md)): number plates, addresses, sixteen cards and their words made
   for the owner to approve. Nothing uploaded, minted or deployed.
 - 2026-12-28: the owner's "Approve all 16 cards". Their numbers, 1 to 16, are settled. The door numbers still aren't deployed.
+- 2026-12-28: the owner's "Deploy emporium-estate". The door numbers and addresses out, with `main`'s faster start in it. On the live
+  address all sixteen doors say their address, inside 320 px; the homes' answers as before. PulseChain still not asked: no `DEEDS_TEST`.
