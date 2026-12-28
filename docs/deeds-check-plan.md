@@ -1,7 +1,7 @@
 # Phase 3's plan: asking the blockchain who holds a home
 
 > **The deeds experiment only** ([deeds-plan](deeds-plan.md)): its own branch and Worker, never `main`, never
-> degenemporium.com. Written 2026-12-28. **Steps 1 to 4 are built (the owner's "Accept all six and build", 2026-12-28): all of A.** Not deployed: that waits for the owner's yes.
+> degenemporium.com. Written 2026-12-28. **Steps 1 to 4 are built (the owner's "Accept all six and build", 2026-12-28): all of A.** Deployed 2026-12-28 on the owner's yes. Waiting for the owner's `DEEDS_TEST` and their own try.
 
 ## What changes for a player
 

@@ -1,7 +1,7 @@
 # The deeds' plan: homes opened by an NFT (experiment)
 
 > **An experiment, on its own branch and its own Worker.** Never merged into `main`, never on degenemporium.com.
-> Written 2026-12-26. **Phases 0 to 2 are built, and deployed on 2026-12-27 to `emporium-estate` (the owner's yes), and Phase 2 is signed off ("Feels good"). The platform is Mintra. Phase 2b, screen names, is deployed, off until the owner sets their wallet on the Worker. Phase 3 is built ([deeds-check-plan](deeds-check-plan.md)), not deployed; no home can be owned yet.** No phase starts without the owner's sign-off.
+> Written 2026-12-26. **Phases 0 to 2 are built, and deployed on 2026-12-27 to `emporium-estate` (the owner's yes), and Phase 2 is signed off ("Feels good"). The platform is Mintra. Phase 2b, screen names, is deployed, off until the owner sets their wallet on the Worker. Phase 3 is built and deployed ([deeds-check-plan](deeds-check-plan.md)), waiting for the owner's test NFT; no home can be owned yet.** No phase starts without the owner's sign-off.
 >
 > Not to be confused with [estate-plan](estate-plan.md): that's Endswood Estate's old plan, kept as history. This one
 > was called "the estate plan" in chat; the name was taken.
@@ -274,7 +274,7 @@ Each one stops for the owner's sign-off. The riskiest unknowns come first and th
 - [ ] **Phase 2b: screen names** (built and deployed 2026-12-27; off until the owner's wallet is set on the Worker). As "Screen names" above: picking one on the
   profile card, no two alike, the change's 30 days, the two blocked lists, reports and the owner's reset. *Done when: two
   wallets can't get the same name or a look-alike, even asking at once; a guest can't pick one; the owner has reset one.*
-- [ ] **Phase 3: asking the blockchain** (built 2026-12-28, not deployed: [deeds-check-plan](deeds-check-plan.md)). The server reads one real test NFT. Tried with the right wallet, the wrong
+- [ ] **Phase 3: asking the blockchain** (built and deployed 2026-12-28, waiting for the owner's test NFT: [deeds-check-plan](deeds-check-plan.md)). The server reads one real test NFT. Tried with the right wallet, the wrong
   wallet, no wallet, after a transfer, and with the blockchain unreachable. *Done when: all five do the right thing.*
 - [ ] **Phase 4: the deeds desk.** Paste, preview, confirm, the log, the backup file. The owner's wallet only.
   *Done when: the owner has linked three NFTs without help.*
@@ -378,3 +378,6 @@ its holder; visitors by invitation.
   along it was where the other's browser was told. `main` has one newer change (its faster start's last polish), not in.
 - 2026-12-28: the owner's "Plan Phase 3". Written as [deeds-check-plan](deeds-check-plan.md), with six questions. Nothing built.
 - 2026-12-28: the owner's "Accept all six and build". Phase 3 built and tried here against a pretend PulseChain; not deployed.
+- 2026-12-28: the owner's "Deploy emporium-estate". Phase 3 out, its start 18 ms. On the live address: the login names
+  PulseChain, `bungalow-14` says nobody holds it (no `DEEDS_TEST` yet), the made-up homes as before. For the first minute
+  the old version still answered now and then. PulseChain itself hasn't been asked yet: that starts with the owner's setting.
