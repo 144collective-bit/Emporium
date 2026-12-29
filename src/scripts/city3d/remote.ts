@@ -464,11 +464,12 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         copyPose(r.loco.pose, P);
         // Somebody running close by is heard, a foot at a time (finish.ts), or on a machine too slow to see each one, regularly
         if (!air && (Math.floor(r.loco.cycle * 2) !== foot || now() - r.stepAt > 0.4)) {
-          const loud = stepLoud(pace(s), Math.hypot(x - ear.x, y - ear.y, z - ear.z));
+          const going = pace(s);
+          const loud = stepLoud(going, Math.hypot(x - ear.x, y - ear.y, z - ear.z));
           if (loud > 0.02) {
             r.stepAt = now();
             const look = camera.matrixWorld.elements;
-            step(loud, heardFrom(x - ear.x, z - ear.z, look[0], look[2]));
+            step(loud, { ...heardFrom(x - ear.x, z - ear.z, look[0], look[2]), foot: { x, y, z, speed: going } });
           }
         }
         // The motion capture (animator.ts), near enough: their springs follow the velocity seen and the facing sent

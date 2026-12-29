@@ -16,9 +16,8 @@ Also the sound of steps need to be improved." The owner's answers:
 
 - **Phase 2's recordings are in** (the owner's call, 2026-12-29: "guns first"),
   waiting on the owner's ear: below, "As built".
-- **Phase 1's footsteps aren't here:** they're on the branch
-  `ccr-b0d1ae97-65uknq`, built on a much older city; bring the pieces over
-  rather than merge it.
+- **Phase 1's footsteps are in** (brought over from `ccr-b0d1ae97-65uknq`,
+  2026-12-29), and other players' steps land on the same ground: below.
 - In multiplayer sound comes on with Play (`docs/guide/multiplayer.md`).
 
 ## Where it stood (2026-11-23)
@@ -77,6 +76,21 @@ The same tricks for every recording:
 ## The phases
 
 ### Phase 1: footsteps (built, waiting on the owner's sign-off)
+
+**On `multiplayer` (2026-12-29)**, where it differs from what's written below:
+
+- footsteps.ts comes with the sound (sound.ts `feet()`, called by walk.ts each
+  frame on foot), so nothing of it loads till sound is on.
+- **Other players' steps** (`stepOf()`, remote.ts, sound.ts's `step`): the
+  ground's own sound over the thump and scuff every step has, so no ground
+  hides a runner (all within about 3 dB). When they're heard and from how far
+  hasn't changed (finish.ts `stepLoud()`): walking and crouching stay silent.
+- **His own are quieter** (`STEP_LEVEL`): at a run about 6 dB under somebody
+  running 3 tiles off, so he doesn't drown them out.
+- No limiter on the master: the guns have their own (`shotBus`).
+- The surfaces added since: the golf course, a deed's home, Endswood's
+  lobbies, the Emporium complex (its roofs count as indoors: dry), the park's
+  bridges and café deck, Ironside's mounds, Riverside Raceway.
 
 The owner's call for this phase (2026-11-23): **synthesised steps only**, so
 the audio pack's loader (`soundbank.ts`), its `audio` budget line and

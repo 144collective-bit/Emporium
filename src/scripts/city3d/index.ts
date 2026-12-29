@@ -1585,6 +1585,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // Made further down too, like sfx
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
+    feet: (inp) => sound.feet(inp),
     // Your business's places, and the metro's station doors
     places: () => DEEP.on ? (story?.places() ?? []) : [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...(deeds?.prompts() ?? []), ...complexPlaces(), ...PUB_PLACES, ...(story?.places() ?? [])],
     openPlace: (id) => {

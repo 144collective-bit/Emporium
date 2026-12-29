@@ -49,6 +49,7 @@ import type { Interest } from './gaze';
 import { GAITS, STAIRS, climbAhead, newMove, startSlide, stepMove, stepSlide, type Slide } from './movesim';
 import { slidePose } from './poses';
 import type { Over } from './vault';
+import type { StepInput } from './footsteps';
 import type { ClimbCue, CueState, Stage } from './wallclimb';
 import { springVel } from './inertia';
 import type { MoData } from './mocap';
@@ -355,6 +356,8 @@ export interface WalkDeps {
   engine(revs: number, voice?: Voice): void;
   /** Your car's tyres sliding, 0..1 (sound.ts) */
   tyres(level: number): void;
+  /** His feet each frame on foot, for his footsteps (footsteps.ts, played by sound.ts) */
+  feet(inp: Omit<StepInput, 'rain'>): void;
   /** Your business's places on foot (your stall, your units): where to stand, and the prompt's label */
   places(): { id: string; x: number; z: number; label: string }[];
   /** Open one of them (tycoon-ui.ts) */
@@ -3374,6 +3377,9 @@ export function createWalk(d: WalkDeps) {
     // The peek: the upper body out over the hips towards where you look, the head kept level (less so with his cheek on a stock)
     if (peek && anim) anim.addLean(hero.rig, peek * PEEK.lean, wrap(lookFace - drawFace), PEEK.level * (1 - 0.6 * (gunInHand ? combat.cheek : 0)));
     lastPos.copy(pos);
+    // His footsteps: a foot down is the capture's locked or the walk's planted; none while something else has his legs
+    const own = !slide && !over && !dancing && !moments.posing && wholeAmt < 0.5;
+    d.feet({ dt, x: pos.x, y: pos.y, z: pos.z, speed, face, grounded, vy: grounded ? fall : vy, crouch: crouchAmt, sliding: !!slide, feet: !own ? null : animator && mocapW > 0.5 ? animator.feet.map((f) => f.locked) : loco.feet.map((f) => f.stance) });
     placeRoot(hero.g, pos.x, pos.y + momentDy, pos.z, animator ? drawFace : face, SCALE, animator ? root0 : loco.root);
     hero.ring.position.set(pos.x, ground + 0.02, pos.z);
     (hero.ring.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - air * 0.6);
