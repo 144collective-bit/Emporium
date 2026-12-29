@@ -16,6 +16,7 @@ import { confirm } from './menukit';
 import { bindPicker, paintChoice } from './pickerkit';
 import { actions, boot, onActed, onSettings, setSettings, settings } from './settings-store';
 import { changed, label, patchFor, resetPatch, row as rowOf, share, stepValue, tabChanged, TABS, valueAt, valueOf, type Row, type TabId, type Value } from './settings-rows';
+import { SOLO } from '../net/solo';
 import type { HoldInput } from './comfort';
 import type { SceneId } from './scenes';
 
@@ -80,8 +81,11 @@ export function createSettingsUI(root: HTMLElement, hub: HTMLElement) {
     return ids.includes(want) ? want : ids[0];
   };
 
+  /** On the title screen where Play turns the sound on (soundlazy.ts `start()`): the row says what Play will do */
+  const beforePlay = () => !!import.meta.env.PUBLIC_GAME_SERVER && !SOLO && root.classList.contains('has-start');
   function get(id: string): Value {
     if (id === 'km') return kmNow();
+    if (id === 'sound' && beforePlay()) return !settings().quiet;
     if (id === 'sound') return actions.sound ? actions.sound.on() : !!actions.soundWanted;
     if (id === 'fp') return !!actions.fp?.on();
     return valueOf(settings(), id, input());
@@ -93,6 +97,9 @@ export function createSettingsUI(root: HTMLElement, hub: HTMLElement) {
       return paint();
     }
     if (id === 'sound') {
+      // (kept, for Play to go by)
+      setSettings({ quiet: !v });
+      if (beforePlay()) return paint();
       // (before the city is up, it's turned on when the sound is made)
       if (actions.sound) void Promise.resolve(actions.sound.set(!!v)).then(paint);
       else actions.soundWanted = !!v;

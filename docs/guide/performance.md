@@ -7,7 +7,7 @@ keep it up to date when what it describes changes.
   city stands still (no fly-in, no traffic) and CSS animations stop. It's drawn only when something changes
   (`dirty` in index.ts): what's built as you go asks for a frame at most
   once a second (`builtShows()`). Sound is always off until the visitor
-  turns it on. Its ticks run on the first frame, with the time held at 0,
+  turns it on (in Multiplayer, by pressing Play). Its ticks run on the first frame, with the time held at 0,
   and again once the sky has settled somewhere a step on (`stillticks.ts`, DOM-free,
   `tests/stillticks.test.ts`; the owner's call, 2026-11-20): nothing moves,
   but what follows the sky catches up when the time or weather changes

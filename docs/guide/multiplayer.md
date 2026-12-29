@@ -165,6 +165,9 @@ What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is 
 - **No City view**: `stopWalking()` does nothing, the header's City / Walk buttons and "Back to City view" are put away
   (`pvp.css`), its keys leave Settings, and Esc opens and closes the menu.
 - Getting started's "Head out" counts as done: he's out already.
+- **Sound comes on with Play** (the owner's call, 2026-12-29), so somebody running up is heard: the page makes the audio
+  context in that tap, `wake()` hands it to `soundlazy.ts` `start()`. Turned off in Settings it stays off, that visit and
+  the next (`quiet` in the settings record); Settings on the title screen says what Play will do.
 
 ## PvP (the owner's call, 2026-12-27: everywhere, full gore)
 

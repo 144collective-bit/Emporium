@@ -241,7 +241,7 @@ it and has been retired completely. Build only on what's here.
   bare: use `compileFor()`.
 - **Motion is optional**: under `prefers-reduced-motion` the city stands
   still and clock-driven things hold a still frame. Sound is off until the
-  visitor turns it on.
+  visitor turns it on; in Multiplayer pressing Play does (the owner's call, 2026-12-29), unless they've turned it off.
 
 ### Looks and screens (the detail is `visual-rules.md` and `menus.md`)
 

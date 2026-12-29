@@ -1655,7 +1655,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     const wallet = server ? import('../scripts/city3d/walletstart').then((m) => m.startWallet(root, server)) : Promise.resolve(null);
 
     /* ---------- The 3D city ---------- */
-    let city: { stop(): void; start(): void; open(id: string): void; intro(): void; join(start: HTMLElement): Promise<boolean>; wake(online?: boolean): Promise<boolean> } | null = null;
+    let city: { stop(): void; start(): void; open(id: string): void; intro(): void; join(start: HTMLElement): Promise<boolean>; wake(online?: boolean, audio?: AudioContext): Promise<boolean> } | null = null;
     let booting = false;
     const NO_3D = 'The Trenches needs 3D graphics (WebGL 2).';
     /** No 3D here: the page says so, and so does the start menu (the header's Menu keeps the comic page and the links) */
@@ -1711,6 +1711,8 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     let closed = false;
     /** The city didn't start: Multiplayer again starts the page over */
     let failed = false;
+    /** Made in Play's own tap, the only place a browser lets sound start (soundlazy.ts `start()`) */
+    let audio: AudioContext | undefined;
 
     // The loader's progress, mirrored under the menu
     new MutationObserver(() => startBar.style.setProperty('--p', loaderBar.style.getPropertyValue('--p') || '0')).observe(loaderBar, { attributes: true, attributeFilter: ['style'] });
@@ -1763,7 +1765,11 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     async function enter(multi: boolean, view = false) {
       if (entering) return;
       entering = true;
-      if (multi) start.classList.add('is-joining');
+      if (multi) {
+        start.classList.add('is-joining');
+        audio ??= new AudioContext();
+        void audio.resume();
+      }
       status.textContent = gl ? (multi ? 'Loading the city…' : 'Entering…') : NO_3D;
       await booted;
       // (Multiplayer: the bar carries on until the game server has him in a city, or he goes Back)
@@ -1776,7 +1782,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
         failed = true;
         status.textContent = 'The city didn’t start. Press ' + multiBtn.querySelector('.city-start-btn-name')!.textContent + ' to try again.';
       }
-      const woke = city && !view ? await city.wake(multi) : false;
+      const woke = city && !view ? await city.wake(multi, audio) : false;
       // (no 3D here: on to the page that says so)
       if (multi && !woke && gl) {
         if (city) status.textContent = 'The city’s closed just now. Try again in a bit.';

@@ -2280,7 +2280,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (keys.includes('volume')) sound.setVolume(masterGain(s));
     dirty = true;
   });
-  // Sound: never on by itself (it waits for the visitor), so it's not kept; turned on before the city was up, it's on now
+  // Sound: never on by itself (it waits for the visitor, or in Multiplayer for Play: `wake()`); turned on before the city was up, it's on now
   actions.sound = {
     on: () => sound.on,
     set: async (on: boolean) => {
@@ -3088,7 +3088,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
      */
     /** Multiplayer's loading screen, over the title screen: false if the visitor goes back to it */
     join: (start: HTMLElement) => mp?.join(start) ?? Promise.resolve(false),
-    async wake(online = false) {
+    async wake(online = false, audio?: AudioContext) {
       const w = waking();
       if (w !== 'den') curtains.open = true;
       if (!w) {
@@ -3098,6 +3098,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       }
       multi = online;
       root.classList.toggle('is-multi', online);
+      // (the sound with it, unless he's turned it off before: soundlazy.ts)
+      if (audio) void (settings().quiet ? audio.close() : sound.start(audio).then(acted)).catch(() => {});
       // (Multiplayer starts on a street in The Trenches, trenchstart.ts, what's round it built first)
       if (mp && online && w !== 'spot') {
         curtains.open = true;

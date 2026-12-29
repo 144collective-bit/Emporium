@@ -2,6 +2,9 @@
  * The city's sound as the boot holds it: nothing plays until the visitor turns it on (sound.ts), so the synth itself
  * is a chunk fetched on that first tap. Until then, and while it comes, every call is silent, as sound.ts's own are
  * while it's off. The audio context is made in the tap itself (iOS starts audio only there) and handed over.
+ *
+ * In Multiplayer that tap is Play (the owner's call, 2026-12-29: you're to hear somebody running up): `start()` takes
+ * the context the page made in it (CityMap.astro).
  */
 import type { Sfx } from './combat';
 import type { Ambience } from './ambience';
@@ -17,20 +20,29 @@ export function createSound() {
   let loading: Promise<Sound> | null = null;
   /** Settings > Sound > Volume, held till the synth is in */
   let volume: number | null = null;
+  async function toggle() {
+    if (!real) {
+      // (in the tap, before anything waits)
+      ctx ??= new AudioContext();
+      void ctx.resume();
+      loading ??= import('./sound').then((m) => (real = m.createSound(ctx!)));
+      await loading;
+      if (volume !== null) real!.setVolume(volume);
+    }
+    return real!.toggle();
+  }
   return {
     get on() {
       return real?.on ?? false;
     },
-    async toggle() {
-      if (!real) {
-        // (in the tap, before anything waits)
-        ctx ??= new AudioContext();
-        void ctx.resume();
-        loading ??= import('./sound').then((m) => (real = m.createSound(ctx!)));
-        await loading;
-        if (volume !== null) real!.setVolume(volume);
-      }
-      return real!.toggle();
+    toggle,
+    /** On, through the context Play's own tap made */
+    async start(given: AudioContext) {
+      if (loading || ctx) return void given.close();
+      ctx = given;
+      // (Play pressed on a gamepad is no tap to the browser: it's heard from the first key or touch after)
+      if (given.state !== 'running') for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => void given.resume(), { once: true, capture: true });
+      await toggle();
     },
     setVolume(v: number) {
       volume = v;
