@@ -230,20 +230,30 @@ About 500 KB.
 
 ### Phase 3: engines and traffic
 
-**Started (the owner's call, 2026-12-29):** cars, bikes, karts, boats, a bicycle
-and the street's traffic; other players' engines from the side they're on; a
-realistic mix; branch only until the owner has heard it.
+**Built (the owner's call, 2026-12-29: "use what you have"), on the `multiplayer`
+branch until the owner has heard it:** real cars, his own, other players' and the
+street's; other players' engines from the side they're on; a realistic mix.
 
-- `enginesound.ts` (DOM-free, tested): the four nearest vehicles, how loud and
-  bright each is, its pitch as it passes, and which recordings play at its revs.
-  Nothing plays through it yet.
-- **The recordings** are BigSoundBank's (CC0), downloaded by the owner: the site
-  asks assistants not to fetch its audio themselves (its `ai.txt`). Pages
-  `https://bigsoundbank.com/s<id>.html`: 0675, 0534, 0600, 0291, 0966, 1146
-  (cars and a van), 0281, 0603, 0884, 0712 (motorbikes, a quad), 1282, 0140
-  (bicycle).
-- No free recording of a kart or a small boat was found: those keep the synth's
-  voice, never a car's.
+- `enginesound.ts` (DOM-free, tested): the four nearest vehicles (a player's
+  before the traffic's) and the two nearest cyclists, how loud and bright each
+  is, its pitch as it passes, and which recordings play at its revs.
+- `engines.ts` (sound.ts's chunk) plays them. A car is two loops, idling and
+  going hard, giving way to each other as the revs climb; each sort of car
+  (saloon, hatch, V8, supercar) has its own range of notes and its own tone. Off
+  the throttle it's quieter and duller; a gear change lets go for a moment. It
+  starts and stops with the recording of a car doing so.
+- **One car for all of them**: a car recorded on a phone, and one going by
+  (`CREDITS.md`; `scripts/make-engines.mjs` holds each at one note and loops it).
+  Bikes, the scooter, the quad, karts, boats and the electric car keep the
+  synth's voices, never a car's: no free recording was found that could be used.
+- Other players' vehicles are called in by `remote.ts` and the cyclists by their
+  districts' chunks (`heardHere()`); the traffic comes from `life.ts` `bodies.cars`.
+  Other players' aircraft make no sound yet.
+- If better recordings come, `CAR_BANDS` takes more steps. BigSoundBank's are CC0,
+  but the site asks assistants not to fetch its audio (its `ai.txt`), so the owner
+  would download them: `https://bigsoundbank.com/s<id>.html`, 0675, 0534, 0600,
+  0291, 0966, 1146 (cars, a van), 0281, 0603, 0884, 0712 (motorbikes, a quad),
+  1282, 0140 (bicycle).
 - Left out: "racing car engine sound loops" on OpenGameArt (its page questions
   where they came from) and "Car acceleration" (done with a mouth).
 

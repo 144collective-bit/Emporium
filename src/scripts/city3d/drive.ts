@@ -103,7 +103,7 @@ export interface DriveDeps {
   free(x: number, z: number): boolean;
   sfx(kind: Sfx, gain?: number): void;
   /** The engine's note: revs 0..1 (negative: off), its voice by what you're in (sound.ts) */
-  engine(revs: number, voice?: Voice): void;
+  engine(revs: number, voice?: Voice, load?: number): void;
   /** The tyres' screech while sliding, 0..1 (0 is silent) */
   tyres(level: number): void;
   bounds: Box;
@@ -746,7 +746,7 @@ export function createDrive(d: DriveDeps) {
       if (gearEl.textContent !== gear) gearEl.textContent = gear;
       // The engine's voice by what you're in (sound.ts; the polish pass, the owner's call)
       const voice: Voice = v.voice ? v.voice : v.kind === 'car' ? VOICE[v.model as CarId] : v.kind === 'bike' ? BIKE_VOICE[v.model as BikeId] : 'kart';
-      d.engine(0.12 + box.revs * 0.72 + Math.max(0, inp.throttle) * 0.13, voice);
+      d.engine(0.12 + box.revs * 0.72 + Math.max(0, inp.throttle) * 0.13, voice, inp.throttle);
       // Your bike leans into its turns, onto your left foot as it stops (bike-sim.ts), you with it;
       // your car fitted out rides its springs (and turns its wheel, its needles, lays its marks); else the body's drawn-on lean
       if (v.bike) {

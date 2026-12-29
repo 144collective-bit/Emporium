@@ -198,6 +198,12 @@ keep it up to date when what it describes changes.
     foot (WalkDeps `feet`). Other players' steps are `stepOf()`. Each surface's
     recording is sound.ts `TREAD`; the background's loops are `bed()`
     (docs/sound-plan.md, "The recordings").
+    **The engines** (docs/sound-plan.md Phase 3): `enginesound.ts` (DOM-free,
+    tested in `tests/enginesound.test.ts`) says which are heard and how;
+    `engines.ts` plays them, his own through `sound.engine()` and, each frame,
+    the nearest of the traffic, other players' and the cyclists through
+    `sound.engines()`. Something new with an engine calls `heardHere()`
+    while it's near. Cars are recorded, everything else is made.
 
     The south's (docs/south-plan.md Phase 6e): Bunker Sound's beat (`studio`) and
     St Aldwyn's bell (`bell`) back with their buildings, the village's birds and

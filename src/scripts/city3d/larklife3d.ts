@@ -13,6 +13,7 @@ import { addPeople } from './life';
 import { parkedCars } from './cars';
 import { addSolids } from './solids';
 import { bikeGeometry } from './bike3d';
+import { heardHere } from './enginesound';
 import { CROWD_VIEW } from './character';
 import type { Tick } from './world';
 import { S } from './larkgreen';
@@ -44,6 +45,7 @@ function bikes(scene: THREE.Scene, tick?: (f: Tick) => void) {
     LARK_RIDERS.forEach((r, i) => {
       riderAt(r, t, at);
       mesh.setMatrixAt(i, m.compose(pos.set(at.x, RIDE_Y, at.z), q.setFromAxisAngle(up, at.ry), one));
+      heardHere(`lark-${i}`, 'cycle', at.x, RIDE_Y, at.z);
     });
     mesh.instanceMatrix.needsUpdate = true;
   };

@@ -40,6 +40,10 @@ import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
 import { FLAG, INTERP_DELAY, jumped as leapt, modeOf, sameVehicle, type PlayerInfo, type SnapRow } from '../net/protocol';
 import { THROW_TIME, throwArm } from './nadeview';
+import { heardHere } from './enginesound';
+import { BIKE_VOICE } from './mybike';
+import { VOICE } from './mycar';
+import type { BikeId, CarId } from './vehicleids';
 import { remoteVehicle, type RemoteVehicle } from './remoteveh';
 import { CHEST, hitBody, type BodyHit, type Stood } from './pvp-sim';
 
@@ -438,6 +442,8 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
           r.emote = null;
           r.fig.g.visible = !!r.veh?.carries && r.veh.ready;
           r.veh?.place({ x, y, z, face, speed, flags, dt, t });
+          const v = r.veh?.tag;
+          if (v && !apart && v.k !== 'plane') heardHere(`p${r.info.id}`, v.k === 'car' ? VOICE[v.id as CarId] : v.k === 'bike' ? BIKE_VOICE[v.id as BikeId] : v.k, x, y, z, Math.abs(speed));
           if (mode === 'ride') r.tag.hidden = true;
           else placeTag(r, x, y + (r.veh?.tag.k === 'plane' ? 1.2 : 0.2), z, camDist, dt, w, h, apart);
           continue;

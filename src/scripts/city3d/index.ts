@@ -1583,7 +1583,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     sfx: (kind, gain, from) => sound.sfx(kind, gain, from),
     garage,
     // Made further down too, like sfx
-    engine: (revs, voice) => sound.engine(revs, voice),
+    engine: (...a) => sound.engine(...a),
     tyres: (level) => sound.tyres(level),
     feet: (inp) => sound.feet(inp),
     // Your business's places, and the metro's station doors
@@ -2898,6 +2898,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (the el's rumble overhead, and Lava Lagoon's volcano erupting: stripmarks.ts; still under reduced motion)
     // (and below ground in the south, a tube train's: ambience.ts `tube`)
     if (amb) sound.update(DEEP.seen ? 0 : s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
+    sound.engines(camera.matrixWorld.elements, ear, DEEP.seen ? 0 : heard, bodies.cars);
 
     // (a film being recorded draws each moment once: director.ts `held`)
     if ((!reduced || dirty || flight || !!fixedSize) && !film?.held && (!covered || frames === 0 || t - coveredAt >= (ahead ? COVERED_AHEAD : 1)) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {

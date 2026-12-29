@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { BLAST_CARRIES, SHOT_CARRIES, nextTake, shotHeard } from '../src/scripts/city3d/gunsound';
+import { CAR_BANDS } from '../src/scripts/city3d/enginesound';
 import { WEAPONS, WEAPON_IDS } from '../src/scripts/city3d/weapons';
 
 const DIR = 'src/assets/audio';
@@ -46,10 +47,15 @@ test('no take plays twice running, and all of them get a turn', () => {
 
 test('every recording sound.ts asks for is there, with takes enough of what comes often', () => {
   const src = readFileSync('src/scripts/city3d/sound.ts', 'utf8');
+  const engines = readFileSync('src/scripts/city3d/engines.ts', 'utf8');
   const table = (from: string, to: string) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
   const asked = new Set([
     ...[...(table('const RECORDED', '\n};') + table('const TREAD', '\n};')).matchAll(/\['([a-z-]+)'/g)].map((m) => m[1]),
     ...[...src.matchAll(/bank\.play\('([a-z-]+)'/g)].map((m) => m[1]),
+    // (the engines': enginesound.ts names a car's loops, engines.ts the rest)
+    ...CAR_BANDS.map((b) => `loop-${b.clip}`),
+    ...[...engines.matchAll(/'(car-(?:start|stop))'/g)].map((m) => m[1]),
+    ...[...engines.matchAll(/bank\.round\('([a-z]+)'/g)].map((m) => `loop-${m[1]}`),
     ...[...src.matchAll(/(?:bed|bank\.loop)\('([a-z]+)'/g)].map((m) => `loop-${m[1]}`),
   ]);
   assert.ok(asked.size > 35, `${asked.size}`);

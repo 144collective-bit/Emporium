@@ -79,6 +79,15 @@ licence. "Layered" is two or more recordings laid over each other.
 | `loop-generator` | Freesound: DiscoveryME (367175) |
 | `loop-skid` | Freesound: martian (178889) |
 
+The engines', cut by `scripts/make-engines.mjs` (CC0 1.0, OpenGameArt, the same
+mirrors), each held at one note and looped:
+
+| Files | From |
+|---|---|
+| `loop-idle`, `car-start`, `car-stop` | GGBotNet, "Car Sound Effects Pack (Low Quality)" (`car-sound-effects-pack-low-quality`), a car recorded on a phone |
+| `loop-revs` | Yaroslav_Novikov, "Moving car sound" (`car-1-1`), a car going by, layered with `loop-idle` at twice its speed |
+| `loop-cycle` | AntumDeluge, "Bicycle Sounds" (`bicycle-sounds`), the spokes of a bicycle's wheel |
+
 Looked at and left out: a seagull pack (taken from somebody's video), dog barks
 (done with a mouth, or not CC0), "wind1" (synthesised), and the packs whose own
 page couldn't be found to check. So the gulls, the dogs and the wind are still

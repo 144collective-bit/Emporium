@@ -352,8 +352,8 @@ export interface WalkDeps {
   sfx(kind: Sfx, gain?: number, from?: Heard): void;
   /** The garage on the south bank (its turntable shows the car being picked) */
   garage: Garage;
-  /** Your engine's sound: revs 0..1, or negative for off, its voice by what you're in (sound.ts) */
-  engine(revs: number, voice?: Voice): void;
+  /** Your engine's sound: revs 0..1, or negative for off, its voice by what you're in, the throttle 0..1 (sound.ts) */
+  engine(revs: number, voice?: Voice, load?: number): void;
   /** Your car's tyres sliding, 0..1 (sound.ts) */
   tyres(level: number): void;
   /** His feet each frame on foot, for his footsteps (footsteps.ts, played by sound.ts) */

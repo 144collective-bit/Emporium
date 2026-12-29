@@ -159,7 +159,7 @@ export const stoppers: { x: number; z: number; y?: number; r: number; on: boolea
 /** Where the traffic and the people on the sidewalks are, so your car can bump them softly (drive.ts) */
 export const bodies = {
   /** (`y`: the ground under it, or up on the raised ring highway's deck: nothing at street level meets those) */
-  cars: [] as { x: number; z: number; y: number; yaw: number; len: number; w: number; model: string }[],
+  cars: [] as { x: number; z: number; y: number; yaw: number; len: number; w: number; model: string; v: number; bike: boolean }[],
   /** (`act`: what an idle person is doing, 'sit' on a bench: walk.ts leaves their bench alone) */
   people: [] as { x: number; z: number; act?: string }[],
   /** The traffic's boats in the lanes (your hire boat bumps softly off them, boat.ts) */

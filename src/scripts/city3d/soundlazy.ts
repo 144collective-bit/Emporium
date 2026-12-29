@@ -50,7 +50,8 @@ export function createSound() {
       real?.setVolume(v);
     },
     sfx: (kind: Sfx, gain?: number, from?: Heard) => real?.sfx(kind, gain, from),
-    engine: (revs: number, voice?: Voice) => real?.engine(revs, voice),
+    engine: (...a: Parameters<Sound['engine']>) => real?.engine(...a),
+    engines: (...a: Parameters<Sound['engines']>) => real?.engines(...a),
     tyres: (level: number) => real?.tyres(level),
     feet: (inp: Omit<StepInput, 'rain'>) => real?.feet(inp),
     aero: (kind: 'prop' | 'jet' | 'heli', revs: number) => real?.aero(kind, revs),

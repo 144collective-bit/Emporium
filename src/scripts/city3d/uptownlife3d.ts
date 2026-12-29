@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { paintMat } from './kit';
 import { bikeGeometry } from './bike3d';
 import type { Tick } from './world';
+import { heardHere } from './enginesound';
 import { CROWD_VIEW } from './character';
 import { UPTOWN_RECT } from './uptown';
 import { CYCLISTS, cyclistAt } from './uptownlife';
@@ -33,6 +34,7 @@ export function registerUptownLife(scene: THREE.Scene, tick?: (f: Tick) => void)
     CYCLISTS.forEach((c, i) => {
       cyclistAt(c, t, at);
       mesh.setMatrixAt(i, m.compose(pos.set(at.x, 0.035, at.z), q.setFromAxisAngle(up, at.ry), one));
+      heardHere(`uptown-${i}`, 'cycle', at.x, 0, at.z);
     });
     mesh.instanceMatrix.needsUpdate = true;
   };

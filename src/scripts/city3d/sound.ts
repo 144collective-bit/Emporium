@@ -26,9 +26,12 @@ import type { Sfx } from './combat';
 import { BLAST_CARRIES, shotHeard } from './gunsound';
 import { createFootsteps, stepOf, type Step, type StepInput, type Surface } from './footsteps';
 import { createSoundbank } from './soundbank';
+import { createEngines } from './engines';
 import type { Heard } from './finish';
 import type { Ambience } from './ambience';
 import type { Voice } from './vehicleids';
+
+type Engines = ReturnType<typeof createEngines>;
 
 /** How loud a scene's music is, and how far the city's own sounds drop under it */
 const MUSIC = 0.9;
@@ -235,12 +238,10 @@ export function createSound(given?: AudioContext) {
   const CLUB_BPM = 124;
   const STUDIO_BPM = 140;
   let on = false;
-  /**
-   * Your engine (one graph for every voice): two oscillators and a third (a sub or a detuned second) through a
-   * low-pass, a slow LFO lumping or chopping its level (a V8's firing, an outboard's chop), its voice setting
-   * the waves, the pitches and the filter
-   */
-  let engine: { g: GainNode; am: GainNode; depth: GainNode; lfo: OscillatorNode; lp: BiquadFilterNode; a: OscillatorNode; b: OscillatorNode; c: OscillatorNode; gC: GainNode; voice: Voice } | null = null;
+  /** The engines, his own and everybody's (engines.ts) */
+  let engines: Engines | null = null;
+  /** How much of the outdoors he hears (indoors, less) */
+  let openAir = 1;
   /** Your car's tyres sliding (city life plan, Phase 2): a squeal and a hiss, by how hard they slide */
   let tyres: { g: GainNode; bp: BiquadFilterNode; sq: OscillatorNode; gSq: GainNode } | null = null;
   /** Your aircraft's engine: a buzz, a hiss and a whine, beaten by a throb (the prop's blades, the rotor's thump) */
@@ -374,6 +375,7 @@ export function createSound(given?: AudioContext) {
     trim.gain.value = 1.1;
     shotBus.connect(hold).connect(trim).connect(master);
     bank = createSoundbank(ctx);
+    engines = createEngines(ctx, bank, sfxBus);
     echoIn = ctx.createGain();
     echoIn.gain.value = 0.35;
     const delay = ctx.createDelay(0.5);
@@ -1866,99 +1868,12 @@ export function createSound(given?: AudioContext) {
      * water, `whine` an electric motor (the Glow Pod: two soft tones an octave apart climbing high with the
      * speed). One graph for them all, made the first time it's needed; silent unless sound is on.
      */
-    engine(revs: number, voice: Voice = 'car') {
-      if (!ctx || !on) return;
-      const t = ctx.currentTime;
-      if (!engine) {
-        if (revs < 0) return;
-        const g = ctx.createGain();
-        g.gain.value = 0;
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.Q.value = 2;
-        const a = ctx.createOscillator();
-        const b = ctx.createOscillator();
-        const c = ctx.createOscillator();
-        a.type = 'sawtooth';
-        b.type = 'square';
-        c.type = 'sine';
-        const gC = ctx.createGain();
-        gC.gain.value = 0;
-        a.connect(lp);
-        b.connect(lp);
-        c.connect(gC).connect(lp);
-        // The lump or chop: the level swung by a slow oscillator (depth 0 is steady)
-        const am = ctx.createGain();
-        am.gain.value = 1;
-        const lfo = ctx.createOscillator();
-        const depth = ctx.createGain();
-        depth.gain.value = 0;
-        lfo.connect(depth).connect(am.gain);
-        lp.connect(am).connect(g).connect(sfxBus);
-        a.start();
-        b.start();
-        c.start();
-        lfo.start();
-        engine = { g, am, depth, lfo, lp, a, b, c, gC, voice: 'car' };
-      }
-      const e = engine;
-      if (revs >= 0 && e.voice !== voice) {
-        e.voice = voice;
-        const waves: Record<Voice, [OscillatorType, OscillatorType, OscillatorType]> = {
-          car: ['sawtooth', 'square', 'sine'],
-          small: ['sawtooth', 'square', 'sine'],
-          race: ['sawtooth', 'square', 'sawtooth'],
-          v8: ['sawtooth', 'sawtooth', 'sine'],
-          twostroke: ['square', 'sawtooth', 'sine'],
-          bike: ['sawtooth', 'square', 'sine'],
-          kart: ['sawtooth', 'square', 'sine'],
-          boat: ['sawtooth', 'square', 'sine'],
-          whine: ['sine', 'triangle', 'sine'],
-        };
-        [e.a.type, e.b.type, e.c.type] = waves[voice];
-      }
-      const on2 = revs >= 0;
-      const r = Math.max(0, Math.min(1, revs));
-      const v = e.voice;
-      // Each voice: the two main pitches, the third's pitch and share, the filter, the level, the lump's rate and depth, how fast it revs
-      let fa: number, fb: number, fc: number, gc: number, lp: number, gain: number, rate = 0, lump = 0, rise = 0.08;
-      switch (v) {
-        case 'small':
-          [fa, fb, fc, gc, lp, gain] = [70 + r * 190, 35 + r * 95, 140 + r * 380, 0.15, 600 + r * 1900, 0.038 + r * 0.05];
-          break;
-        case 'race':
-          [fa, fb, fc, gc, lp, gain] = [60 + r * 230, 30 + r * 115, 61 + r * 233, 0.5, 700 + r * 2600, 0.045 + r * 0.06];
-          break;
-        case 'v8':
-          [fa, fb, fc, gc, lp, gain, rate, lump, rise] = [30 + r * 72, 30.7 + r * 73.5, 15 + r * 36, 0.9, 260 + r * 820, 0.06 + r * 0.06, 7 + r * 32, 0.3, 0.18];
-          break;
-        case 'twostroke':
-          [fa, fb, fc, gc, lp, gain, rise] = [95 + r * 240, 190 + r * 480, 48 + r * 120, 0.2, 1200 + r * 2500, 0.03 + r * 0.04, 0.05];
-          break;
-        case 'bike':
-          [fa, fb, fc, gc, lp, gain] = [55 + r * 175, 110 + r * 350, 27.5 + r * 87.5, 0.5, 500 + r * 2200, 0.042 + r * 0.05];
-          break;
-        case 'kart':
-          [fa, fb, fc, gc, lp, gain, rate, lump, rise] = [80 + r * 210, 81 + r * 212, 40 + r * 105, 0.3, 900 + r * 2200, 0.042 + r * 0.05, 14 + r * 36, 0.22, 0.06];
-          break;
-        case 'boat':
-          [fa, fb, fc, gc, lp, gain, rate, lump, rise] = [36 + r * 92, 18 + r * 46, 36.5 + r * 93, 0.6, 300 + r * 900, 0.05 + r * 0.05, 1.4 + r * 1.8, 0.35, 0.14];
-          break;
-        case 'whine':
-          [fa, fb, fc, gc, lp, gain] = [180 + r * 760, 360 + r * 1520, 90 + r * 380, 0, 1800 + r * 2400, 0.022 + r * 0.03];
-          break;
-        default:
-          [fa, fb, fc, gc, lp, gain] = [42 + r * 120, 21 + r * 60, 21 + r * 60, 0.3, 380 + r * 1300, 0.05 + r * 0.06];
-      }
-      e.a.frequency.setTargetAtTime(fa, t, rise);
-      e.b.frequency.setTargetAtTime(fb, t, rise);
-      e.c.frequency.setTargetAtTime(fc, t, rise);
-      e.gC.gain.setTargetAtTime(gc, t, 0.1);
-      e.lp.frequency.setTargetAtTime(lp, t, rise + 0.02);
-      e.lfo.frequency.setTargetAtTime(Math.max(0.1, rate), t, rise);
-      e.depth.gain.setTargetAtTime(lump, t, 0.1);
-      e.am.gain.setTargetAtTime(1 - lump, t, 0.1);
-      e.g.gain.setTargetAtTime(on2 ? gain : 0, t, on2 ? 0.15 : 0.25);
+    engine(revs: number, voice: Voice = 'car', load = 0) {
+      if (ctx && on) engines!.own(revs, voice, load);
+    },
+    /** Everybody else's engines each frame, the traffic's too: `level` how much of it he hears (engines.ts `near()`) */
+    engines(look: ArrayLike<number>, ear: { x: number; y: number; z: number }, level: number, cars: Parameters<Engines['near']>[3]) {
+      if (ctx && on) engines!.near(look, ear, level * openAir, cars);
     },
     /** His feet this frame, on foot (walk.ts): whatever steps they make */
     feet(inp: Omit<StepInput, 'rain'>) {
@@ -2097,6 +2012,7 @@ export function createSound(given?: AudioContext) {
       // Indoors (the mall's hall) the outdoor layers come through the walls damped, the rain too
       // (and in Degen's house, home.ts, more so: a small room with its door shut)
       const outdoors = 1 - Math.max(a0.indoor * 0.7, a0.home * 0.85);
+      openAir = outdoors;
       const a: Ambience = { ...a0 };
       for (const key of Object.keys(a) as (keyof Ambience)[]) if (key !== 'indoor' && key !== 'home') a[key] = a0[key] * outdoors;
       rain *= outdoors;
