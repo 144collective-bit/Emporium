@@ -69,6 +69,7 @@ import { BIKES, DEFAULT_BIKE, loadBike } from './mybike';
 import type { Garage } from './garage';
 import type { createDrive } from './drive';
 import type { createFly } from './fly';
+import type { PlaneId } from './vehicleids';
 import { lazyFront } from './lazyfront';
 import type { HangarUI } from './hangar-ui';
 import { HANGAR_OF, loadPlane, type HangarId } from './myplane';
@@ -370,8 +371,8 @@ export interface WalkDeps {
   raceConditions(cond: Cond | null): void;
   /** The airport's own aircraft, where they are now (yours bumps softly off them) */
   airTraffic(): { kind: AircraftKind; pose: Pose }[];
-  /** Your aircraft's engine: its voice and revs 0..1, negative for off */
-  aero(kind: 'prop' | 'jet' | 'heli', revs: number): void;
+  /** Your aircraft's engine: which it is and its revs 0..1, negative for off */
+  aero(id: PlaneId, revs: number): void;
   /** The Fight Club on the south bank (the trainer's counter opens its menu; fights run in its ring) */
   fightClub: FightClub;
   /** A ride's Skip (the gamepad's B on a ride: the taxi's, the metro's, the monorail's or the river bus's) */

@@ -1,6 +1,7 @@
 /*
  * Cuts the engines' recordings (docs/sound-plan.md Phase 3) into src/assets/audio, by hand:
  *   node scripts/make-engines.mjs <packs from github.com/zuujis-cc0/opengameart-sound-effect(-N)> [more of them]
+ *     <the aircraft's clips (AIR) from github.com/karolpiczak/ESC-50 audio/>
  * An engine's note wanders as it's recorded, so a stretch is followed (`track()`), played back faster or slower to hold
  * one note and one level, and joined to itself a whole number of beats round: a loop with no wobble and no join.
  * Where they come from is in src/assets/audio/CREDITS.md.
@@ -19,6 +20,16 @@ const LOOPS = {
   // (recorded from the pavement, all hum: brighter, with the idling car's rasp over it at twice its speed, the same note)
   'loop-revs': ['car1.wav', 7.02, 9.25, 60, 130, 82, 2, 0.12, 'highshelf=f=220:g=12,lowpass=f=9000'],
   'loop-cycle': ['bicycle_spokes-1.wav', 0, 1.158, 0, 0, 0, 1, 0.12, 'lowpass=f=12000'],
+};
+/**
+ * An aircraft's, from a recording five seconds long: from and to (s), how long (s), its tone. Joined where it matches
+ * itself best (a rotor on its beat), one level all through
+ */
+const AIR = {
+  'loop-prop': ['5-251971-A-47.wav', 2.2, 4.95, 2, 'highpass=f=60'],
+  'loop-jet': ['5-235956-A-47.wav', 0.1, 4.95, 4, 'highpass=f=45,highshelf=f=900:g=7'],
+  'loop-heli': ['1-172649-E-40.wav', 0.05, 4.95, 4, 'highpass=f=30'],
+  'loop-chopper': ['4-175000-B-40.wav', 0.05, 4.95, 4, 'highpass=f=30,highshelf=f=250:g=12'],
 };
 const CLIPS = { 'car-start': ['Car_Engine_Start_Up.ogg', 1.9], 'car-stop': ['Car_Engine_Turning_Off.ogg', 1.2] };
 
@@ -133,6 +144,34 @@ for (const [name, [file, from, to, lo, hi, note, long, over, tone]] of Object.en
   for (let k = 0; k < out.length; k++) out[k] = ring[k % size];
   write(name, out, -20, 96);
   if (hz) console.log(name, [0, 0.25, 0.5, 0.75, 1].map((k) => hz(from + (to - from) * k).toFixed(1)).join(' '), 'Hz held at', note, `used ${(p / RATE - from).toFixed(2)} s`);
+}
+for (const [name, [file, from, to, long, tone]] of Object.entries(AIR)) {
+  const a = read(file, RATE, tone).slice(from * RATE, to * RATE);
+  // (one level: over a third of a second, longer than a blade's beat)
+  const w = Math.round(0.17 * RATE);
+  const sum = new Float64Array(a.length + 1);
+  a.forEach((v, i) => (sum[i + 1] = sum[i] + v * v));
+  const flat = a.map((v, i) => { const [s, e] = [Math.max(0, i - w), Math.min(a.length, i + w)]; return v / Math.sqrt((sum[e] - sum[s]) / (e - s) + 1e-9); });
+  const x = Math.round(0.25 * RATE);
+  let [best, len] = [-Infinity, 0];
+  for (let l = Math.round((long - 0.15) * RATE); l <= Math.min(flat.length - x, (long + 0.55) * RATE); l += 4) {
+    let c = 0;
+    for (let k = 0; k < x; k += 4) c += flat[k] * flat[l + k];
+    if (c > best) [best, len] = [c, l];
+  }
+  const alike = best / (x / 4);
+  const ring = flat.slice(0, len);
+  for (let k = 0; k < x; k++) {
+    // (in step, they add up straight; the less alike, the nearer to in power)
+    const u = k / x;
+    const g = 1 / Math.sqrt(u * u + (1 - u) ** 2 + 2 * u * (1 - u) * Math.max(0, alike));
+    ring[k] = (flat[k] * u + flat[len + k] * (1 - u)) * g;
+  }
+  const size = long * RATE;
+  const out = new Float32Array(size + Math.round(0.3 * RATE));
+  for (let k = 0; k < out.length; k++) { const p = ((k * len) / size) % len, i = Math.floor(p); out[k] = ring[i] + (ring[(i + 1) % len] - ring[i]) * (p - i); }
+  write(name, out, -20, 96);
+  console.log(name, (len / RATE).toFixed(3), 's round, alike at the join', alike.toFixed(2));
 }
 for (const [name, [file, long]] of Object.entries(CLIPS)) {
   const a = read(file, RATE, 'highpass=f=40,lowpass=f=10000').slice(0, long * RATE);

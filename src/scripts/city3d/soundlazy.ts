@@ -9,7 +9,6 @@
 import type { Sfx } from './combat';
 import type { Ambience } from './ambience';
 import type { Heard } from './finish';
-import type { Voice } from './vehicleids';
 import type { StepInput } from './footsteps';
 import type { createSound as Real } from './sound';
 
@@ -54,7 +53,7 @@ export function createSound() {
     engines: (...a: Parameters<Sound['engines']>) => real?.engines(...a),
     tyres: (level: number) => real?.tyres(level),
     feet: (inp: Omit<StepInput, 'rain'>) => real?.feet(inp),
-    aero: (kind: 'prop' | 'jet' | 'heli', revs: number) => real?.aero(kind, revs),
+    aero: (...a: Parameters<Sound['aero']>) => real?.aero(...a),
     music: (...a: Parameters<Sound['music']>) => real?.music(...a) ?? null,
     update: (rain: number, night: number, a: Ambience, rumble?: number, quake?: number) => real?.update(rain, night, a, rumble, quake),
     suspend: () => real?.suspend(),

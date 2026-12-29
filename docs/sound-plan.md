@@ -248,7 +248,14 @@ street's; other players' engines from the side they're on; a realistic mix.
   synth's voices, never a car's: no free recording was found that could be used.
 - Other players' vehicles are called in by `remote.ts` and the cyclists by their
   districts' chunks (`heardHere()`); the traffic comes from `life.ts` `bodies.cars`.
-  Other players' aircraft make no sound yet.
+- **Aircraft** (the owner's call, 2026-12-29): his own and other players',
+  recorded. `airsound.ts` (DOM-free, tested) says which recording each of the
+  five plays, how its engine goes and how far it carries: the prop 110 tiles,
+  the helicopters 150, the jets 200. Only players': the city's own aircraft
+  aren't heard this way, so one coming close is somebody. A little of the made
+  engine stays under the prop's and the jets', and it plays alone till the
+  recordings are in. The two jets share one recording, the fighter's lower and
+  louder; no free one of a real fighter was found.
 - If better recordings come, `CAR_BANDS` takes more steps. BigSoundBank's are CC0,
   but the site asks assistants not to fetch its audio (its `ai.txt`), so the owner
   would download them: `https://bigsoundbank.com/s<id>.html`, 0675, 0534, 0600,

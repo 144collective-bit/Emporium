@@ -203,7 +203,8 @@ keep it up to date when what it describes changes.
     `engines.ts` plays them, his own through `sound.engine()` and, each frame,
     the nearest of the traffic, other players' and the cyclists through
     `sound.engines()`. Something new with an engine calls `heardHere()`
-    while it's near. Cars are recorded, everything else is made.
+    while it's near. Cars and the players' aircraft (`airsound.ts`) are
+    recorded, everything else is made.
 
     The south's (docs/south-plan.md Phase 6e): Bunker Sound's beat (`studio`) and
     St Aldwyn's bell (`bell`) back with their buildings, the village's birds and

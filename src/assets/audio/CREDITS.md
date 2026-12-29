@@ -88,6 +88,21 @@ mirrors), each held at one note and looped:
 | `loop-revs` | Yaroslav_Novikov, "Moving car sound" (`car-1-1`), a car going by, layered with `loop-idle` at twice its speed |
 | `loop-cycle` | AntumDeluge, "Bicycle Sounds" (`bicycle-sounds`), the spokes of a bicycle's wheel |
 
+The aircraft's are from Freesound, by way of the five-second clips in ESC-50
+(<https://github.com/karolpiczak/ESC-50>, its `audio/`). The collection as a
+whole is CC BY-NC, and its `LICENSE` file gives each clip's own licence; only
+single clips under CC0 were taken:
+
+| Files | From |
+|---|---|
+| `loop-prop` | Freesound: cliftonmcarlson, "Propeller Plane" (251971): CC BY in that file, CC0 on its own page now |
+| `loop-jet` | Freesound: mffm, "Airliner Flyby.wav" (235956), CC0 |
+| `loop-heli` | Freesound: senorstudy, "Small Helicopter Takes Off" (172649), CC0 |
+| `loop-chopper` | Freesound: altfuture, "Helicopter Fly By" (175000), CC0 |
+
+Left out: UncleSigmund's "plane.wav" (36929), CC0 in that file but CC BY on its
+own page.
+
 Looked at and left out: a seagull pack (taken from somebody's video), dog barks
 (done with a mouth, or not CC0), "wind1" (synthesised), and the packs whose own
 page couldn't be found to check. So the gulls, the dogs and the wind are still

@@ -3,7 +3,7 @@
  * nearest vehicles, louder and brighter the closer they are, higher coming at him and lower going away, and which of an
  * engine's recordings plays at its revs. sound.ts plays them.
  */
-import type { Voice } from './vehicleids';
+import type { PlaneId, Voice } from './vehicleids';
 
 /** As far as an engine carries at full revs (tiles), and idling, of that */
 export const ENGINE_CARRIES = 55;
@@ -34,10 +34,10 @@ export function engineHeard(dist: number, revs: number): EngineHeard {
 export const passing = (closing: number) => Math.max(0.8, Math.min(1.25, SPEED / (SPEED - Math.max(-60, Math.min(60, closing)))));
 
 /** The `n` to play, nearest first: `dist` from him, `had` the ones already playing */
-export function nearestEngines<T extends { id: string; dist: number; first?: boolean }>(all: readonly T[], had: ReadonlySet<string>, n = ENGINES_HEARD): T[] {
+export function nearestEngines<T extends { id: string; dist: number; first?: boolean }>(all: readonly T[], had: ReadonlySet<string>, n = ENGINES_HEARD, carries = ENGINE_CARRIES): T[] {
   const rank = (e: T) => e.dist - (had.has(e.id) ? KEEPS : 0) - (e.first ? FIRST : 0);
   return all
-    .filter((e) => e.dist < ENGINE_CARRIES)
+    .filter((e) => e.dist < carries)
     .sort((a, b) => rank(a) - rank(b))
     .slice(0, n);
 }
@@ -75,20 +75,22 @@ export interface Source {
   z: number;
   /** Tiles a second */
   speed: number;
-  voice: Voice | 'cycle';
+  voice: Voice | 'cycle' | PlaneId;
+  /** An aircraft off the ground */
+  air: boolean;
   at: number;
 }
 export const SOURCES = new Map<string, Source>();
 /** One of them, where it is now (`speed` worked out from where it was, if it isn't known) */
-export function heardHere(id: string, voice: Source['voice'], x: number, y: number, z: number, speed = -1) {
+export function heardHere(id: string, voice: Source['voice'], x: number, y: number, z: number, speed = -1, air = false) {
   const at = performance.now() / 1000;
   let s = SOURCES.get(id);
-  if (!s) SOURCES.set(id, (s = { x, y, z, speed: Math.max(0, speed), voice, at }));
+  if (!s) SOURCES.set(id, (s = { x, y, z, speed: Math.max(0, speed), voice, air, at }));
   if (speed < 0 && at > s.at) {
     const v = Math.hypot(x - s.x, z - s.z) / (at - s.at);
     s.speed += ((v < 40 ? v : 0) - s.speed) * 0.2;
   } else if (speed >= 0) s.speed = speed;
-  Object.assign(s, { x, y, z, voice, at });
+  Object.assign(s, { x, y, z, voice, air, at });
 }
 
 /** The recordings a car's made of: a car idling, and one going by hard (scripts/make-engines.mjs) */

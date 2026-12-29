@@ -1758,7 +1758,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       };
     })(),
     airTraffic: airport.traffic,
-    aero: (kind, revs) => sound.aero(kind, revs),
+    aero: (...a) => sound.aero(...a),
     fightClub,
     // The first bout's scene (docs/film-plan.md Phase 9)
     cutScene: (foe) => (cuts.due('fight') ? cuts.play('fight', { foe, style: game.save().fight.style }) : null),

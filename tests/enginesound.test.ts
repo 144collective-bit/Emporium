@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CAR_BANDS, CARS_SOUND, ENGINE_CARRIES, ENGINES_HEARD, SOURCES, bandsAt, engineHeard, heardHere, nearestEngines, passing, revsAt } from '../src/scripts/city3d/enginesound';
+import { AIR, airHeard, airRevs, isAircraft } from '../src/scripts/city3d/airsound';
+import { TUNES } from '../src/scripts/city3d/flight-sim';
+import { PLAYER_AIRCRAFT } from '../src/scripts/city3d/vehicleids';
 import { gearOf } from '../src/scripts/city3d/drive-sim';
 
 test('an engine is louder and brighter the nearer and the harder it is going, and gone past where it carries', () => {
@@ -78,4 +81,24 @@ test('somebody else is in the gear his own would be in', () => {
   assert.equal(revsAt(0, 'v8'), 0);
   assert.equal(revsAt(99, 'race') <= 1, true);
   assert.ok(revsAt(7, 'kart') > revsAt(6, 'kart'));
+});
+
+test('aircraft carry by type: the prop least, the jets furthest, quieter and duller all the way', () => {
+  assert.deepEqual(PLAYER_AIRCRAFT.map((id) => AIR[id].carries), [110, 200, 150, 200, 150]);
+  for (const id of PLAYER_AIRCRAFT) {
+    const { carries, speed } = AIR[id];
+    assert.equal(speed, TUNES[id].top, id);
+    const revs = airRevs(id, speed, true);
+    let last = airHeard(0, carries, revs);
+    for (let d = 5; d <= carries; d += 5) {
+      const h = airHeard(d, carries, revs);
+      assert.ok(h.gain <= last.gain && h.top <= last.top, `${id} ${d}`);
+      last = h;
+    }
+    assert.ok(airHeard(carries * 0.8, carries, revs).gain > 0.03 && last.gain < 1e-3, id);
+    // (one standing with its engine turning isn't heard across town)
+    assert.ok(airHeard(carries * 0.8, carries, airRevs(id, 0, false)).gain === 0, id);
+    assert.ok(airRevs(id, 0, false) < airRevs(id, 5, true) && airRevs(id, 999, true) <= 1, id);
+  }
+  assert.ok(isAircraft('chopper') && !isAircraft('car') && !isAircraft('cycle'));
 });

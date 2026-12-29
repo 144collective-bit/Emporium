@@ -1,15 +1,17 @@
 /*
  * The engines heard (docs/sound-plan.md Phase 3), part of sound.ts's chunk: his own (`own()`) and the few nearest of
  * everybody else's, the traffic's and the cyclists' (`near()`), each on the side it's on. A car's is a recording
- * (enginesound.ts `CAR_BANDS`), its revs climbing and dropping with the gears, duller and quieter off the throttle;
+ * (enginesound.ts `CAR_BANDS`), its revs climbing and dropping with the gears, duller and quieter off the throttle; so
+ * is an aircraft's (airsound.ts `AIR`), his own (`flying()`) and other players', never the city's own (the owner's call);
  * bikes, karts, boats and electric cars, and any car till the recordings are in, are made (`synth()`).
  */
+import { AIR, airHeard, airRevs, isAircraft } from './airsound';
 import { BIKE_VOICE } from './mybike';
 import { VOICE } from './mycar';
-import { CAR_BANDS, CARS_SOUND, CYCLE_CARRIES, SOURCES, bandsAt, engineHeard, nearestEngines, passing, revsAt } from './enginesound';
+import { type Source, CAR_BANDS, CARS_SOUND, CYCLE_CARRIES, SOURCES, bandsAt, engineHeard, nearestEngines, passing, revsAt } from './enginesound';
 import { heardFrom } from './finish';
 import type { createSoundbank, Loop } from './soundbank';
-import type { BikeId, CarId, Voice } from './vehicleids';
+import type { BikeId, CarId, PlaneId, Voice } from './vehicleids';
 
 /** The recordings' level, his own and the others' beside it */
 const OWN = 0.8;
@@ -110,7 +112,81 @@ function synth(ctx: AudioContext, to: AudioNode) {
   };
 }
 
-export function createEngines(ctx: AudioContext, bank: ReturnType<typeof createSoundbank>, out: AudioNode) {
+/** An aircraft's engine made: a buzz, a hiss and a whine, beaten by a throb (the prop's blades, the rotor's thump); silent to start */
+function madeAircraft(ctx: AudioContext, to: AudioNode, white: AudioBuffer) {
+  const out = ctx.createGain();
+  out.gain.value = 0;
+  // The throb: a gain swung by a slow oscillator
+  const am = ctx.createGain();
+  am.gain.value = 0.7;
+  const lfo = ctx.createOscillator();
+  const depth = ctx.createGain();
+  depth.gain.value = 0.3;
+  lfo.connect(depth).connect(am.gain);
+  am.connect(out).connect(to);
+  const buzz = ctx.createOscillator();
+  buzz.type = 'sawtooth';
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 1.5;
+  const gBuzz = ctx.createGain();
+  buzz.connect(lp).connect(gBuzz).connect(am);
+  const hiss = ctx.createBufferSource();
+  hiss.buffer = white;
+  hiss.loop = true;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.Q.value = 0.8;
+  const gHiss = ctx.createGain();
+  hiss.connect(bp).connect(gHiss).connect(am);
+  const whine = ctx.createOscillator();
+  whine.type = 'sine';
+  const gWhine = ctx.createGain();
+  whine.connect(gWhine).connect(am);
+  for (const o of [lfo, buzz, hiss, whine]) o.start();
+  return {
+    /** `share` how much of it (some goes under a recording) */
+    set(kind: 'prop' | 'jet' | 'heli', revs: number, share: number, bend: number) {
+      const t = ctx.currentTime;
+      const r = Math.max(0, Math.min(1, revs));
+      const set = (p: AudioParam, v: number, k = 0.12) => p.setTargetAtTime(v, t, k);
+      if (kind === 'prop') {
+        set(buzz.frequency, (52 + r * 120) * bend);
+        set(lp.frequency, 420 + r * 1500);
+        set(gBuzz.gain, 0.5 + r * 0.4);
+        set(bp.frequency, 900 + r * 700);
+        set(gHiss.gain, 0.08 + r * 0.12);
+        set(gWhine.gain, 0);
+        set(lfo.frequency, (12 + r * 34) * bend);
+        set(depth.gain, 0.32);
+      } else if (kind === 'jet') {
+        set(buzz.frequency, (34 + r * 36) * bend);
+        set(lp.frequency, 220 + r * 300);
+        set(gBuzz.gain, 0.3);
+        set(bp.frequency, 500 + r * 2600);
+        set(gHiss.gain, 0.35 + r * 0.55);
+        set(whine.frequency, (900 + r * 1900) * bend);
+        set(gWhine.gain, 0.04 + r * 0.05);
+        set(lfo.frequency, 0.6 * bend);
+        set(depth.gain, 0.04);
+      } else {
+        set(buzz.frequency, (38 + r * 22) * bend);
+        set(lp.frequency, 260 + r * 220);
+        set(gBuzz.gain, 0.45);
+        set(bp.frequency, 260 + r * 260);
+        set(gHiss.gain, 0.4 + r * 0.4);
+        set(gWhine.gain, 0.015 * r);
+        set(whine.frequency, (1300 + r * 500) * bend);
+        set(lfo.frequency, (3 + r * 13) * bend);
+        set(depth.gain, 0.62);
+      }
+      set(out.gain, revs >= 0 ? (0.04 + r * 0.07) * share : 0, revs >= 0 ? 0.2 : 0.3);
+    },
+    stop: (at: number) => [lfo, buzz, hiss, whine].forEach((o) => o.stop(at)),
+  };
+}
+
+export function createEngines(ctx: AudioContext, bank: ReturnType<typeof createSoundbank>, out: AudioNode, white: AudioBuffer) {
   /** One engine into `to`: recorded if it's a car's and the recordings are in, made if not */
   function motor(to: AudioNode) {
     const lp = ctx.createBiquadFilter();
@@ -168,14 +244,53 @@ export function createEngines(ctx: AudioContext, bank: ReturnType<typeof createS
     };
   }
 
+  /** One aircraft's engine into `to`: recorded, with a little made under it, or all made till the recording's in */
+  function aircraft(to: AudioNode) {
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    lp.connect(g).connect(to);
+    let clip = '';
+    let loop: Loop | null = null;
+    let made: ReturnType<typeof madeAircraft> | null = null;
+    return {
+      set(id: PlaneId, revs: number, bend = 1) {
+        const t = ctx.currentTime;
+        const s = AIR[id];
+        // (his own can change under him, from one to another)
+        if (clip !== s.clip) {
+          loop?.stop(t + 0.1);
+          loop = null;
+          clip = s.clip;
+        }
+        if (revs >= 0) {
+          loop ??= bank.round(clip, lp);
+          if (!loop || s.under) made ??= madeAircraft(ctx, to, white);
+        }
+        made?.set(s.made, revs, loop ? s.under : 1, bend);
+        const r = Math.max(0, Math.min(1, revs));
+        loop?.gain.setTargetAtTime(1, t, 0.05);
+        loop?.rate.setTargetAtTime((s.slow + (s.fast - s.slow) * r) * bend, t, 0.12);
+        lp.frequency.setTargetAtTime(s.top * (0.35 + 0.65 * r), t, 0.12);
+        g.gain.setTargetAtTime(loop && revs >= 0 ? s.loud * (0.3 + 0.7 * r) : 0, t, 0.2);
+      },
+      stop(at: number) {
+        loop?.stop(at);
+        made?.stop(at);
+      },
+    };
+  }
+
   const mine = ctx.createGain();
   mine.gain.value = OWN;
   mine.connect(out);
   let own: ReturnType<typeof motor> | null = null;
   let running: Voice | null = null;
+  let craft: ReturnType<typeof aircraft> | null = null;
 
   interface Playing {
-    set(speed: number, voice: Voice | 'cycle', easy: boolean, bend: number, dt: number): number;
+    set(speed: number, voice: Source['voice'], easy: boolean, bend: number, dt: number, air: boolean): number;
     stop(at: number): void;
     g: GainNode;
     dull: BiquadFilterNode;
@@ -205,6 +320,20 @@ export function createEngines(ctx: AudioContext, bank: ReturnType<typeof createS
       stop: m.stop,
     };
   }
+  /** Another player's aircraft: winding up and down as it takes off and lands */
+  function flown(to: AudioNode): Pick<Playing, 'set' | 'stop'> {
+    const a = aircraft(to);
+    let revs = -1;
+    return {
+      set(speed, v, _easy, bend, dt, air) {
+        const want = airRevs(v as PlaneId, speed, air);
+        revs = revs < 0 ? want : revs + (want - revs) * Math.min(1, dt * 1.5);
+        a.set(v as PlaneId, revs, bend);
+        return revs;
+      },
+      stop: a.stop,
+    };
+  }
   /** A bicycle: its wheel ticking round */
   function cycle(to: AudioNode): Pick<Playing, 'set' | 'stop'> {
     let l: Loop | null = null;
@@ -231,6 +360,10 @@ export function createEngines(ctx: AudioContext, bank: ReturnType<typeof createS
       }
       (own ??= motor(mine)).set(revs, voice, load);
     },
+    /** His own aircraft: `revs` negative for off */
+    flying(id: PlaneId, revs: number) {
+      if (craft || revs >= 0) (craft ??= aircraft(out)).set(id, revs);
+    },
     /**
      * Everybody else's, each frame, heard from `ear` facing as the camera does: `level` 0..1 how much of it he hears
      * (indoors, high over the city), `cars` the traffic (life.ts), the rest what's called in (`SOURCES`)
@@ -240,12 +373,13 @@ export function createEngines(ctx: AudioContext, bank: ReturnType<typeof createS
       const dt = Math.min(0.1, t - last);
       if (dt <= 0) return;
       last = t;
-      type Near = { id: string; dist: number; first: boolean; x: number; z: number; speed: number; voice: Voice | 'cycle' };
+      type Near = { id: string; dist: number; first: boolean; x: number; z: number; speed: number; voice: Source['voice']; air: boolean };
       const motors: Near[] = [];
       const cycles: Near[] = [];
-      const add = (id: string, first: boolean, voice: Near['voice'], s: { x: number; y: number; z: number }, speed: number) => {
+      const planes: Near[] = [];
+      const add = (id: string, first: boolean, voice: Near['voice'], s: { x: number; y: number; z: number; air?: boolean }, speed: number) => {
         const dist = Math.hypot(s.x - ear.x, s.y - ear.y, s.z - ear.z);
-        if (level > 0.02) (voice === 'cycle' ? cycles : motors).push({ id, dist, first, x: s.x, z: s.z, speed, voice });
+        if (level > 0.02) (voice === 'cycle' ? cycles : isAircraft(voice) ? planes : motors).push({ id, dist, first, x: s.x, z: s.z, speed, voice, air: !!s.air });
       };
       cars.forEach((c, i) => add(`t${i}`, false, c.bike ? BIKE_VOICE[c.model as BikeId] : VOICE[c.model as CarId], c, c.v));
       const seen = performance.now() / 1000 - GONE;
@@ -253,7 +387,7 @@ export function createEngines(ctx: AudioContext, bank: ReturnType<typeof createS
         if (s.at < seen) SOURCES.delete(id);
         else add(id, true, s.voice, s, s.speed);
       const had = new Set(playing.keys());
-      const heard = [...nearestEngines(motors, had), ...nearestEngines(cycles.filter((c) => c.dist < CYCLE_CARRIES), had, 2)];
+      const heard = [...nearestEngines(motors, had), ...nearestEngines(cycles.filter((c) => c.dist < CYCLE_CARRIES), had, 2), ...nearestEngines(planes.filter((p) => p.dist < AIR[p.voice as PlaneId].carries), had, 3, Infinity)];
       for (const e of heard) {
         let p = playing.get(e.id);
         if (!p) {
@@ -263,19 +397,19 @@ export function createEngines(ctx: AudioContext, bank: ReturnType<typeof createS
           dull.type = 'lowpass';
           const side = ctx.createStereoPanner();
           g.connect(dull).connect(side).connect(out);
-          playing.set(e.id, (p = { ...(e.voice === 'cycle' ? cycle(g) : vehicle(g)), g, dull, side, dist: e.dist, closing: 0 }));
+          playing.set(e.id, (p = { ...(e.voice === 'cycle' ? cycle(g) : isAircraft(e.voice) ? flown(g) : vehicle(g)), g, dull, side, dist: e.dist, closing: 0 }));
         }
         // (how fast it's coming, smoothed: a late packet jumps it)
         const closing = (p.dist - e.dist) / dt;
         p.dist = e.dist;
-        p.closing += ((Math.abs(closing) < 40 ? closing : 0) - p.closing) * Math.min(1, dt * 5);
-        const revs = p.set(e.speed, e.voice, !e.first, passing(p.closing), dt);
-        const h = e.voice === 'cycle' ? { gain: 0.35 * (1 - e.dist / CYCLE_CARRIES) ** 2, top: 9000 } : engineHeard(e.dist, revs);
+        p.closing += ((Math.abs(closing) < 80 ? closing : 0) - p.closing) * Math.min(1, dt * 5);
+        const revs = p.set(e.speed, e.voice, !e.first, passing(p.closing), dt, e.air);
+        const h = e.voice === 'cycle' ? { gain: 0.35 * (1 - e.dist / CYCLE_CARRIES) ** 2, top: 9000 } : isAircraft(e.voice) ? airHeard(e.dist, AIR[e.voice].carries, revs) : engineHeard(e.dist, revs);
         const from = heardFrom(e.x - ear.x, e.z - ear.z, look[0], look[2]);
         p.g.gain.setTargetAtTime(h.gain * level * OTHERS * Math.SQRT2, t, 0.08);
         p.dull.frequency.setTargetAtTime(Math.min(h.top, 18000 * (3000 / 18000) ** from.back), t, 0.08);
         // (right beside him it's all round him)
-        p.side.pan.setTargetAtTime(from.pan * Math.min(1, e.dist / 3), t, 0.08);
+        p.side.pan.setTargetAtTime(from.pan * Math.min(1, e.dist / (isAircraft(e.voice) ? 12 : 3)), t, 0.08);
       }
       const keep = new Set(heard.map((e) => e.id));
       for (const [id, p] of playing)
