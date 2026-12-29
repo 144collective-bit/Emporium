@@ -79,7 +79,7 @@ import { STADIUM_LAMPS } from './stadiumroad';
 import { buildLandmarks, type Spot } from './landmarks';
 import { buildInfill } from './infill';
 import { buildNeighbourhoods } from './neighbourhoods';
-import { addTrafficBikes, bodies, buildLife, walker } from './life';
+import { addTrafficBikes, bodies, buildLife, crowdLook, walker } from './life';
 import { createWalk } from './walk';
 import { stayedPut } from './moments';
 import { buildGarage } from './garage';
@@ -631,7 +631,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   await waited(nextFrame());
   // (the horns and the bus doors play through the sound, made with the controls below; one before then is dropped)
   let lifeSfx: ((kind: LifeSfx, gain: number) => void) | null = null;
-  buildLife(scene, { cars: Q.cars, buses: Q.buses, trucks: Q.trucks, police: Q.police, bikes: Q.bikes, crest: Q.crest, sun: Q.sun, strip: Q.strip, reserve: Q.reserve, walkers: Q.walkers, light: tier === 'low', far: Q.far, sfx: (k, g) => lifeSfx?.(k, g) }, crowd, tick);
+  buildLife(scene, { cars: Q.cars, buses: Q.buses, trucks: Q.trucks, police: Q.police, bikes: Q.bikes, crest: Q.crest, sun: Q.sun, strip: Q.strip, reserve: Q.reserve, walkers: Q.walkers, still: reduced, light: tier === 'low', far: Q.far, sfx: (k, g) => lifeSfx?.(k, g) }, crowd, tick);
   // (the medium tier's smaller shadow maps a touch softer: shadows.ts)
   const sky = createSky(scene, { shadows: Q.shadows, shadowRadius: tier === 'medium' ? 1.6 : 1, rainDrops: Q.rain, clouds: Q.clouds, storms: !reduced });
   progress(0.85);
@@ -2759,7 +2759,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     env.rain = s.rain;
     env.day = s.day;
     env.hour = s.hour;
-    // Crowds draw only the people in view, in detail near the camera (character.ts); a still city draws everyone once
+    // Crowds draw only the people in view, in detail near the camera (character.ts); a still city's people stand where they were put,
+    // and are picked again for the view below (`crowdLook`); its cars stay as they were first drawn
     CROWD_VIEW.on = !reduced;
     camera.updateMatrixWorld();
     CROWD_VIEW.eye.setFromMatrixPosition(camera.matrixWorld);
@@ -2817,6 +2818,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       for (const f of ticks) f(env);
       dirty = true;
     }
+    if (reduced) crowdLook?.();
     part('ticks');
     updateLights(s.night, env.t);
     // The wind in the trees (desktop; phones carry no sway) and the thunder's rumble when one is due (city life plan, Phase 4)

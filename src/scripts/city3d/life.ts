@@ -73,6 +73,8 @@ export interface LifeOpts {
   reserve?: number;
   /** Leave the characters' small details out (phones) */
   light?: boolean;
+  /** The city stands still (reduced motion): the people are placed once, and picked again as the camera moves (`crowdLook`) */
+  still?: boolean;
   /** How far from the camera a car is drawn in full (beyond, its far form: growth plan Phase 2) */
   far?: number;
   /** The sounds the city's life makes (sound.ts): a car's horn, a bus's doors, a boat's horn; `gain` by how far off it is */
@@ -1127,6 +1129,8 @@ interface Person {
 /** Slots kept in the crowd for people who come with a district's chunk (`LifeOpts.reserve`), and those who came before it was built */
 const spare: Person[] = [];
 const early: { idle: Idle[]; movers: ParkPerson[] }[] = [];
+/** A still city's people picked again for what the camera sees (character.ts `look()`): index.ts, each frame under reduced motion */
+export let crowdLook: (() => void) | undefined;
 /** Places everyone again for the last frame (buildPeople's), after a chunk's people have taken their spare slots */
 let repaint: (() => void) | null = null;
 /**
@@ -1336,7 +1340,7 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
     const o = cityOutfit(r, { district: districtAt(x, z), role, kinds });
     return phoneOf(p) ? { ...o, held: 'phone' } : shopper(p) ? { ...o, held: 'shopping' } : role === 'golfer' ? { ...o, held: 'club' } : o;
   };
-  const people3d = createCrowd(scene, people.map(outfitFor), { light: opts.light });
+  const people3d = createCrowd(scene, people.map(outfitFor), { light: opts.light, still: opts.still });
   // (a spare slot filled later takes its district's look: `addPeople()`)
   dresser = (p) => {
     const i = people.indexOf(p);
@@ -1528,6 +1532,7 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
   });
   // (under reduced motion the ticks run on the first frame only: a chunk's people, added after it, are placed here)
   repaint = () => last && place({ ...last, dt: 0 });
+  crowdLook = people3d.look;
 }
 
 /* ======================================================================
