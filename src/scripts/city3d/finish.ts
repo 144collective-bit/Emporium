@@ -60,11 +60,11 @@ export function pace(s: readonly { t: number; x: number; z: number }[]): number 
   const v = time > 0 ? far / time : 0;
   return v > 9 ? 0 : v;
 }
-/** How loud a step of somebody going `speed` is from `dist` tiles away, 0 (not heard) to 1: a sprint from further than a run */
+/** How loud a step of somebody going `speed` is from `dist` tiles away, 0 (not heard) to 1: a run from about 9 tiles, a sprint from 13 (the owner's call, 2026-12-29) */
 export function stepLoud(speed: number, dist: number): number {
   if (speed < QUIET) return 0;
   const hard = Math.min(1, (speed - QUIET) / (GAITS.sprint - QUIET));
-  return Math.max(0, 1 - dist / (3.5 + 5.5 * hard)) * (0.55 + 0.45 * hard);
+  return Math.max(0, 1 - dist / (6.2 + 6.8 * hard)) * (0.55 + 0.45 * hard);
 }
 
 /** Where a sound comes from to somebody looking: -1 (his left ear) to 1 (his right), and 0 to 1 for how far behind him */

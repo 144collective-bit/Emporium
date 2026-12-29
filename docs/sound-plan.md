@@ -83,10 +83,13 @@ The same tricks for every recording:
   frame on foot), so nothing of it loads till sound is on.
 - **Other players' steps** (`stepOf()`, remote.ts, sound.ts's `step`): the
   ground's own sound over the thump and scuff every step has, so no ground
-  hides a runner (all within about 3 dB). When they're heard and from how far
-  hasn't changed (finish.ts `stepLoud()`): walking and crouching stay silent.
+  hides a runner (all within about 3 dB). A run's heard from about 9 tiles, a
+  sprint from 13 (finish.ts `stepLoud()`; 6 and 9 till the owner's call,
+  2026-12-29); walking and crouching stay silent.
 - **His own are quieter** (`STEP_LEVEL`): at a run about 6 dB under somebody
   running 3 tiles off, so he doesn't drown them out.
+- **Heavier** (the owner's call, 2026-12-29): a low thump under every step
+  (`thud()`).
 - No limiter on the master: the guns have their own (`shotBus`).
 - The surfaces added since: the golf course, a deed's home, Endswood's
   lobbies, the Emporium complex (its roofs count as indoors: dry), the park's

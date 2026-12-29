@@ -66,7 +66,7 @@ export function createSound(given?: AudioContext) {
   let bank: ReturnType<typeof createSoundbank>;
   /** His own footsteps (docs/sound-plan.md Phase 1: footsteps.ts says when and on what), quieter than anybody else's (`STEP_LEVEL`) */
   let stepBus: GainNode;
-  const STEP_LEVEL = 1.1;
+  const STEP_LEVEL = 1.4;
   const steps = createFootsteps();
   /** Where he stood when last asked, and when: a jump, or a spell in a car, and they start again */
   let feetAt = { x: 0, z: 0, t: -1 };
@@ -1063,6 +1063,12 @@ export function createSound(given?: AudioContext) {
     }
   }
 
+  /** The weight in a step (the owner's call, 2026-12-29: heavier): a low thump, and a knock over it for speakers that have no lows */
+  function thud(at: number, k: number, p: number, out: AudioNode) {
+    ping(at, 'sine', 92 * p, 44, 0.06 * k, 0.12, out);
+    ping(at, 'triangle', 185 * p, 95, 0.025 * k, 0.06, out);
+  }
+
   /**
    * One of his own footsteps: the heel and then the ball of the foot, closer together and the ball harder the faster he
    * goes, the clothes' rustle at a run; a landing's two feet and its thump; a scuff's drag; a slide's scrape; a splash
@@ -1088,6 +1094,7 @@ export function createSound(given?: AudioContext) {
         const heel = e.gait === 'sprint' ? 0.75 : e.gait === 'creep' ? 0.55 : 1;
         const ball = e.gait === 'sprint' ? 0.9 : e.gait === 'creep' ? 0.45 : 0.55;
         footfall(t, sf, k * heel, p, e.wet, out);
+        thud(t, k * heel, p, out);
         footfall(t + gap * (0.85 + 0.3 * Math.random()), sf, k * ball, p * 1.08, e.wet * 0.5, out);
         if (e.gait === 'jog' || e.gait === 'sprint') grain(t + 0.01, 'highpass', 5200, 0.6, 0.03 * k, 0.025, 0.08, out);
         break;
@@ -1668,9 +1675,10 @@ export function createSound(given?: AudioContext) {
           if (from?.foot) {
             const e = stepOf(from.foot, raining);
             const theirs = ctx.createGain();
-            theirs.gain.value = 3.4;
+            theirs.gain.value = 3;
             theirs.connect(bus);
             footfall(t, e.surface, 0.35 + 0.65 * e.weight, STEP_TAKES[e.take] * (1 + e.detune * 0.035), e.wet, theirs);
+            thud(t, 0.6 * (0.35 + 0.65 * e.weight), 1, theirs);
           }
           tone(t, 'sine', 100, 50, 0.4, 0.08);
           crack(t, 'lowpass', 900, 0.8, 0.3, 0.05);

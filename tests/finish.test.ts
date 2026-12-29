@@ -36,8 +36,8 @@ test('running up is heard, louder the nearer and the faster; a walk, a crouch an
   assert.ok(stepLoud(GAITS.run, FINISH.reach) > 0.4, 'a run, at arm’s length');
   assert.ok(stepLoud(GAITS.sprint, FINISH.reach) > stepLoud(GAITS.run, FINISH.reach));
   assert.ok(stepLoud(GAITS.run, 2) > stepLoud(GAITS.run, 4));
-  assert.equal(stepLoud(GAITS.run, 7), 0);
-  assert.ok(stepLoud(GAITS.sprint, 7) > 0 && stepLoud(GAITS.sprint, 10) === 0);
+  assert.ok(stepLoud(GAITS.run, 8.5) > 0 && stepLoud(GAITS.run, 9.5) === 0);
+  assert.ok(stepLoud(GAITS.sprint, 12.5) > 0 && stepLoud(GAITS.sprint, 13.5) === 0);
   assert.ok(stepLoud(50, 0) <= 1);
 });
 
