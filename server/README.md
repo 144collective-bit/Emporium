@@ -10,6 +10,7 @@ bought with Dorras in the city's own game, in the browser.) The same Worker also
 | `src/index.ts` | The Worker: `/health`, and `/play` (WebSocket) which asks the Lobby for a city and hands the connection to it. Only pages in `ALLOWED_ORIGINS` (wrangler.jsonc) can connect. |
 | `src/lobby.ts` | One for the whole game: picks a city with a free spot (16 players each; "City 2" opens when "City 1" is full). |
 | `src/door.ts` | The way into a city: its Durable Object, which loads `room.ts` as it opens (Cloudflare gives the Worker's own start a second). |
+| `src/opening.ts` | A city that fails to load isn't kept shut: the next player in opens it again (`tests/opening.test.ts`). |
 | `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. Player against player: `src/scripts/city3d/pvp-sim.ts`'s rules. |
 | `src/namebook.ts`, `src/namerules.ts` | Typed screen names: who has which, held and blocked ones, reports; and what a name may be. |
 | `src/profile.ts` | One per player: player name, wardrobe look, rifle finish, lifetime score (rank comes from the score). Addressed by a hash of the browser's secret guest token, or of the wallet address once logged in (`src/keys.ts`). |

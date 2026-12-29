@@ -11,6 +11,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from './index';
+import { opening } from './opening';
 import type { City } from './room';
 
 async function open(env: Env): Promise<City> {
@@ -19,14 +20,13 @@ async function open(env: Env): Promise<City> {
 }
 
 export class Room extends DurableObject<Env> {
-  private city: Promise<City> | null = null;
+  private city = opening(() => open(this.env));
 
   async fetch(req: Request) {
-    this.city ??= open(this.env);
-    return (await this.city).fetch(req);
+    return (await this.city.get()).fetch(req);
   }
   /** From accounts.ts (room.ts `poke()`); a city nobody has opened has nobody in it to tell */
   async poke(key: string, what: 'name' | 'out') {
-    await (await this.city)?.poke(key, what);
+    await (await this.city.now)?.poke(key, what);
   }
 }
