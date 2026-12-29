@@ -55,7 +55,10 @@ keep it up to date when what it describes changes.
   starts, on a street in The Trenches (`multiplayer.md`), never in the City view: if the city didn't start,
   or walking's closed, the title screen says so and Multiplayer tries again; what it says and the bar are `net/joining.ts` (DOM-free, tested in
   `tests/joining.test.ts`): it creeps within a step, never past a step the
-  server hasn't reached, and gives up after a minute. Settings opens the
+  server hasn't reached, and gives up after a minute. If the page has to
+  reload itself to pick up a new version while he waits (`reloadOnce()`,
+  `CityMap.astro`), Multiplayer is pressed again for him once it's back.
+  Settings opens the
   hub's own Settings over the title screen (`docs/settings-plan.md`). The
   root carries `has-start` until a choice is made; the loader and the
   welcome tip wait behind it.
