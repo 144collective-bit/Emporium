@@ -153,6 +153,7 @@ keep it up to date when what it describes changes.
   ambulances in their bays, the lanterns, the campus and hospital styles, the eight between the lanes, the sound)
   and `tests/larkplaces.test.ts` (its four places on the map, in the live settings and the Map tab, a live line at
   every hour, each arrival and door clear of everything solid and facing the door, each pin clear over its roof).
+- A still city's crowd (reduced motion): `tests/stillcrowd.test.ts` (only who's in view drawn, nobody moved, the view turned).
 - Starting up: `tests/spawn.test.ts` (the street's readiness, the loading line's bar and copy, the one rule for where he wakes) and
   `tests/districtload.test.ts` (a district asked for twice waits for the one on its way; a failed one is fetched again).
 - Browser checks (the widths above, walk and drive flows) are still done by

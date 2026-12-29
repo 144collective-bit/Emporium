@@ -670,6 +670,8 @@ export interface Crowd {
   set(i: number, x: number, y: number, z: number, yaw: number, scale: number, clip: CrowdClip, u: number): void;
   /** Call once a frame after setting everyone */
   commit(): void;
+  /** Everyone where they were last set, picked again for what the camera sees now (a `still` crowd's: nobody is set each frame) */
+  look(): void;
   /**
    * Figure `i` dressed anew (a spare slot filled by a district's chunk: life.ts `addPeople()`): its colours, and
    * of the outfit's items those its kind's meshes carry; the kind itself can't change (the meshes are grouped by
@@ -790,8 +792,9 @@ function itemCol(id: string) {
  * their colours, and the rest folds away. So a crowd costs a draw call per
  * kind and material (a handful), each person one instance per mesh, and
  * the CPU only works out where each person is and which frame they're on.
+ * A `still` crowd (reduced motion: set once, not each frame) keeps where everyone was put, and `look()` picks who's in view.
  */
-export function createCrowd(parent: THREE.Object3D, outfits: Outfit[], opts: { light?: boolean } = {}): Crowd {
+export function createCrowd(parent: THREE.Object3D, outfits: Outfit[], opts: { light?: boolean; still?: boolean } = {}): Crowd {
   crowdTexture();
   const sk = makeSkeleton();
   sk.root.updateMatrixWorld(true);
@@ -904,14 +907,18 @@ export function createCrowd(parent: THREE.Object3D, outfits: Outfit[], opts: { l
   const scl = new THREE.Vector3();
   const UP = new THREE.Vector3(0, 1, 0);
   const frame: [number, number, number] = [0, 0, 0];
-  return {
+  /** A still crowd's people as they're set, and as they were when last committed (`look()` sets those again) */
+  let kept: Parameters<Crowd['set']>[] = [];
+  let placed = kept;
+  const crowd: Crowd = {
     meshes,
     set(i, x, y, z, yaw, scale, clip, u) {
+      if (opts.still) kept.push([i, x, y, z, yaw, scale, clip, u]);
       const o = outfits[i];
       // Which level, if any: out of view or very far, nothing is drawn
       let level = levels[0];
       let shadow = true;
-      if (CROWD_VIEW.on) {
+      if (CROWD_VIEW.on || opts.still) {
         at.set(x, y + 0.6 * scale, z).applyMatrix4(parent.matrixWorld);
         ball.radius = 1.6 * scale;
         const d = at.distanceTo(CROWD_VIEW.eye);
@@ -940,7 +947,13 @@ export function createCrowd(parent: THREE.Object3D, outfits: Outfit[], opts: { l
       outfits[i] = fitted;
       setWardrobeRow(rowOf + i, rowFor(fitted, (q, it) => canWear(i, kind, q, it)));
     },
+    look() {
+      placed.forEach((a) => crowd.set(...a));
+      crowd.commit();
+    },
     commit() {
+      placed = kept;
+      kept = [];
       for (const l of levels)
         for (const g of l.parts) {
           const m = g.mesh;
@@ -957,6 +970,7 @@ export function createCrowd(parent: THREE.Object3D, outfits: Outfit[], opts: { l
         }
     },
   };
+  return crowd;
 }
 
 /** One crowd instance from slot `from` to slot `to` (its matrix, and its rows and wardrobe row) */

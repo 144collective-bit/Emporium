@@ -176,3 +176,6 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
 - 2026-12-27: the spawn plan's Phase 4, polish: a loading line while the street gets ready (its own chunk, the start's
   code 774.8 KB of 775, as before), the room's windows dark at night and Degen lit by its lamps, checked at seven
   sizes. Nothing new drawn in the city.
+- 2026-12-29, the owner's ask ("Fix the crowd"), not a plan's step: under reduced motion the whole city's people were
+  drawn in every frame, in view or not (the crowd was placed once and never picked again): 29.4 million triangles by
+  the Emporium, 1.65 now (1.50 with motion on); the pictures the same.
