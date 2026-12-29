@@ -14,6 +14,8 @@
  *   still puff that fades, and the scorch.
  */
 import * as THREE from 'three';
+import { heardFrom, type Heard } from './finish';
+import { BLAST_CARRIES } from './gunsound';
 import type { Sfx } from './combat';
 import { flyGrenade, grenadeWorld, newGrenade, NADE, type Grenade } from './grenade';
 import { bare, moving, toon } from './kit';
@@ -72,7 +74,7 @@ export interface NadeViewDeps {
   low: boolean;
   reduced: boolean;
   groundAt(x: number, z: number, y: number): number;
-  sfx(kind: Sfx, gain?: number): void;
+  sfx(kind: Sfx, gain?: number, from?: Heard): void;
 }
 
 export function createNadeView(d: NadeViewDeps) {
@@ -168,8 +170,12 @@ export function createNadeView(d: NadeViewDeps) {
     blast(id: number, x: number, y: number, z: number) {
       drop(id);
       const at = { x, y, z };
-      d.sfx('boom', Math.max(0.12, near(at, 90)));
-      d.sfx('thunder', near(at, 45) * 0.5);
+      const look = d.camera.matrixWorld.elements;
+      const from = heardFrom(x - d.camera.position.x, z - d.camera.position.z, look[0], look[2]);
+      const dist = Math.hypot(x - d.camera.position.x, y - d.camera.position.y, z - d.camera.position.z);
+      // Its bang from where it went off (gunsound.ts), and close by a rumble under it that's all round him
+      if (dist < BLAST_CARRIES) d.sfx('boom', 1, { ...from, dist });
+      d.sfx('thunder', near(at, 45) * 0.3);
       const floor = d.groundAt(x, z, y + 0.2);
       if (y - floor < 1) {
         q.setFromAxisAngle(sc.set(0, 1, 0), Math.random() * 6);

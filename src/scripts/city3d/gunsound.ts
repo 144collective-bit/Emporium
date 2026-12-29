@@ -6,9 +6,11 @@
 
 /** As far as another player's shot carries (tiles) */
 export const SHOT_CARRIES = 110;
-/** Between these the close recording gives way to the far one */
-const FAR_FROM = 12;
-const FAR_BY = 50;
+/** And a grenade going off */
+export const BLAST_CARRIES = 200;
+/** Between these the close recording gives way to the far one (of how far it carries) */
+const FAR_FROM = 12 / 110;
+const FAR_BY = 50 / 110;
 /** Sound's speed in tiles a second (a tile's about a metre and a half), and the longest it's let lag: any more reads as a slow connection */
 const SPEED = 230;
 const LAG = 0.2;
@@ -24,10 +26,10 @@ export interface ShotHeard {
   late: number;
 }
 
-export function shotHeard(dist: number): ShotHeard {
-  const d = Math.max(0, Math.min(SHOT_CARRIES, dist));
-  const k = d / SHOT_CARRIES;
-  const f = Math.max(0, Math.min(1, (d - FAR_FROM) / (FAR_BY - FAR_FROM)));
+export function shotHeard(dist: number, carries = SHOT_CARRIES): ShotHeard {
+  const d = Math.max(0, Math.min(carries, dist));
+  const k = d / carries;
+  const f = Math.max(0, Math.min(1, (k - FAR_FROM) / (FAR_BY - FAR_FROM)));
   return { gain: (1 - k) ** 2, far: f * f * (3 - 2 * f), top: 18000 * (900 / 18000) ** (k ** 0.7), late: Math.min(LAG, d / SPEED) };
 }
 

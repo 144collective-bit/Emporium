@@ -10,7 +10,7 @@ Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney. Licence: CC0 1.0. Taken 
 CC0 licence; also listed as CC0 at
 <https://opengameart.org/content/the-free-firearm-sound-library>.
 
-All of `*.mp3` here is cut from it by `scripts/make-gunsounds.mjs`, whose
+Everything but the blasts is cut from it by `scripts/make-gunsounds.mjs`, whose
 `CUTS` table says which take (the library's own file name) each one is:
 
 | Files | Takes |
@@ -25,3 +25,19 @@ All of `*.mp3` here is cut from it by `scripts/make-gunsounds.mjs`, whose
 | `magout`, `magin`, `bolt`, `empty` | D_5, D_4, D_14, D_16 |
 | `shell`, `pump` | H_3, H_6 |
 | `cylout`, `cylempty`, `cylin`, `cylshut` | V_11, V_3, V_18, V_12 |
+
+**25 CC0 bang / firework SFX** (2019) by rubberduck: recorded fireworks.
+Licence: CC0 1.0. <https://opengameart.org/content/25-cc0-bang-firework-sfx>,
+taken from the mirror <https://github.com/zuujis-cc0/opengameart-sound-effect-9>.
+`scripts/make-blasts.mjs` slows them to a grenade's size and lays them over the
+roll of the first library's H_15, slowed too:
+
+| Files | Fireworks |
+|---|---|
+| `blast-1`, `blast-far` | cannon_02 |
+| `blast-2` | bang_09 |
+| `blast-3` | bang_01 |
+
+Looked at and left out: "Muffled Distant Explosion" (a drum, not an explosion)
+and the "Tiny Naval Battle Sounds Set" (where one of its explosions came from
+was once in question).

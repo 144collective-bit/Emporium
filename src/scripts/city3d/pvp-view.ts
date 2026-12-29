@@ -15,7 +15,7 @@ import './pvp.css';
 import type { Sfx } from './combat';
 import { createDeathCam, type DeathCam } from './deathcam';
 import { BLAST, NADE } from './grenade';
-import { FINISH, behind, graspAt } from './finish';
+import { FINISH, behind, graspAt, type Heard } from './finish';
 import { createFinishCam, createFinishView } from './finishview';
 import { createGore, type GoreDeps } from './gore';
 import { THROW_TIME, createNadeView, throwArm } from './nadeview';
@@ -29,7 +29,7 @@ import type { Pose } from './skeleton';
 export interface PvpDeps extends Omit<GoreDeps, 'reduced'> {
   root: HTMLElement;
   camera: THREE.PerspectiveCamera;
-  sfx(kind: Sfx, gain?: number): void;
+  sfx(kind: Sfx, gain?: number, from?: Heard): void;
   walk: {
     readonly position: THREE.Vector3;
     readonly facing: number;

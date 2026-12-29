@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { SHOT_CARRIES, nextTake, shotHeard } from '../src/scripts/city3d/gunsound';
+import { BLAST_CARRIES, SHOT_CARRIES, nextTake, shotHeard } from '../src/scripts/city3d/gunsound';
 import { WEAPONS, WEAPON_IDS } from '../src/scripts/city3d/weapons';
 
 const DIR = 'src/assets/audio';
@@ -22,6 +22,12 @@ test('a shot is quieter, duller and later the further off it is, and never a ste
 
 test('every gun that can hit you can be heard from where it does', () => {
   for (const id of WEAPON_IDS) assert.ok(WEAPONS[id].range > SHOT_CARRIES || shotHeard(WEAPONS[id].range).gain > 0, id);
+});
+
+test('a grenade carries further than a gun, by the same rule', () => {
+  for (let d = 1; d < SHOT_CARRIES; d++) assert.ok(shotHeard(d, BLAST_CARRIES).gain > shotHeard(d).gain && shotHeard(d, BLAST_CARRIES).top > shotHeard(d).top, `${d}`);
+  assert.equal(shotHeard(BLAST_CARRIES, BLAST_CARRIES).gain, 0);
+  assert.ok(['blast-1', 'blast-2', 'blast-3', 'blast-far'].every((f) => files.includes(f)));
 });
 
 test('no take plays twice running, and all of them get a turn', () => {

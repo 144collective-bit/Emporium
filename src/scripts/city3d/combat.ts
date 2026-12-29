@@ -804,7 +804,7 @@ export function createCombat(d: CombatDeps) {
           if (g.position.y < d.ground + 0.1) {
             burst(g.position, 18, ['#ffb347', '#ff6a2f', '#ffe9a8'], 3, 1.2, true, 0.6);
             burst(g.position, 10, ['#3a3a48', '#5a5a68'], 1.2, 1.5, false, 1.2);
-            if (camera.position.distanceTo(g.position) < 30) d.sfx('boom');
+            if (camera.position.distanceTo(g.position) < 30) d.sfx('boom', 0.5);
             L.fall = null;
             g.visible = false;
           }

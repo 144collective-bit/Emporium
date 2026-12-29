@@ -232,7 +232,7 @@ What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is 
   `keymap.ts` lists it; a build without a game server leaves it out. The arm is
   `nadeview.ts` `throwArm()`, laid on through `walk.layer` (you) and remote.ts (the
   others); the fireball, smoke, rubble and scorch are instanced meshes there, no
-  lights. A blast rolls the camera, never turns it. Reduced motion: one still puff.
+  lights. A blast rolls the camera, never turns it. It's heard `BLAST_CARRIES` tiles off, from where it went off (gunsound.ts). Reduced motion: one still puff.
 - **The blood** (`gore.ts`): drops, meat and stains are one instanced mesh each,
   bodies are figures of their own (8 at once, 3 on phones, 25 s each); a bone is
   shut to take a limb off. Under reduced motion nothing flies.

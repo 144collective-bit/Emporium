@@ -132,9 +132,9 @@ on every surface, at every gait, on a phone and a desktop (the owner's).
 
 ### Phase 2: guns
 
-**As built (2026-12-29), 364 KB:**
+**As built (2026-12-29), 485 KB:**
 
-- 34 clips in `src/assets/audio`, CC0, credited in its `CREDITS.md`, cut by
+- 38 clips in `src/assets/audio`, CC0, credited in its `CREDITS.md`, the guns' cut by
   `scripts/make-gunsounds.mjs` (by hand; the clips are kept in the repo). It
   brings up what follows the bang: recorded in an open field, a shot is a snap
   and little else.
@@ -150,7 +150,11 @@ on every surface, at every gait, on a phone and a desktop (the owner's).
 - The recorded shots go through a limiter of their own, so a street full of
   automatics doesn't clip.
 - **Not built:** the tail by the space round him, casings by surface, the
-  background dipping under a shot; explosions are still synthesised.
+  background dipping under a shot.
+- **Grenades** (the owner's call, 2026-12-29): `blast-1..3` and `blast-far`, real
+  fireworks slowed to size over a real gun's far-off roll (`scripts/make-blasts.mjs`),
+  heard `BLAST_CARRIES` tiles off from where they go off; the bits coming down are
+  synthesised.
 
 What was planned:
 

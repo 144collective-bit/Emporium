@@ -23,7 +23,7 @@ import { showAt } from './stripmarks';
 import { BAND_NOW } from './parkcrowd';
 import { bellDue } from './sunbell';
 import type { Sfx } from './combat';
-import { shotHeard } from './gunsound';
+import { BLAST_CARRIES, shotHeard } from './gunsound';
 import { createSoundbank } from './soundbank';
 import type { Heard } from './finish';
 import type { Ambience } from './ambience';
@@ -45,6 +45,8 @@ const SHOTS: Partial<Record<Sfx, { clip: string; punch: [number, number, number,
   shotRevolver: { clip: 'revolver', punch: [120, 32, 0.75, 0.26], rate: 0.88 },
   shotBurst: { clip: 'burst', punch: [180, 52, 0.4, 0.1] },
   shotLmg: { clip: 'lmg', punch: [135, 40, 0.48, 0.13] },
+  // (a grenade: its bits come down after it, in the same place)
+  boom: { clip: 'blast', punch: [85, 26, 0.9, 0.6] },
 };
 /** The recorded handling, and how loud */
 const HANDLING: Partial<Record<Sfx, number>> = { empty: 0.4, magout: 0.5, magin: 0.6, bolt: 0.6, shell: 0.5, pump: 0.6, cylout: 0.4, cylempty: 0.4, cylin: 0.35, cylshut: 0.5 };
@@ -1055,7 +1057,7 @@ export function createSound(given?: AudioContext) {
     sfx(kind: Sfx, gain = 1, from?: Heard) {
       if (!ctx || !on || gain <= 0) return;
       // A shot from further off: quieter, duller and late (gunsound.ts)
-      const off = from?.dist === undefined ? null : shotHeard(from.dist);
+      const off = from?.dist === undefined ? null : shotHeard(from.dist, kind === 'boom' ? BLAST_CARRIES : undefined);
       const t = ctx.currentTime + (off?.late ?? 0);
       if (off) gain *= off.gain;
       const shot = SHOTS[kind];
@@ -1120,6 +1122,8 @@ export function createSound(given?: AudioContext) {
         if (far > 0) bank.play(`${shot.clip}-far`, bus, t, Math.sqrt(far), shot.rate);
         const [f0, f1, peak, decay] = shot.punch;
         tone(t, 'sine', f0, f1, peak * (1 - far * 0.6), decay, true);
+        if (kind === 'boom' && far < 0.5)
+          for (let i = 0; i < 12; i++) crack(t + 0.35 + Math.random() ** 1.5 * 1.3, 'bandpass', 900 + Math.random() * 2600, 4, 0.05 + Math.random() * 0.07, 0.03);
         if (shot.after && far < 0.3) bank.play(shot.after[0], bus, t + shot.after[1], shot.after[2]);
         return;
       }
