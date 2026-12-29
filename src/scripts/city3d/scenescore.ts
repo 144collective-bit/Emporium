@@ -50,7 +50,7 @@ export function sceneScore(id: SceneId, f: Film, still = 0): SceneScore {
   // (Lot 9's power going: a clunk down the lane)
   if (!still && f.lot9) cues.push({ at: f.lot9.out, sfx: 'gear', gain: 0.9 });
   // (the caravan's boards let go; each of the Row's lamps catching, further off each time)
-  if (!still && f.row?.open !== undefined) cues.push({ at: f.row.open, sfx: 'door', gain: 0.8 });
+  if (!still && f.row?.open !== undefined) cues.push({ at: f.row.open, sfx: 'houseDoor', gain: 0.8 });
   if (!still && f.row) catches(f.row).forEach((at, i) => cues.push({ at, sfx: 'lampOn', gain: 0.75 / (1 + i * 0.4) }));
   // (the last lamp; Lot 9's power back, a clunk again; and Wick's lantern)
   if (!still && f.row?.last !== undefined) cues.push({ at: f.row.last, sfx: 'lampOn', gain: 0.9 });

@@ -44,6 +44,24 @@ test('no take plays twice running, and all of them get a turn', () => {
   assert.equal(nextTake(1, 0, 0.9), 0);
 });
 
+test('every recording sound.ts asks for is there, with takes enough of what comes often', () => {
+  const src = readFileSync('src/scripts/city3d/sound.ts', 'utf8');
+  const table = (from: string, to: string) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
+  const asked = new Set([
+    ...[...(table('const RECORDED', '\n};') + table('const TREAD', '\n};')).matchAll(/\['([a-z-]+)'/g)].map((m) => m[1]),
+    ...[...src.matchAll(/bank\.play\('([a-z-]+)'/g)].map((m) => m[1]),
+    ...[...src.matchAll(/(?:bed|bank\.loop)\('([a-z]+)'/g)].map((m) => `loop-${m[1]}`),
+  ]);
+  assert.ok(asked.size > 35, `${asked.size}`);
+  const have = new Set(files.map((f) => f.replace(/-\d$/, '')));
+  for (const a of asked) assert.ok(have.has(a), a);
+  // (and nothing's fetched that nobody plays: the guns' own are by their tables above)
+  for (const f of have) if (/^(step|loop)-/.test(f)) assert.ok(asked.has(f), f);
+  const takes = (n: string) => files.filter((f) => f.replace(/-\d$/, '') === n).length;
+  for (const s of ['stone', 'dirt', 'gravel', 'grass', 'wood', 'metal']) assert.ok(takes(`step-${s}`) >= 4, s);
+  for (const v of ['grunt', 'death', 'flesh']) assert.ok(takes(v) >= 4, v);
+});
+
 test('every gun has its recordings, close by and far off, all credited, and named for what they are', () => {
   for (const id of WEAPON_IDS) assert.ok(files.filter((f) => new RegExp(`^${id}-\\d$`).test(f)).length >= 2 && files.includes(`${id}-far`), id);
   const credits = readFileSync(`${DIR}/CREDITS.md`, 'utf8');

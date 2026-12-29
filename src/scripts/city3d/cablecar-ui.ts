@@ -21,7 +21,7 @@ export interface CableDeps {
   arrive(s: CableStation): void;
   want(x: number, z: number, r: number): void;
   toast(text: string): void;
-  sfx(kind: 'door'): void;
+  sfx(kind: 'doors'): void;
   /** The card opened (one card at a time) */
   opened(): void;
 }
@@ -124,7 +124,7 @@ export function createCableUI(root: HTMLElement, d: CableDeps) {
     CABLE_VIEW.ride = r;
     const b = stationOf(other(a));
     d.want(b.at.x, b.at.z, 80);
-    d.sfx('door');
+    d.sfx('doors');
     view(0, true);
     bar.hidden = false;
     text.textContent = `Cable car to ${b.name}`;
@@ -137,7 +137,7 @@ export function createCableUI(root: HTMLElement, d: CableDeps) {
     CABLE_VIEW.ride = null;
     d.setRide(null);
     d.arrive(b);
-    d.sfx('door');
+    d.sfx('doors');
     bar.hidden = true;
     d.toast(`${b.name} · Cable car`);
   }

@@ -87,6 +87,12 @@ export function heardFrom(dx: number, dz: number, rx: number, rz: number): Heard
   const near = Math.min(1, Math.hypot(dx, dz) / 0.6);
   return { pan: ((dx * rx + dz * rz) / d) * 0.9 * near, back: Math.max(0, (dz * rx - dx * rz) / d) * near };
 }
+/** The same for a place, from a camera, with how far off it is (sound.ts: quieter, duller and later with it) */
+export function heardAt(cam: { position: { x: number; y: number; z: number }; matrixWorld: { elements: ArrayLike<number> } }, at: { x: number; y: number; z: number }): Heard & { dist: number } {
+  const p = cam.position;
+  const look = cam.matrixWorld.elements;
+  return { ...heardFrom(at.x - p.x, at.z - p.z, look[0], look[2]), dist: Math.hypot(at.x - p.x, at.y - p.y, at.z - p.z) };
+}
 
 type Ray = (from: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, max: number) => number;
 /** Nothing in between them, and room to stand behind them */

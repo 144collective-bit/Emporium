@@ -16,6 +16,8 @@ Also the sound of steps need to be improved." The owner's answers:
 
 - **Phase 2's recordings are in** (the owner's call, 2026-12-29: "guns first"),
   waiting on the owner's ear: below, "As built".
+- **Everything else that's recorded is in** (the owner's call, 2026-12-29: "add
+  all the realistic sounds"): "The recordings, 2026-12-29" below.
 - **Phase 1's footsteps are in** (brought over from `ccr-b0d1ae97-65uknq`,
   2026-12-29), and other players' steps land on the same ground: below.
 - In multiplayer sound comes on with Play (`docs/guide/multiplayer.md`).
@@ -37,6 +39,37 @@ Also the sound of steps need to be improved." The owner's answers:
   nothing sits at a point, so nothing passes from one ear to the other, and
   the only space is that one delay.
 
+## The recordings, 2026-12-29
+
+The owner's answers: footsteps, hits and gore, city and weather, doors, cars and
+objects, all of them; voices for being hurt and dying; up to 4 MB. About 2.4 MB
+in all, cut by `scripts/make-citysounds.mjs` (by hand), each one's source in
+`CREDITS.md`. `sound.ts` says what plays when; whatever hasn't arrived is made
+there as before.
+
+- **Footsteps** (`TREAD`): stone (the road, paving, concrete and tile, each at
+  its own speed), gravel, dirt, grass, wood and metal, 4 to 6 takes each, a wet
+  one over them in the rain. The thump under every step is still made here, and
+  the levels are the ones tuned with the owner: all grounds within about 3 dB,
+  his own about 6 dB under a runner 3 tiles off.
+- **Fights** (`RECORDED`): a round going in, a body coming apart, a neck, punches,
+  kicks, falls. **Voices:** `grunt` when somebody's hit and lives (no closer than
+  `GRUNT_GAP`), `death` when they die; nobody shot in the head or with their
+  neck broken cries out. Others' are heard from where they are (finish.ts
+  `heardAt()`, `CARRIES` how far). Only in online PvP.
+- **Things:** car doors (`door`), house doors (`houseDoor`), a train's, a bus's
+  and a boat's (`doors`, still made here), the horn, bumps, splashes, climbing,
+  his own brass on the ground.
+- **The background** (`bed()`, `BEDS`): the town's traffic (new: the hum's turned
+  down under it), the main roads', rain, the water, fountains, crickets, the
+  Yards' generator, the tyres' skid. Loops (`loop-*`), each fetched the first
+  time it's needed, going round without a join (`soundbank.ts` `loop()`). Birds,
+  an owl, thunder and Ironside's clanks are takes.
+- **Three pools** (`VOICES`), so steps and hits never cut a gunshot off.
+- **Still made by `sound.ts`:** the engines, aircraft, sirens, wind, gulls, dogs,
+  crowds' murmur, boat horns, bells, music. No recording free to use was found
+  that was real and better.
+
 ## What holds throughout
 
 - **Sound is off until the visitor turns it on** (as now); no audio is fetched
@@ -46,15 +79,16 @@ Also the sound of steps need to be improved." The owner's answers:
   generator; `sound.ts` only plays it. Each new rules file goes on `DOM_FREE`.
 - **The synth is the fallback.** If the audio pack doesn't arrive, or a sound
   isn't in it, today's synthesised sound plays; nothing goes silent.
-- **The audio pack has its own budget**, `audio: 2048` KB in
-  `scripts/budget.mjs` (the owner's call: "up to about 2 MB"), raised only on
+- **The audio pack has its own budget**, `audio: 4096` KB in
+  `scripts/budget.mjs` (the owner's call: "up to about 2 MB", then "up to 4 MB",
+  2026-12-29), raised only on
   purpose like every other budget.
 - **Licences:** only CC0 (public domain) recordings, or the owner's own. Every
   file is listed with its source and licence in `src/assets/audio/CREDITS.md`.
   File names say what the sound is (`step-gravel-3`), nothing else.
 - **Phones:** a cap on voices playing at once (16, 8 on the low tier), the
   cheaper echo on the low tier, and the positional sources trimmed (below).
-- **Nothing threatening** (outside online PvP, the owner's call since): the guns stay the dummies' and the drones' (target
+- **Nothing threatening** (outside online PvP, the owner's call since, cries and all): the guns stay the dummies' and the drones' (target
   practice, the gun store, the Fight Club). No shots from the crowd, no
   screams, nothing that sounds aimed at you.
 

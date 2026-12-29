@@ -15,7 +15,7 @@ import './pvp.css';
 import type { Sfx } from './combat';
 import { createDeathCam, type DeathCam } from './deathcam';
 import { BLAST, NADE } from './grenade';
-import { FINISH, behind, graspAt, type Heard } from './finish';
+import { FINISH, behind, graspAt, heardAt, type Heard } from './finish';
 import { createFinishCam, createFinishView } from './finishview';
 import { createGore, type GoreDeps } from './gore';
 import { THROW_TIME, createNadeView, throwArm } from './nadeview';
@@ -272,8 +272,13 @@ export function createPvpView(d: PvpDeps) {
           shooter.set(s ? s.x : x - dx * 5, 0, s ? s.z : z - dz * 5);
           fromT = w === -3 ? 0 : 1.2;
           if (w !== -3) d.sfx('hurt');
+          if (w !== -3 && left > 0) d.sfx('grunt');
         } else if (from === myId) d.combat.foeHit(at, damage, left <= 0);
-        else if (w !== -3) d.sfx('flesh', near(at, 30) * 0.7);
+        else if (w !== -3) {
+          const h = heardAt(d.camera, at);
+          d.sfx('flesh', 1, h);
+          if (left > 0) d.sfx('grunt', 1, h);
+        }
         return true;
       }
       if (e[0] === 'd') {
@@ -293,7 +298,12 @@ export function createPvpView(d: PvpDeps) {
         const victim = to === myId ? 'you' : (d.other(to)?.name ?? 'Someone');
         if (own) feed(killer, '', from === myId ? 'blew yourself up' : 'blew themselves up', from === myId);
         else feed(killer, victim, story.feed, from === myId || to === myId);
-        d.sfx(neck ? 'neck' : off ? 'gib' : 'thud', to === myId || from === myId ? 1 : near(at, 40));
+        // (nobody cries out who's lost their head, or been shot in it: they just go down)
+        const h = to === myId ? undefined : heardAt(d.camera, at);
+        const silent = neck || zone === ZONE.head || off & (GORE.head | GORE.burst);
+        if (neck || off) d.sfx(neck ? 'neck' : 'gib', 1, h);
+        if (!silent) d.sfx('death', 1, h);
+        else if (!off) d.sfx('thud', 0.7, h);
         if (to === myId) {
           hp = 0;
           wait = PVP.respawn;

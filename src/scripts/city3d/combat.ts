@@ -41,7 +41,7 @@ import { MOVES, type MoveId } from './fight-moves';
 import { SKINS, buildGun, gunSpec, type Gun, type SkinId } from './guns';
 import { holdGun, newStance } from './stance';
 import { FIT, RELOAD_CUES, type ReloadCue } from './gunfit';
-import { heardFrom, type Heard } from './finish';
+import { heardAt, type Heard } from './finish';
 import { SHOT_CARRIES } from './gunsound';
 import { ADS, RECOIL, recoilAt } from './gunfeel';
 import type { Outfit, Pose } from './character';
@@ -55,9 +55,9 @@ export { DUMMIES };
 
 export type Sfx =
   | 'shot' | 'shotSmg' | 'shotShotgun' | 'shotDmr' | 'shotRevolver' | 'shotBurst' | 'shotLmg'
-  | 'empty' | ReloadCue | 'shell' | 'pump' | 'hit' | 'hitMetal' | 'down' | 'boom' | 'gear' | 'draw' | 'holster' | 'unlock' | 'bump' | 'door'
+  | 'empty' | ReloadCue | 'shell' | 'pump' | 'hit' | 'hitMetal' | 'down' | 'boom' | 'gear' | 'draw' | 'holster' | 'unlock' | 'bump' | 'door' | 'houseDoor'
   /** The traffic's horn (a car held up by you: life.ts, traffic.ts); a bus's doors, a boat's horn and thunder (city life plan, Phase 4) */
-  | 'horn' | 'doors' | 'boatHorn' | 'thunder'
+  | 'horn' | 'doors' | 'boatHorn' | 'thunder' | 'rumble'
   /** The city's game: buying, upgrading, levelling up, missions, the kart park's countdown and finish */
   | 'buy' | 'denied' | 'upgrade' | 'levelup' | 'mission' | 'countdown' | 'go' | 'finish'
   /** The kart park: boosts, hits taken and landed, the shield, the item roulette and a throw, drifts and their sparks, the jump, the shortcut's gravel, beating your ghost */
@@ -72,8 +72,8 @@ export type Sfx =
   | 'golfDrive' | 'golfClap'
   /** The Emporium's retro museum and skill alley (Phase 10): square-wave chips, a blip, a hit, a score, a loss, a power-up */
   | 'chipBlip' | 'chipHit' | 'chipScore' | 'chipLose' | 'chipPower'
-  /** Online PvP: a round into someone, into you, a body coming apart, a neck snapped, and somebody running close by */
-  | 'flesh' | 'hurt' | 'gib' | 'neck' | 'step'
+  /** Online PvP: a round into someone, into you, a body coming apart, a neck snapped, somebody running close by, a cry when they're hit and when they die */
+  | 'flesh' | 'hurt' | 'gib' | 'neck' | 'step' | 'grunt' | 'death'
   /** Tallow Row (docs/lot9-story-plan.md Phase 2): a gas lamp catching, water dripping, its slow bell */
   | 'lampOn' | 'drip' | 'rowBell';
 
@@ -1018,7 +1018,9 @@ export function createCombat(d: CombatDeps) {
     /** One of your shots on another player, as the server has it */
     foeHit(at: THREE.Vector3, damage: number, kill: boolean) {
       hitT = 0.15;
-      d.sfx('flesh');
+      const from = heardAt(d.camera, at);
+      d.sfx('flesh', 1, from);
+      if (!kill) d.sfx('grunt', 1, from);
       showNumber(at, damage, kill);
     },
     foeKilled(label: string, streak: number) {
@@ -1218,10 +1220,7 @@ export function createCombat(d: CombatDeps) {
           tracer(to, 0, start);
           if (e[8] === -1 && to.distanceTo(camera.position) < 40) burst(to, e[10] ? 1 : 4, ['#ffe9a8', '#ffb347'], 2.2, 1, true, 0.22);
           // Heard from where it was fired, further off than it can hit (gunsound.ts)
-          if (e[10] === 0 && dist < SHOT_CARRIES) {
-            const look = camera.matrixWorld.elements;
-            d.sfx(SHOT_SOUND[weapon], 0.8, { ...heardFrom(start.x - camera.position.x, start.z - camera.position.z, look[0], look[2]), dist });
-          }
+          if (e[10] === 0 && dist < SHOT_CARRIES) d.sfx(SHOT_SOUND[weapon], 0.8, heardAt(camera, start));
         } else if (e[0] === 'h') {
           onEvent({ type: 'hit', player: who, target: e[2], damage: e[3], at: new THREE.Vector3(e[4], e[5], e[6]), hp: e[7] });
         } else if (e[0] === 'k') {

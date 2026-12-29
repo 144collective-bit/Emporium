@@ -113,8 +113,8 @@ const BUDGETS = {
    * the crouched walks, the standing jumps and the stairs climb into packs fetched on first use (464 KB left)
    */
   mocap: 600,
-  /** The recordings (src/assets/audio), raw, fetched only once sound is on (docs/sound-plan.md, the owner's call: "up to about 2 MB") */
-  audio: 2048,
+  /** The recordings (src/assets/audio), raw, fetched only once sound is on (docs/sound-plan.md, the owner's call: "up to about 2 MB", then "up to 4 MB", 2026-12-29) */
+  audio: 4096,
   /** Those packs together (`clips-crouch.bin`, `clips-jumps.bin`, `clips-stairs.bin`: mocap-load.ts `LAZY_PACKS`) */
   mocapLazy: 120,
   /** The crowd's pack (`clips-crowd.bin`, fetched at the boot and swapped into the crowd's rows: crowdclips.ts) */

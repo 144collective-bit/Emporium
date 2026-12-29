@@ -35,7 +35,7 @@ export interface TubeDeps {
   arrive(at: { x: number; z: number; y: number; yaw: number }): void;
   want(x: number, z: number, r: number): void;
   toast(text: string): void;
-  sfx(kind: 'door'): void;
+  sfx(kind: 'doors'): void;
   /** The screen faded out (true) or back (false): the change between the lines */
   fade(on: boolean): void;
   /** The card opened (one card at a time) */
@@ -188,7 +188,7 @@ export function createTubeUI(root: HTMLElement, d: TubeDeps) {
     // (the line's tunnels and the far station drawn ahead of the train)
     const [ex, ez] = lineAt((b.p0 + b.p1) / 2).at;
     d.want(ex, ez, 60);
-    d.sfx('door');
+    d.sfx('doors');
     view(r0);
     bar.hidden = false;
     text.textContent = `Tube to ${b.name}`;
@@ -210,7 +210,7 @@ export function createTubeUI(root: HTMLElement, d: TubeDeps) {
   function arrive(b: Station, dir: number) {
     const { at, dir: ld } = lineAt((b.p0 + b.p1) / 2 + PLAT_DOOR);
     d.arrive({ x: at[0], z: at[1], y: PLAT_Y, yaw: Math.atan2(-ld[0] * dir, -ld[1] * dir) });
-    d.sfx('door');
+    d.sfx('doors');
     d.toast(`${b.name} · Tube`);
   }
   bar.querySelector('[data-metro-skip]')?.addEventListener('click', () => finish(true));

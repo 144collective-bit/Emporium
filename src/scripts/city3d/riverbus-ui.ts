@@ -25,7 +25,7 @@ export interface RiverBusDeps {
   arrive(stop: Stop): void;
   want(x: number, z: number, r: number): void;
   toast(text: string): void;
-  sfx(kind: 'door'): void;
+  sfx(kind: 'doors'): void;
   /** The card opened (one card at a time) */
   opened(): void;
 }
@@ -128,7 +128,7 @@ export function createRiverBusUI(root: HTMLElement, d: RiverBusDeps) {
     total = p.total;
     hold(p);
     d.want(b.door.x, b.door.z, 70);
-    d.sfx('door');
+    d.sfx('doors');
     view(p, 0, true);
     bar.hidden = false;
     text.textContent = `River bus to ${b.name}`;
@@ -143,7 +143,7 @@ export function createRiverBusUI(root: HTMLElement, d: RiverBusDeps) {
     BUS_VIEW.offset = offsetFor(b.id as StopId, Date.now() / 1000);
     d.setRide(null);
     d.arrive(b);
-    d.sfx('door');
+    d.sfx('doors');
     bar.hidden = true;
     d.toast(b.pier);
   }

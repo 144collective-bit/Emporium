@@ -51,6 +51,51 @@ const SHOTS: Partial<Record<Sfx, { clip: string; punch: [number, number, number,
 };
 /** The recorded handling, and how loud */
 const HANDLING: Partial<Record<Sfx, number>> = { empty: 0.4, magout: 0.5, magin: 0.6, bolt: 0.6, shell: 0.5, pump: 0.6, cylout: 0.4, cylempty: 0.4, cylin: 0.35, cylshut: 0.5 };
+/**
+ * Everything else that's recorded: its clips (soundbank.ts), how loud, how fast and how late each. The first has to be
+ * there, or it's made below instead
+ */
+const RECORDED: Partial<Record<Sfx, [clip: string, gain: number, rate?: number, late?: number][]>> = {
+  flesh: [['flesh', 0.43]],
+  hurt: [['flesh', 0.6, 0.85], ['punch', 0.4, 0.8]],
+  grunt: [['grunt', 0.45]],
+  death: [['death', 0.78], ['fall', 0.7, 1, 0.55]],
+  gib: [['gib', 0.75], ['fall', 0.6, 0.9, 0.35]],
+  neck: [['neck', 0.45]],
+  thud: [['fall', 1]],
+  whoosh: [['air', 0.22]],
+  punch: [['punch', 0.8]],
+  kick: [['kick', 0.6]],
+  climbGrab: [['grab', 0.45]],
+  climbMesh: [['fence', 0.25]],
+  climbScuff: [['step-dirt', 0.09, 0.8]],
+  climbLand: [['step-stone', 0.3, 0.9], ['fall', 0.4]],
+  hitMetal: [['clang', 0.55]],
+  bump: [['bump', 0.6]],
+  door: [['car-door', 0.4]],
+  houseDoor: [['house-door', 0.37]],
+  horn: [['horn', 0.42]],
+  thunder: [['thunder', 0.6]],
+  golfSplash: [['splash', 0.55]],
+};
+/** How far off what isn't a gun is heard, by `shotHeard()`'s rule (tiles) */
+const CARRIES: Partial<Record<Sfx, number>> = { boom: BLAST_CARRIES, flesh: 30, grunt: 45, death: 80, gib: 50, neck: 30, thud: 35, climbGrab: 20 };
+/** A foot on each surface: whose recording, how fast (a harder sole on tile, a duller one on the road), how loud */
+const TREAD: Record<Surface, [clip: string, rate: number, gain: number]> = {
+  asphalt: ['step-stone', 0.88, 1],
+  paving: ['step-stone', 1, 1],
+  concrete: ['step-stone', 0.94, 1],
+  tile: ['step-stone', 1.16, 1],
+  gravel: ['step-gravel', 1, 1],
+  dirt: ['step-dirt', 0.92, 1],
+  grass: ['step-grass', 1, 1],
+  wood: ['step-wood', 1, 1],
+  metal: ['step-metal', 1, 1],
+};
+/** The background's recordings against the layers they stand in for (`bed()`) */
+const BEDS = { rain: 2, traffic: 0.5, water: 2.2, fountain: 4, road: 4, generator: 3.2, crickets: 0.25 };
+/** No closer together than this, one person's cries (s) */
+const GRUNT_GAP = 0.3;
 
 /** `given`: the context made in the visitor's tap (soundlazy.ts: this module loads after it, and iOS starts audio only in the tap) */
 export function createSound(given?: AudioContext) {
@@ -76,6 +121,15 @@ export function createSound(given?: AudioContext) {
   const STEP_VOICES = 4;
   /** Each take's pitch (footsteps.ts `STEPS.takes` of them) */
   const STEP_TAKES = [1, 0.93, 1.06, 0.97];
+  /** How loud a recorded footfall is: as the ones made here were tuned (the owner's call, 2026-12-29), nobody hidden on any ground */
+  const TREADS = 0.16;
+  /** The recordings' levels in a step: the wet, a landing's thump, a scuff, a puddle */
+  const [WET, FALL, DRAG, SPLASH] = [1, 0.1, 0.08, 0.08];
+  let gruntAt = 0;
+  let brassAt = 0;
+  const BRASS = 0.13;
+  const SKID = 0.5;
+  const [BIRD, OWL, CLANK] = [0.4, 0.3, 0.2];
   let echoIn: GainNode;
   let rainGain: GainNode;
   let buzzGain: GainNode;
@@ -84,6 +138,8 @@ export function createSound(given?: AudioContext) {
   let waterGain: GainNode;
   let fountainGain: GainNode;
   let roadGain: GainNode;
+  /** (only a stand-in for the town's traffic: nothing's made for it till the recording's here) */
+  let cityGain: GainNode;
   let windGain: GainNode;
   /** The Trenches: the el's rumble and screech, the boombox, the hood's own (sirens, dogs) */
   let elGain: GainNode;
@@ -234,6 +290,19 @@ export function createSound(given?: AudioContext) {
     return g;
   }
 
+  /**
+   * A layer of the background at `v`: its recording once that's here (`k` how loud it is for the same `v`), and `made`,
+   * the one made here, until then
+   */
+  function bed(name: string, made: GainNode, v: number, k: number, over: number) {
+    const t = ctx!.currentTime;
+    const real = v > 0.0005 ? bank.loop(name, master) : (beds.get(name) ?? null);
+    if (real) beds.set(name, real);
+    real?.gain.setTargetAtTime(v * k, t, over);
+    made.gain.setTargetAtTime(real ? 0 : v, t, over);
+  }
+  const beds = new Map<string, NonNullable<ReturnType<typeof bank.loop>>>();
+
   /** The master level while it's on (Settings > Sound > Volume) */
   let level = 0.55;
 
@@ -330,6 +399,7 @@ export function createSound(given?: AudioContext) {
     // Uptown's plaza: the pool's jets and the water wall, a bright splash swaying quickly
     fountainGain = layer('bandpass', 2300, 0.7, 0.25, 0.8);
     roadGain = layer('bandpass', 700, 0.6, 0.35, 0.09);
+    cityGain = ctx.createGain();
     windGain = layer('bandpass', 380, 1.4, 0.6, 0.06, true);
 
     const rain = noise(3);
@@ -613,6 +683,7 @@ export function createSound(given?: AudioContext) {
 
   /** A bird in the trees: a few quick whistles sweeping up and down */
   function bird(t: number) {
+    if (bank.play('bird', parkGain, t, BIRD, 1, 'city')) return;
     const n = 2 + Math.floor(Math.random() * 5);
     const base = 2400 + Math.random() * 2200;
     let at = t;
@@ -635,6 +706,7 @@ export function createSound(given?: AudioContext) {
   }
   /** An owl at night: hoo, hoo-hoo, low and soft */
   function owl(t: number) {
+    if (bank.play('owl', parkGain, t, OWL, 1, 'city')) return;
     for (const [d, len] of [[0, 0.45], [0.75, 0.22], [1.05, 0.5]]) {
       const o = ctx!.createOscillator();
       o.type = 'sine';
@@ -703,6 +775,7 @@ export function createSound(given?: AudioContext) {
   /** A ship's horn in the basin: two blasts, a brassy saw pair a tone apart through a band, shorter and higher than the foghorn */
   /** A clank far off: iron on iron, two short rings a little out of tune through a band, no two at one pitch */
   function clank(t: number) {
+    if (bank.play('clank', worksGain!, t, CLANK, 1, 'city')) return;
     const bp = ctx!.createBiquadFilter();
     bp.type = 'bandpass';
     bp.frequency.value = 900;
@@ -1063,6 +1136,15 @@ export function createSound(given?: AudioContext) {
     }
   }
 
+  /** A recorded footfall, and the wet under it; false if there isn't one (`footfall()` makes it then) */
+  function tread(at: number, sf: Surface, k: number, p: number, wet: number, out: AudioNode) {
+    const [clip, rate, gain] = TREAD[sf];
+    k *= TREADS;
+    if (!bank.play(clip, out, at, gain * k, rate * p, 'feet')) return false;
+    if (wet > 0) bank.play('step-wet', out, at, (sf === 'grass' || sf === 'dirt' ? 0.4 : 0.8) * WET * k * wet, p, 'feet');
+    return true;
+  }
+
   /** The weight in a step (the owner's call, 2026-12-29: heavier): a low thump, and a knock over it for speakers that have no lows */
   function thud(at: number, k: number, p: number, out: AudioNode) {
     ping(at, 'sine', 92 * p, 44, 0.06 * k, 0.12, out);
@@ -1093,33 +1175,44 @@ export function createSound(given?: AudioContext) {
         const gap = e.gait === 'sprint' ? 0.034 : e.gait === 'jog' ? 0.05 : e.gait === 'creep' ? 0.1 : 0.072;
         const heel = e.gait === 'sprint' ? 0.75 : e.gait === 'creep' ? 0.55 : 1;
         const ball = e.gait === 'sprint' ? 0.9 : e.gait === 'creep' ? 0.45 : 0.55;
-        footfall(t, sf, k * heel, p, e.wet, out);
         thud(t, k * heel, p, out);
-        footfall(t + gap * (0.85 + 0.3 * Math.random()), sf, k * ball, p * 1.08, e.wet * 0.5, out);
+        // (a recording has the heel and the ball of the foot both in it)
+        if (!tread(t, sf, k, p, e.wet, out)) {
+          footfall(t, sf, k * heel, p, e.wet, out);
+          footfall(t + gap * (0.85 + 0.3 * Math.random()), sf, k * ball, p * 1.08, e.wet * 0.5, out);
+        }
         if (e.gait === 'jog' || e.gait === 'sprint') grain(t + 0.01, 'highpass', 5200, 0.6, 0.03 * k, 0.025, 0.08, out);
         break;
       }
       case 'land':
         ping(t, 'sine', 105 * p, 40, 0.1 * k, 0.17, out);
+        grain(t + 0.01, 'highpass', 4800, 0.6, 0.05 * k, 0.03, 0.12, out);
+        end = t + 0.45;
+        if (tread(t, sf, k * 1.4, p * 0.92, e.wet, out)) {
+          tread(t + 0.016 + Math.random() * 0.012, sf, k * 1.1, p, 0, out);
+          bank.play('fall', out, t, FALL * k, 1, 'feet');
+          break;
+        }
         footfall(t, sf, k * 1.2, p * 0.95, e.wet, out);
         footfall(t + 0.016 + Math.random() * 0.01, sf, k * 1.0, p * 1.03, e.wet, out);
-        grain(t + 0.01, 'highpass', 4800, 0.6, 0.05 * k, 0.03, 0.12, out);
         if (sf === 'gravel') crunch(t, 0.12, 12, 0.14 * k);
-        end = t + 0.45;
         break;
       case 'scuff':
+        // (a sole dragged: a step on grit, slowed)
+        if (bank.play(sf === 'grass' || sf === 'gravel' ? TREAD[sf][0] : 'step-dirt', out, t, DRAG * k, 0.75 * p, 'feet')) break;
         grain(t, 'bandpass', drag * p, 0.9, 0.2 * k, 0.03, 0.13, out);
         grain(t, 'lowpass', 400 * p, 0.8, 0.14 * k, 0.01, 0.08, out);
         if (sf === 'gravel' || sf === 'dirt') crunch(t, 0.14, 8, 0.1 * k);
         break;
       case 'slide':
+        end = t + 0.6;
+        if (bank.play(sf === 'grass' || sf === 'gravel' ? TREAD[sf][0] : 'step-dirt', out, t, DRAG * 1.4 * k, 0.5 * p, 'feet')) break;
         grain(t, 'bandpass', drag * p, 0.8, 0.24 * k, 0.04, 0.5, out);
         grain(t, 'lowpass', 320 * p, 0.8, 0.18 * k, 0.03, 0.42, out);
         if (sf === 'gravel' || sf === 'dirt') crunch(t, 0.45, 18, 0.1 * k);
-        end = t + 0.6;
         break;
     }
-    if (e.splash) {
+    if (e.splash && !bank.play('splash', out, t, SPLASH * k, 1.15 * p, 'feet')) {
       grain(t + 0.004, 'bandpass', 1700 * p, 1.2, 0.22 * k, 0.002, 0.15, out);
       grain(t + 0.01, 'highpass', 3200, 0.7, 0.1 * k, 0.01, 0.2, out);
       for (let i = 0; i < 3; i++) ping(t + 0.03 + Math.random() * 0.12, 'sine', 2300 + Math.random() * 1800, 1500, 0.025 * k, 0.03, out);
@@ -1240,7 +1333,7 @@ export function createSound(given?: AudioContext) {
     sfx(kind: Sfx, gain = 1, from?: Heard) {
       if (!ctx || !on || gain <= 0) return;
       // A shot from further off: quieter, duller and late (gunsound.ts)
-      const off = from?.dist === undefined ? null : shotHeard(from.dist, kind === 'boom' ? BLAST_CARRIES : undefined);
+      const off = from?.dist === undefined ? null : shotHeard(from.dist, CARRIES[kind]);
       const t = ctx.currentTime + (off?.late ?? 0);
       if (off) gain *= off.gain;
       const shot = SHOTS[kind];
@@ -1309,11 +1402,25 @@ export function createSound(given?: AudioContext) {
         tone(t, 'sine', f0, f1, peak * (1 - far * 0.6), decay, true);
         if (kind === 'boom' && far < 0.5)
           for (let i = 0; i < 12; i++) crack(t + 0.35 + Math.random() ** 1.5 * 1.3, 'bandpass', 900 + Math.random() * 2600, 4, 0.05 + Math.random() * 0.07, 0.03);
+        // His own brass on the ground (the shotgun's shell and the revolver's rounds stay in till they're let out)
+        if (!from && kind !== 'boom' && kind !== 'shotShotgun' && kind !== 'shotRevolver' && t > brassAt) {
+          brassAt = t + 0.12;
+          bank.play('casing', bus, t + 0.4 + Math.random() * 0.15, BRASS, 1, 'city');
+        }
         if (shot.after && far < 0.3) bank.play(shot.after[0], bus, t + shot.after[1], shot.after[2]);
         return;
       }
       const handled = HANDLING[kind];
       if (handled && bank.play(kind, bus, t, handled)) return;
+      if (kind === 'grunt') {
+        if (t < gruntAt) return;
+        gruntAt = t + GRUNT_GAP;
+      }
+      const real = RECORDED[kind];
+      if (real && bank.has(real[0][0])) {
+        for (const [clip, g, rate, late] of real) bank.play(clip, bus, t + (late ?? 0), g, rate, 'city');
+        return;
+      }
       const tick = (at: number, f: number, peak: number) => tone(at, 'square', f, f * 0.8, peak, 0.025);
       switch (kind) {
         case 'shot':
@@ -1409,6 +1516,7 @@ export function createSound(given?: AudioContext) {
           crack(t, 'lowpass', 420, 0.8, 0.35, 0.12);
           break;
         case 'door':
+        case 'houseDoor':
           crack(t, 'bandpass', 900, 1.2, 0.25, 0.05);
           tone(t + 0.03, 'square', 140, 90, 0.18, 0.08);
           break;
@@ -1447,7 +1555,8 @@ export function createSound(given?: AudioContext) {
           break;
         }
         // Thunder: a long roll of low noise swelling and dying away, a second roll behind it
-        case 'thunder': {
+        case 'thunder':
+        case 'rumble': {
           const src = noise(3, true);
           const lp = ctx.createBiquadFilter();
           lp.type = 'lowpass';
@@ -1677,7 +1786,8 @@ export function createSound(given?: AudioContext) {
             const theirs = ctx.createGain();
             theirs.gain.value = 3;
             theirs.connect(bus);
-            footfall(t, e.surface, 0.35 + 0.65 * e.weight, STEP_TAKES[e.take] * (1 + e.detune * 0.035), e.wet, theirs);
+            const p = STEP_TAKES[e.take] * (1 + e.detune * 0.035);
+            if (!tread(t, e.surface, 0.35 + 0.65 * e.weight, p, e.wet, theirs)) footfall(t, e.surface, 0.35 + 0.65 * e.weight, p, e.wet, theirs);
             thud(t, 0.6 * (0.35 + 0.65 * e.weight), 1, theirs);
           }
           tone(t, 'sine', 100, 50, 0.4, 0.08);
@@ -1696,6 +1806,7 @@ export function createSound(given?: AudioContext) {
           for (let i = 0; i < 6; i++) crack(t + 0.06 + i * 0.05 + Math.random() * 0.03, 'bandpass', 380 + Math.random() * 900, 3, 0.26, 0.09);
           break;
         case 'thud':
+        case 'death':
           tone(t, 'sine', 70, 30, 0.8, 0.3);
           crack(t, 'lowpass', 300, 0.7, 0.5, 0.2);
           break;
@@ -1889,6 +2000,13 @@ export function createSound(given?: AudioContext) {
         tyres = { g, bp, sq, gSq };
       }
       const l = Math.max(0, Math.min(1, level));
+      const skid = bank.loop('skid', sfxBus);
+      if (skid) {
+        skid.gain.setTargetAtTime(l > 0 ? SKID * (0.4 + l * 0.6) : 0, t, l > 0 ? 0.05 : 0.12);
+        skid.rate.setTargetAtTime(0.85 + l * 0.3, t, 0.06);
+        tyres.g.gain.setTargetAtTime(0, t, 0.05);
+        return;
+      }
       tyres.sq.frequency.setTargetAtTime(560 + l * 260, t, 0.06);
       tyres.bp.frequency.setTargetAtTime(1600 + l * 900, t, 0.06);
       tyres.gSq.gain.setTargetAtTime(l * 0.05, t, 0.05);
@@ -2013,8 +2131,8 @@ export function createSound(given?: AudioContext) {
       // Crestmont and Sunridge: the lawns' sprinklers by day (off in the rain), the crickets at night
       const lawns = Math.max(a.crest, a.suburb);
       sprinklerGain.gain.setTargetAtTime(lawns * (1 - night) * (1 - rain) * 0.025, t, 1.5);
-      cricketGain.gain.setTargetAtTime(lawns * night * (1 - rain), t, 1.5);
-      if (lawns > 0.15 && night > 0.5 && rain < 0.5 && t > nextCricket) {
+      bed('crickets', cricketGain, lawns * night * (1 - rain), BEDS.crickets, 1.5);
+      if (!beds.has('crickets') && lawns > 0.15 && night > 0.5 && rain < 0.5 && t > nextCricket) {
         cricket(t);
         nextCricket = t + 0.15 + Math.random() * 0.5;
       }
@@ -2106,16 +2224,18 @@ export function createSound(given?: AudioContext) {
           nextCup = t + 2 + Math.random() * 5;
         }
       }
-      rainGain.gain.setTargetAtTime(rain * 0.5, t, 0.5);
+      bed('rain', rainGain, rain * 0.5, BEDS.rain, 0.5);
       // The neon buzz is the town's; the beat carries a little everywhere in town, more near the Emporium
       buzzGain.gain.setTargetAtTime(night * 0.012 * a.city, t, 0.5);
       // (Crestmont's and Sunridge's hum is their own: none of the arcade's beat out there)
       beatGain.gain.setTargetAtTime(0.06 * a.city * (1 - lawns) + a.beat * 0.5, t, 0.3);
-      humGain.gain.setTargetAtTime(0.15 + 0.35 * a.city, t, 1);
-      waterGain.gain.setTargetAtTime(a.water * 0.22, t, 1);
+      // (streets away: the town's traffic, thinner at night, with only a little of the hum left under it)
+      humGain.gain.setTargetAtTime(0.15 + (beds.has('traffic') ? 0.08 : 0.35) * a.city, t, 1);
+      bed('traffic', cityGain, a.city * (1 - night * 0.45), BEDS.traffic, 1);
+      bed('water', waterGain, a.water * 0.22, BEDS.water, 1);
       // (and the Gondolier's jets while the show's on)
-      fountainGain.gain.setTargetAtTime(Math.max(a.fountain, showAt(Date.now() / 1000) >= 0 ? a.show * 0.8 : 0) * 0.07, t, 0.6);
-      roadGain.gain.setTargetAtTime(a.road * 0.09, t, 1);
+      bed('fountain', fountainGain, Math.max(a.fountain, showAt(Date.now() / 1000) >= 0 ? a.show * 0.8 : 0) * 0.07, BEDS.fountain, 0.6);
+      bed('road', roadGain, a.road * 0.09, BEDS.road, 1);
       // (the wind stronger along the wall's face, docs/wall-plan.md Phase 6)
       windGain.gain.setTargetAtTime(Math.max(a.open, a.wall * 0.9) * 0.16 * (1 + rain * 0.5) * (1 + a.wall * 0.6), t, 1.5);
       // By the wall: a low hum off its concrete, made the first time it's heard
@@ -2261,7 +2381,7 @@ export function createSound(given?: AudioContext) {
           nextBeep = t + 8 + Math.random() * 20;
         }
         yardGain.gain.setTargetAtTime(a.yards, t, 1);
-        compressor!.gain.setTargetAtTime(a.yards * 0.09, t, 1.5);
+        bed('generator', compressor!, a.yards * 0.09, BEDS.generator, 1.5);
         if (a.yards > 0.15 && t > nextBeep) {
           reverseBeep(t);
           nextBeep = t + 30 + Math.random() * 50;

@@ -26,7 +26,7 @@ export interface MetroDeps {
   arrive(station: string): void;
   want(x: number, z: number, r: number): void;
   toast(text: string): void;
-  sfx(kind: 'door'): void;
+  sfx(kind: 'doors'): void;
   /** The card opened (one card at a time) */
   opened(): void;
 }
@@ -132,7 +132,7 @@ export function createMetroUI(root: HTMLElement, d: MetroDeps) {
     d.metro.hold(r);
     const end = stationAt(b).at;
     d.want(end[0], end[1], 70);
-    d.sfx('door');
+    d.sfx('doors');
     view(r, 0, true);
     bar.hidden = false;
     text.textContent = `Metro to ${b.name}`;
@@ -156,7 +156,7 @@ export function createMetroUI(root: HTMLElement, d: MetroDeps) {
   }
   function arrive(b: Station) {
     d.arrive(b.id);
-    d.sfx('door');
+    d.sfx('doors');
     d.toast(`${b.name} station`);
   }
   bar.querySelector('[data-metro-skip]')?.addEventListener('click', () => finish(true));

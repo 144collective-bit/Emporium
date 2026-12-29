@@ -276,7 +276,7 @@ keep it up to date when what it describes changes.
   `walk.ts` expect them.
 - Gun sounds go through `sfx()` in `sound.ts`, so they stay silent until the
   visitor turns sound on. They're recordings (`docs/sound-plan.md` Phase 2: `SHOTS`, `HANDLING`, `soundbank.ts`), the synth's
-  until those arrive; a new gun needs its clips (`<id>-1`, `<id>-2`, `<id>-far`) and a line in `SHOTS`, or it plays the synth's
+  until those arrive (as are hits, falls and cries: `RECORDED` there); a new gun needs its clips (`<id>-1`, `<id>-2`, `<id>-far`) and a line in `SHOTS`, or it plays the synth's
   (`tests/gunsound.test.ts` wants the clips). Under reduced motion the drones hover in place.
 - Score, streaks and finishes are for fun only: no prizes, real rewards or
   token tie-ins. Takedowns do count for the city's game (`takedown()` in

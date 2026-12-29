@@ -68,7 +68,7 @@ export function createFlatUI(root: HTMLElement, d: FlatDeps) {
     } else if (b.dataset.flatWake) {
       if (setWake(s, b.dataset.flatWake as WakeAt)) {
         d.game.commit();
-        d.game.sfx('door', 0.5);
+        d.game.sfx('houseDoor', 0.5);
         note = b.dataset.flatWake === 'flat' ? "You'll wake here." : "You'll wake at home.";
       }
     }

@@ -20,7 +20,7 @@ export interface MonoDeps {
   arrive(s: MonoStation): void;
   want(x: number, z: number, r: number): void;
   toast(text: string): void;
-  sfx(kind: 'door'): void;
+  sfx(kind: 'doors'): void;
   /** The card opened (one card at a time) */
   opened(): void;
 }
@@ -118,7 +118,7 @@ export function createMonoUI(root: HTMLElement, d: MonoDeps) {
     dir = r.dir;
     MONO_VIEW.hold = r;
     d.want(b.at.x, b.at.z, 70);
-    d.sfx('door');
+    d.sfx('doors');
     view(r.x, 0, true);
     bar.hidden = false;
     text.textContent = `Monorail to ${b.name}`;
@@ -134,7 +134,7 @@ export function createMonoUI(root: HTMLElement, d: MonoDeps) {
     MONO_VIEW.hold = null;
     d.setRide(null);
     d.arrive(b);
-    d.sfx('door');
+    d.sfx('doors');
     bar.hidden = true;
     d.toast(`${b.name} · Monorail`);
   }

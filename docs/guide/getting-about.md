@@ -195,7 +195,9 @@ keep it up to date when what it describes changes.
     `LAYER_SURFACE`; a street's asphalt, `onStreet()`; the open ground's
     cover, `COVER_SURFACE`: a new layer or cover needs a surface there), wet
     in the rain out of doors. walk.ts gives sound.ts his feet each frame on
-    foot (WalkDeps `feet`). Other players' steps are `stepOf()`.
+    foot (WalkDeps `feet`). Other players' steps are `stepOf()`. Each surface's
+    recording is sound.ts `TREAD`; the background's loops are `bed()`
+    (docs/sound-plan.md, "The recordings").
 
     The south's (docs/south-plan.md Phase 6e): Bunker Sound's beat (`studio`) and
     St Aldwyn's bell (`bell`) back with their buildings, the village's birds and

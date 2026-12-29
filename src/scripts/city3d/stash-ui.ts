@@ -71,7 +71,7 @@ export function createStashUI(root: HTMLElement, d: StashDeps) {
     const r = put ? stashItem(d.game.save(), id) : takeItem(d.game.save(), id);
     if (r.ok) {
       d.game.commit();
-      d.game.sfx('door', 0.5);
+      d.game.sfx('houseDoor', 0.5);
     } else d.game.sfx('denied');
     const again = put ? `[data-stash-put="${id}"]` : `[data-stash-take="${id}"]`;
     paint();

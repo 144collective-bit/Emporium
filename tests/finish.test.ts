@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { createDegen, lookOutfit } from '../src/scripts/city3d/character';
-import { FINISH, behind, graspAt, heardFrom, pace, roomFor, stepLoud } from '../src/scripts/city3d/finish';
+import { FINISH, behind, graspAt, heardAt, heardFrom, pace, roomFor, stepLoud } from '../src/scripts/city3d/finish';
 import { poseFinish } from '../src/scripts/city3d/finishview';
 import { FIGURE_SCALE } from '../src/scripts/city3d/figure';
 import { GAITS } from '../src/scripts/city3d/movesim';
@@ -70,6 +70,12 @@ test('a step is heard from the side it is on, whichever way he looks, and from b
   for (const d of [0, 0.01, 0.5, 2, 9]) assert.ok(Math.abs(heardFrom(d, 0, 1, 0).pan) <= 0.9);
   assert.ok(Math.abs(heardFrom(0.03, 0, 1, 0).pan - heardFrom(-0.03, 0, 1, 0).pan) < 0.1);
   assert.deepEqual(heardFrom(0, 0, 1, 0), { pan: 0, back: 0 });
+  // The same by a camera (its right along x), with how far off, up and down too
+  const cam = { position: { x: 1, y: 2, z: 3 }, matrixWorld: { elements: [1, 0, 0] } };
+  const h = heardAt(cam, { x: 4, y: 2, z: 7 });
+  assert.equal(h.dist, 5);
+  assert.deepEqual({ pan: h.pan, back: h.back }, heardFrom(3, 4, 1, 0));
+  assert.equal(heardAt(cam, { x: 1, y: 6, z: 3 }).dist, 4);
 });
 
 test('a wall between them, or none of the room he needs, and it cannot be done', () => {
