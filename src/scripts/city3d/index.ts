@@ -1580,7 +1580,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     touched: () => touched(),
     tick,
     // The sound engine is made further down; shots only happen once it exists
-    sfx: (kind, gain) => sound.sfx(kind, gain),
+    sfx: (kind, gain, from) => sound.sfx(kind, gain, from),
     garage,
     // Made further down too, like sfx
     engine: (revs, voice) => sound.engine(revs, voice),

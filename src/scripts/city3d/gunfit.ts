@@ -147,7 +147,7 @@ export interface ReloadFrame {
 export const newReloadFrame = (): ReloadFrame => ({ hand: 0, at: new THREE.Vector3(), away: 0, mag: new THREE.Vector3(), magRoll: 0, magShown: true, roll: 0, pitch: 0, pull: 0, bolt: 0, slide: 0, carried: false });
 
 /** The sounds along each reload (fractions of the reload's time) */
-export type ReloadCue = 'magout' | 'magin' | 'bolt';
+export type ReloadCue = 'magout' | 'magin' | 'bolt' | 'cylout' | 'cylempty' | 'cylin' | 'cylshut';
 export const RELOAD_CUES: Record<ReloadKind, [number, ReloadCue][]> = {
   mag: [
     [0.17, 'magout'],
@@ -157,10 +157,10 @@ export const RELOAD_CUES: Record<ReloadKind, [number, ReloadCue][]> = {
   // (a shell at a time: the rules' own `shell`, `stop` and `done` play each push and the pump, combat.ts)
   shells: [],
   cylinder: [
-    [0.12, 'magout'],
-    [0.26, 'magout'],
-    [0.62, 'magin'],
-    [0.76, 'bolt'],
+    [0.12, 'cylout'],
+    [0.26, 'cylempty'],
+    [0.62, 'cylin'],
+    [0.76, 'cylshut'],
   ],
   box: [
     [0.1, 'bolt'],

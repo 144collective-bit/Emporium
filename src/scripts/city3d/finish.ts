@@ -71,6 +71,8 @@ export function stepLoud(speed: number, dist: number): number {
 export interface Heard {
   pan: number;
   back: number;
+  /** A shot's distance (tiles): it dulls and lags with it (gunsound.ts), and `gain` is only how loud it is close by */
+  dist?: number;
 }
 /**
  * A sound `dx`, `dz` from him, by the camera's right (`rx`, `rz`: it lies flat however he looks up or down). Never all

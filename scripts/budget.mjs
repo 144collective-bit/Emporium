@@ -113,6 +113,8 @@ const BUDGETS = {
    * the crouched walks, the standing jumps and the stairs climb into packs fetched on first use (464 KB left)
    */
   mocap: 600,
+  /** The recordings (src/assets/audio), raw, fetched only once sound is on (docs/sound-plan.md, the owner's call: "up to about 2 MB") */
+  audio: 2048,
   /** Those packs together (`clips-crouch.bin`, `clips-jumps.bin`, `clips-stairs.bin`: mocap-load.ts `LAZY_PACKS`) */
   mocapLazy: 120,
   /** The crowd's pack (`clips-crowd.bin`, fetched at the boot and swapped into the crowd's rows: crowdclips.ts) */
@@ -190,6 +192,8 @@ const mocap = files.filter((f) => /^clips\.[\w-]+\.bin$/.test(f));
 if (mocap.length) rows.push(['mocap', mocap.reduce((s, f) => s + readFileSync(join(astro, f)).length, 0) / 1024, `${mocap.join(' ')} (${mocap.map((f) => gz(join(astro, f)).toFixed(0)).join(' ')} KB gz)`]);
 const lazyPacks = files.filter((f) => /^clips-(crouch|jumps|stairs)\.[\w-]+\.bin$/.test(f));
 if (lazyPacks.length) rows.push(['mocapLazy', lazyPacks.reduce((s, f) => s + readFileSync(join(astro, f)).length, 0) / 1024, `${lazyPacks.join(' ')} (${lazyPacks.map((f) => gz(join(astro, f)).toFixed(0)).join(' ')} KB gz)`]);
+const audio = files.filter((f) => f.endsWith('.mp3'));
+if (audio.length) rows.push(['audio', audio.reduce((s, f) => s + readFileSync(join(astro, f)).length, 0) / 1024, `${audio.length} recordings`]);
 const crowdPack = files.filter((f) => /^clips-crowd\.[\w-]+\.bin$/.test(f));
 if (crowdPack.length) rows.push(['mocapCrowd', crowdPack.reduce((s, f) => s + readFileSync(join(astro, f)).length, 0) / 1024, `${crowdPack.join(' ')} (${crowdPack.map((f) => gz(join(astro, f)).toFixed(0)).join(' ')} KB gz)`]);
 let failed = false;

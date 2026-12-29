@@ -115,7 +115,7 @@ keep it up to date when what it describes changes.
     fetches the emotes on its own after the boot), the stage of the fitting room
     and the character screen (`stage.ts`), SMAA and the phones' FXAA (`post.ts`), the sound's synth
     (`sound.ts`, on the first tap of Sound: the boot holds `soundlazy.ts`, silent until it's in, which makes
-    the audio context in the tap for `createSound(given)`), the fight
+    the audio context in the tap for `createSound(given)`; the recordings, `soundbank.ts`, come after it: the `audio` budget), the fight
     demo, the benchmark (`?bench`, `bench.ts`), Drop 001's fitting room
     (`fitting.ts`, when its panel first opens: `loadFitting()` in index.ts)
     the world map (`worldmap.ts`, when it first opens: `loadMap()` in

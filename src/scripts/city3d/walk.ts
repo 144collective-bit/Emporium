@@ -32,6 +32,7 @@
 import { SUN_DOORS } from './sunplaces';
 import { FIGURE_SCALE, UPPER_ARM, type Pose as BodyPose } from './skeleton';
 import * as THREE from 'three';
+import type { Heard } from './finish';
 import type { DeathCam } from './deathcam';
 import type { SpotId } from '../../lib/city';
 import { PLAYER, RELAXED, createDegen, type Outfit } from './character';
@@ -347,7 +348,7 @@ export interface WalkDeps {
   /** Called on any input, so the frame cap knows we're busy */
   touched(): void;
   tick(f: Tick): void;
-  sfx(kind: Sfx, gain?: number): void;
+  sfx(kind: Sfx, gain?: number, from?: Heard): void;
   /** The garage on the south bank (its turntable shows the car being picked) */
   garage: Garage;
   /** Your engine's sound: revs 0..1, or negative for off, its voice by what you're in (sound.ts) */

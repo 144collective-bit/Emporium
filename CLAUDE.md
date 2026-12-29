@@ -114,6 +114,7 @@ it and has been retired completely. Build only on what's here.
 | Walk mode, collisions, the ground under a point, the split of `walk.ts` (`docs/walk-plan.md`) | `docs/guide/walk-mode.md` |
 | The inventory, fists on the street, sparring partners, free play | `docs/guide/inventory.md` |
 | Target practice, the guns, the gun store, the Fight Club | `docs/guide/combat.md` |
+| Realistic sound: the recordings (CC0 only, `src/assets/audio/CREDITS.md`), what's recorded so far, its phases | `docs/sound-plan.md` |
 | Dorras, the market, units, lots, contracts, staff, the Vault, missions, Getting started, the save and its backup | `docs/guide/economy.md` |
 | Drop 001's fitting room, the character screen, the free wardrobe, any colour (`docs/wardrobe-plan.md`) | `docs/guide/fitting-room.md` |
 | Menus, the start menu, the header and the hub's tabs (`docs/header-plan.md`), the hub, its Settings (`docs/settings-plan.md`), pins, touch controls, views, keys | `docs/guide/menus.md` |

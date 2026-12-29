@@ -40,7 +40,9 @@ import type { ClientMsg, MeRow, NetEvent } from '../net/protocol';
 import { MOVES, type MoveId } from './fight-moves';
 import { SKINS, buildGun, gunSpec, type Gun, type SkinId } from './guns';
 import { holdGun, newStance } from './stance';
-import { FIT, RELOAD_CUES } from './gunfit';
+import { FIT, RELOAD_CUES, type ReloadCue } from './gunfit';
+import { heardFrom, type Heard } from './finish';
+import { SHOT_CARRIES } from './gunsound';
 import { ADS, RECOIL, recoilAt } from './gunfeel';
 import type { Outfit, Pose } from './character';
 import { createViewmodel, type ViewState } from './viewmodel';
@@ -53,7 +55,7 @@ export { DUMMIES };
 
 export type Sfx =
   | 'shot' | 'shotSmg' | 'shotShotgun' | 'shotDmr' | 'shotRevolver' | 'shotBurst' | 'shotLmg'
-  | 'empty' | 'magout' | 'magin' | 'bolt' | 'hit' | 'hitMetal' | 'down' | 'boom' | 'gear' | 'draw' | 'holster' | 'unlock' | 'bump' | 'door'
+  | 'empty' | ReloadCue | 'shell' | 'pump' | 'hit' | 'hitMetal' | 'down' | 'boom' | 'gear' | 'draw' | 'holster' | 'unlock' | 'bump' | 'door'
   /** The traffic's horn (a car held up by you: life.ts, traffic.ts); a bus's doors, a boat's horn and thunder (city life plan, Phase 4) */
   | 'horn' | 'doors' | 'boatHorn' | 'thunder'
   /** The city's game: buying, upgrading, levelling up, missions, the kart park's countdown and finish */
@@ -84,8 +86,8 @@ export interface CombatDeps {
   ground: number;
   /** Distance along the ray to the first building or the ground */
   rayWorld(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
-  /** `gain` 0..1 for sounds from further away (other players) */
-  sfx(kind: Sfx, gain?: number): void;
+  /** `gain` 0..1 for sounds from further away (other players); `from`, where from */
+  sfx(kind: Sfx, gain?: number, from?: Heard): void;
   /** The city's game: the save says which guns are bought and what mods they carry (made after walk mode; only read once walking) */
   game: GameDeps;
   /** One of your takedowns (XP and counters for the city's game); `hand`, with his fists (brawl.ts) */
@@ -733,8 +735,8 @@ export function createCombat(d: CombatDeps) {
         lastReload = 0;
         // A shell at a time: each push, and the pump when it's done or stopped by a shot
         if (e.player === ME && FIT[me.weapon].reload === 'shells') {
-          if (e.phase === 'shell') d.sfx('magin');
-          else if (e.phase === 'stop' || e.phase === 'done') d.sfx('bolt');
+          if (e.phase === 'shell') d.sfx('shell');
+          else if (e.phase === 'stop' || e.phase === 'done') d.sfx('pump');
         }
         break;
       case 'armed':
@@ -1215,7 +1217,11 @@ export function createCombat(d: CombatDeps) {
           const weapon = WEAPON_IDS[e[9]] ?? 'rifle';
           tracer(to, 0, start);
           if (e[8] === -1 && to.distanceTo(camera.position) < 40) burst(to, e[10] ? 1 : 4, ['#ffe9a8', '#ffb347'], 2.2, 1, true, 0.22);
-          if (e[10] === 0 && dist < 45) d.sfx(SHOT_SOUND[weapon], Math.max(0.08, 1 - dist / 45) * 0.7);
+          // Heard from where it was fired, further off than it can hit (gunsound.ts)
+          if (e[10] === 0 && dist < SHOT_CARRIES) {
+            const look = camera.matrixWorld.elements;
+            d.sfx(SHOT_SOUND[weapon], 0.8, { ...heardFrom(start.x - camera.position.x, start.z - camera.position.z, look[0], look[2]), dist });
+          }
         } else if (e[0] === 'h') {
           onEvent({ type: 'hit', player: who, target: e[2], damage: e[3], at: new THREE.Vector3(e[4], e[5], e[6]), hp: e[7] });
         } else if (e[0] === 'k') {

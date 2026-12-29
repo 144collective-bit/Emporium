@@ -23,6 +23,8 @@ import { showAt } from './stripmarks';
 import { BAND_NOW } from './parkcrowd';
 import { bellDue } from './sunbell';
 import type { Sfx } from './combat';
+import { shotHeard } from './gunsound';
+import { createSoundbank } from './soundbank';
 import type { Heard } from './finish';
 import type { Ambience } from './ambience';
 import type { Voice } from './vehicleids';
@@ -30,6 +32,22 @@ import type { Voice } from './vehicleids';
 /** How loud a scene's music is, and how far the city's own sounds drop under it */
 const MUSIC = 0.9;
 const UNDER = 0.35;
+
+/**
+ * The shots that are recorded (soundbank.ts), and what's made here to go with each: the punch in the chest a recording
+ * through small speakers loses (from, to in Hz, how hard, how long), its pitch, and the action working after it.
+ */
+const SHOTS: Partial<Record<Sfx, { clip: string; punch: [number, number, number, number]; rate?: number; after?: [string, number, number] }>> = {
+  shot: { clip: 'rifle', punch: [150, 42, 0.5, 0.14] },
+  shotSmg: { clip: 'smg', punch: [210, 70, 0.32, 0.08] },
+  shotShotgun: { clip: 'shotgun', punch: [110, 30, 0.75, 0.3], rate: 0.92, after: ['pump', 0.34, 0.5] },
+  shotDmr: { clip: 'dmr', punch: [130, 34, 0.7, 0.24], after: ['bolt', 0.3, 0.3] },
+  shotRevolver: { clip: 'revolver', punch: [120, 32, 0.75, 0.26], rate: 0.88 },
+  shotBurst: { clip: 'burst', punch: [180, 52, 0.4, 0.1] },
+  shotLmg: { clip: 'lmg', punch: [135, 40, 0.48, 0.13] },
+};
+/** The recorded handling, and how loud */
+const HANDLING: Partial<Record<Sfx, number>> = { empty: 0.4, magout: 0.5, magin: 0.6, bolt: 0.6, shell: 0.5, pump: 0.6, cylout: 0.4, cylempty: 0.4, cylin: 0.35, cylshut: 0.5 };
 
 /** `given`: the context made in the visitor's tap (soundlazy.ts: this module loads after it, and iOS starts audio only in the tap) */
 export function createSound(given?: AudioContext) {
@@ -40,6 +58,9 @@ export function createSound(given?: AudioContext) {
   /** Two seconds of white noise, made once and reused by every short sound */
   let white: AudioBuffer;
   let sfxBus: GainNode;
+  /** The recorded shots, held under clipping however many run over each other */
+  let shotBus: GainNode;
+  let bank: ReturnType<typeof createSoundbank>;
   let echoIn: GainNode;
   let rainGain: GainNode;
   let buzzGain: GainNode;
@@ -254,6 +275,18 @@ export function createSound(given?: AudioContext) {
     sfxBus = ctx.createGain();
     sfxBus.gain.value = 0.9;
     sfxBus.connect(master);
+    shotBus = ctx.createGain();
+    const hold = ctx.createDynamicsCompressor();
+    hold.threshold.value = -8;
+    hold.knee.value = 4;
+    hold.ratio.value = 12;
+    hold.attack.value = 0.002;
+    hold.release.value = 0.12;
+    // (so one shot hits as hard as the synth's did, and a belt-fed's string stays under clipping)
+    const trim = ctx.createGain();
+    trim.gain.value = 1.1;
+    shotBus.connect(hold).connect(trim).connect(master);
+    bank = createSoundbank(ctx);
     echoIn = ctx.createGain();
     echoIn.gain.value = 0.35;
     const delay = ctx.createDelay(0.5);
@@ -1014,28 +1047,40 @@ export function createSound(given?: AudioContext) {
       return on;
     },
     /**
-     * Gun sounds for walk mode, in layers: each shot is a low punch, a crack, a
+     * Gun sounds for walk mode: recorded (SHOTS, HANDLING), or until the recordings are in, made here in layers: each shot is a low punch, a crack, a
      * mechanical click, an echo off the buildings and now and then a casing tink;
      * reloads click out and clack in; cardboard thuds, drones ring. Silent unless
      * sound is on. `from`: which side of him it's on, and duller the more it's behind him (finish.ts `heardFrom()`).
      */
     sfx(kind: Sfx, gain = 1, from?: Heard) {
       if (!ctx || !on || gain <= 0) return;
-      const t = ctx.currentTime;
+      // A shot from further off: quieter, duller and late (gunsound.ts)
+      const off = from?.dist === undefined ? null : shotHeard(from.dist);
+      const t = ctx.currentTime + (off?.late ?? 0);
+      if (off) gain *= off.gain;
+      const shot = SHOTS[kind];
+      const near = !!shot && bank.has(shot.clip);
+      const into = near ? shotBus : sfxBus;
       // Quieter for things further away (other players' shots)
-      const bus = gain < 1 || from ? ctx.createGain() : sfxBus;
-      if (bus !== sfxBus && from) {
+      const bus = gain < 1 || from ? ctx.createGain() : into;
+      if (bus !== into && from) {
         // (√2: a sound panned to the middle loses 3 dB, and it's to be as loud all told as one that isn't panned)
         bus.gain.value = gain * Math.SQRT2;
         const dull = ctx.createBiquadFilter();
         dull.type = 'lowpass';
-        dull.frequency.value = 9000 * (700 / 9000) ** from.back;
+        dull.frequency.value = Math.min(off?.top ?? Infinity, off ? 18000 * (3000 / 18000) ** from.back : 9000 * (700 / 9000) ** from.back);
         const side = ctx.createStereoPanner();
         side.pan.value = from.pan;
-        bus.connect(dull).connect(side).connect(sfxBus);
-      } else if (bus !== sfxBus) {
+        bus.connect(dull).connect(side).connect(into);
+      } else if (bus !== into) {
         bus.gain.value = gain;
-        bus.connect(sfxBus);
+        bus.connect(into);
+      }
+      // (what goes down the street is as quiet as the sound itself)
+      const echoes = gain < 1 ? ctx.createGain() : echoIn;
+      if (echoes !== echoIn) {
+        echoes.gain.value = gain;
+        echoes.connect(echoIn);
       }
       const env = (g: GainNode, at: number, peak: number, decay: number) => {
         g.gain.setValueAtTime(0.0001, at);
@@ -1052,7 +1097,7 @@ export function createSound(given?: AudioContext) {
         const g = ctx!.createGain();
         env(g, at, peak, decay);
         src.connect(f).connect(g).connect(bus);
-        if (echo) g.connect(echoIn);
+        if (echo) g.connect(echoes);
         src.start(at, Math.random() * 1.5);
         src.stop(at + decay + 0.05);
       };
@@ -1064,10 +1109,22 @@ export function createSound(given?: AudioContext) {
         const g = ctx!.createGain();
         env(g, at, peak, decay);
         o.connect(g).connect(bus);
-        if (echo) g.connect(echoIn);
+        if (echo) g.connect(echoes);
         o.start(at);
         o.stop(at + decay + 0.02);
       };
+      if (shot && near) {
+        const far = off && bank.has(`${shot.clip}-far`) ? off.far : 0;
+        // (a mix of two by their power, so it's as loud halfway as at either end)
+        if (far < 1) bank.play(shot.clip, bus, t, 0.85 * Math.sqrt(1 - far), shot.rate);
+        if (far > 0) bank.play(`${shot.clip}-far`, bus, t, Math.sqrt(far), shot.rate);
+        const [f0, f1, peak, decay] = shot.punch;
+        tone(t, 'sine', f0, f1, peak * (1 - far * 0.6), decay, true);
+        if (shot.after && far < 0.3) bank.play(shot.after[0], bus, t + shot.after[1], shot.after[2]);
+        return;
+      }
+      const handled = HANDLING[kind];
+      if (handled && bank.play(kind, bus, t, handled)) return;
       const tick = (at: number, f: number, peak: number) => tone(at, 'square', f, f * 0.8, peak, 0.025);
       switch (kind) {
         case 'shot':
@@ -1106,14 +1163,20 @@ export function createSound(given?: AudioContext) {
           tick(t, 3000, 0.04);
           break;
         case 'magout':
+        case 'cylout':
+        case 'cylempty':
           crack(t, 'bandpass', 2600, 6, 0.3, 0.04);
           crack(t + 0.03, 'bandpass', 900, 2, 0.15, 0.12);
           break;
         case 'magin':
+        case 'shell':
+        case 'cylin':
           tone(t, 'sine', 220, 110, 0.35, 0.08);
           crack(t, 'bandpass', 2000, 5, 0.4, 0.05);
           break;
         case 'bolt':
+        case 'pump':
+        case 'cylshut':
           crack(t, 'bandpass', 3200, 7, 0.35, 0.04);
           crack(t + 0.09, 'bandpass', 2200, 6, 0.42, 0.06);
           break;

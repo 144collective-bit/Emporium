@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import { SHOT_CARRIES, nextTake, shotHeard } from '../src/scripts/city3d/gunsound';
+import { WEAPONS, WEAPON_IDS } from '../src/scripts/city3d/weapons';
+
+const DIR = 'src/assets/audio';
+const files = readdirSync(DIR).filter((f) => f.endsWith('.mp3')).map((f) => f.replace('.mp3', ''));
+
+test('a shot is quieter, duller and later the further off it is, and never a step up', () => {
+  const here = shotHeard(0);
+  assert.deepEqual([here.gain, here.far, here.late], [1, 0, 0]);
+  let last = here;
+  for (let d = 1; d <= SHOT_CARRIES; d++) {
+    const h = shotHeard(d);
+    assert.ok(h.gain < last.gain && h.far >= last.far && h.top < last.top && h.late >= last.late, `${d}`);
+    assert.ok(last.gain - h.gain < 0.03 && h.late <= 0.2);
+    last = h;
+  }
+  assert.ok(last.gain === 0 && last.far === 1 && last.top < 1000, 'gone by the time it stops being played');
+});
+
+test('every gun that can hit you can be heard from where it does', () => {
+  for (const id of WEAPON_IDS) assert.ok(WEAPONS[id].range > SHOT_CARRIES || shotHeard(WEAPONS[id].range).gain > 0, id);
+});
+
+test('no take plays twice running, and all of them get a turn', () => {
+  for (const n of [2, 3, 4]) {
+    const seen = new Set<number>();
+    for (let last = -1; last < n; last++)
+      for (let r = 0; r < 1; r += 0.05) {
+        const k = nextTake(n, last, r);
+        assert.ok(k >= 0 && k < n && k !== last, `${n} ${last} ${r}`);
+        seen.add(k);
+      }
+    assert.equal(seen.size, n);
+  }
+  assert.equal(nextTake(1, 0, 0.9), 0);
+});
+
+test('every gun has its recordings, close by and far off, all credited, and named for what they are', () => {
+  for (const id of WEAPON_IDS) assert.ok(files.filter((f) => new RegExp(`^${id}-\\d$`).test(f)).length >= 2 && files.includes(`${id}-far`), id);
+  const credits = readFileSync(`${DIR}/CREDITS.md`, 'utf8');
+  for (const f of files) assert.ok(credits.includes(f.replace(/-\d$/, '')), `${f} isn't in CREDITS.md`);
+  // Nothing of what they were cut from is left in them (no tags)
+  for (const f of files) assert.ok(!/TIT2|TPE1|COMM/.test(readFileSync(`${DIR}/${f}.mp3`).subarray(0, 400).toString('latin1')), f);
+});

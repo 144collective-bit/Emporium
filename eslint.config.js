@@ -10,6 +10,7 @@ const DOM_FREE = [
   'src/scripts/city3d/pvp-sim.ts',
   'src/scripts/city3d/grenade.ts',
   'src/scripts/city3d/finish.ts',
+  'src/scripts/city3d/gunsound.ts',
   'src/scripts/city3d/trenchstart.ts',
   'src/scripts/city3d/deedhomes.ts',
   'src/scripts/city3d/deedhomesfrom.ts',
