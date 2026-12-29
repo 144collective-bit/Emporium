@@ -230,6 +230,26 @@ About 500 KB.
 
 ### Phase 3: engines and traffic
 
+**Started (the owner's call, 2026-12-29):** cars, bikes, karts, boats, a bicycle
+and the street's traffic; other players' engines from the side they're on; a
+realistic mix; branch only until the owner has heard it.
+
+- `enginesound.ts` (DOM-free, tested): the four nearest vehicles, how loud and
+  bright each is, its pitch as it passes, and which recordings play at its revs.
+  Nothing plays through it yet.
+- **The recordings** are BigSoundBank's (CC0), downloaded by the owner: the site
+  asks assistants not to fetch its audio themselves (its `ai.txt`). Pages
+  `https://bigsoundbank.com/s<id>.html`: 0675, 0534, 0600, 0291, 0966, 1146
+  (cars and a van), 0281, 0603, 0884, 0712 (motorbikes, a quad), 1282, 0140
+  (bicycle).
+- No free recording of a kart or a small boat was found: those keep the synth's
+  voice, never a car's.
+- Left out: "racing car engine sound loops" on OpenGameArt (its page questions
+  where they came from) and "Car acceleration" (done with a mouth).
+
+What was planned:
+
+
 About 700 KB.
 
 - `gearbox.ts` (DOM-free, tested): gives each vehicle a gear and rpm from its
