@@ -56,8 +56,9 @@ keep it up to date when what it describes changes.
   or walking's closed, the title screen says so and Multiplayer tries again; what it says and the bar are `net/joining.ts` (DOM-free, tested in
   `tests/joining.test.ts`): it creeps within a step, never past a step the
   server hasn't reached, and gives up after a minute. If the page has to
-  reload itself to pick up a new version while he waits (`reloadOnce()`,
-  `CityMap.astro`), Multiplayer is pressed again for him once it's back.
+  reload itself because a file of an update isn't out yet (the script in
+  `Base.astro`'s head: at once, then after 2, 4 and 6 s, then it says so),
+  Multiplayer is pressed again for him once it's back.
   Settings opens the
   hub's own Settings over the title screen (`docs/settings-plan.md`). The
   root carries `has-start` until a choice is made; the loader and the

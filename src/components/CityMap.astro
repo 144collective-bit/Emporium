@@ -1582,28 +1582,12 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
   }
 
   // A part of the city loaded when it's first used (the gun store, the garage's menu, the 3D city's own code...)
-  // that won't load is almost always a page opened before a new version went live, asking for a file the new
-  // version replaced: reload once to pick the new version up (the city's game is in this browser's save, so
-  // nothing is lost but where you stood). Not twice within a minute, so a file that's really missing can't loop it.
-  /** Multiplayer pressed and the city not in yet as the page reloads: pressed again once it's back (it was lost, and he sat at the menu) */
-  const PRESSED = 'degen-city-pressed';
-  /** Reloads the page once a minute at most; true when it did */
-  function reloadOnce(): boolean {
-    const KEY = 'degen-city-reloaded-at';
-    let last = 0;
-    try {
-      last = Number(sessionStorage.getItem(KEY)) || 0;
-    } catch {}
-    if (Date.now() - last < 60_000) return false;
-    try {
-      sessionStorage.setItem(KEY, String(Date.now()));
-      if (document.querySelector('.has-start .is-joining')) sessionStorage.setItem(PRESSED, '1');
-    } catch {}
-    location.reload();
-    return true;
-  }
+  // that won't load is almost always a page opened as a new version goes live, asking for a file the new version
+  // replaced, or one that isn't out yet: the page reloads to pick it up (the city's game is in this browser's save,
+  // so nothing is lost but where you stood). Base.astro says how often; true when it's reloading
+  const { __cityAgain: again, __cityPressed: early } = window as unknown as { __cityAgain(ask?: boolean): boolean; __cityPressed(): boolean };
   addEventListener('vite:preloadError', (e) => {
-    if (reloadOnce()) e.preventDefault();
+    if (again()) e.preventDefault();
   });
 
   if (root) {
@@ -1689,9 +1673,9 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
         const { bootCity } = await code;
         city = await bootCity(root!, await wallet, await hubReady);
       } catch (err) {
+        // (a chunk's missing and the page is about to reload: it waits as it is. The baked data's file gets the same)
+        if (again(true) || (err instanceof Error && err.message.startsWith('baked:') && again())) return new Promise<void>(() => {});
         console.error(err);
-        // (the baked data's file replaced by a new version: the same reload the code's own chunks get)
-        if (err instanceof Error && err.message.startsWith('baked:') && reloadOnce()) return;
       }
       booting = false;
       if (!city) return lab ? undefined : no3d();
@@ -1807,12 +1791,8 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
       }
       enter(true);
     });
-    try {
-      if (sessionStorage.getItem(PRESSED)) {
-        sessionStorage.removeItem(PRESSED);
-        multiBtn.click();
-      }
-    } catch {}
+    // (pressed before this script was in, or before a reload: Base.astro)
+    if (early()) multiBtn.click();
 
     /* ---------- Live settings: maintenance and the owner's notice ---------- */
     const maint = root.querySelector<HTMLElement>('[data-maint]')!;

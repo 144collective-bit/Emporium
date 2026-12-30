@@ -53,6 +53,65 @@ const ogImage = new URL('/og-default.jpg', base);
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#05050a" />
 
+    {/* For some seconds after an update the page can be out before its files are, its own script too. A missing one
+        reloads the page to try again: at once, then after 2, 4 and 6 s, then no more till a minute's gone by, so a file
+        that's really missing can't loop it. In the page itself, as nothing else may have come. Multiplayer pressed
+        meanwhile, or before the page's script is in, is pressed again then (CityMap.astro). tests/reloads.test.ts */}
+    <script is:inline>
+      (() => {
+        const WAITS = [0, 2000, 4000, 6000];
+        let going = false;
+        let tapped = false;
+        const tap = (e) => (tapped ||= !!e.target.closest?.('[data-start-multi]'));
+        addEventListener('click', tap, true);
+        // The page's script takes over: was Multiplayer pressed before it came, or before a reload?
+        window.__cityPressed = () => {
+          removeEventListener('click', tap, true);
+          let was = tapped;
+          tapped = false;
+          try {
+            was ||= !!sessionStorage.getItem('degen-city-pressed');
+            sessionStorage.removeItem('degen-city-pressed');
+          } catch {}
+          return was;
+        };
+        // True when the page is on its way out; `ask`: only whether it is
+        window.__cityAgain = (ask) => {
+          if (going || ask) return going;
+          let n = 0;
+          try {
+            const [at, times] = JSON.parse(sessionStorage.getItem('degen-city-reloads') || '[0,0]');
+            if (Date.now() - at < 60000) n = times;
+            if (n >= WAITS.length) return false;
+            sessionStorage.setItem('degen-city-reloads', JSON.stringify([Date.now(), n + 1]));
+          } catch {
+            return false;
+          }
+          setTimeout(() => {
+            if (tapped || document.querySelector('.has-start .is-joining')) sessionStorage.setItem('degen-city-pressed', '1');
+            location.reload();
+          }, WAITS[n]);
+          return (going = true);
+        };
+        addEventListener(
+          'error',
+          (e) => {
+            const el = e.target;
+            const script = el.tagName === 'SCRIPT';
+            if (!(script || el.rel === 'stylesheet') || !(el.src || el.href).includes('/_astro/')) return;
+            if (window.__cityAgain() || !script) return;
+            const say = () => {
+              const s = document.querySelector('[data-start-status]');
+              if (s) s.textContent = 'The city is being updated. Reload the page in a minute.';
+            };
+            say();
+            addEventListener('DOMContentLoaded', say);
+          },
+          true
+        );
+      })();
+    </script>
+
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
