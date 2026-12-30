@@ -20,8 +20,9 @@ import { BARE, lit, moving, toon, unlit } from './kit';
 import { readGlb, type GlbPart } from './glb';
 import type { PlayerMaker } from './playerfig';
 import { coveredBy, fingerJoints, fitHead, retarget, uncovered, withFingers, type MeshyBone } from './meshy-rig';
+import { ARM_BONES, ELBOW_UP, WRIST_UP, fitArm, shorten } from './degenarms';
 import { GOLD, PLAYER } from './wardrobe';
-import { BONES, BONE_INDEX, makeSkeleton, newPose, poseSkeleton, weigh, type BoneName, type Influence } from './skeleton';
+import { BONES, BONE_INDEX, makeSkeleton, newPose, poseSkeleton, weigh, type BoneName, type Influence, type Pose, type Skeleton } from './skeleton';
 import { RELAXED, createDegen, hatPrint, outfitColor, type Degen, type Detail, type Outfit } from './character';
 
 interface Source {
@@ -104,7 +105,7 @@ function onBones(o: GlbPart, on: Weigh) {
     });
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wt, 4));
-  return g;
+  return shorten(g);
 }
 
 /** His pictures' widths on the GPU, in pixels (the files hold 2048: about 66 MB as they are; these, 22 and a phone's 8) */
@@ -324,6 +325,7 @@ async function load(light: boolean): Promise<Source> {
   geo.setAttribute('uv', g.attributes.uv);
   geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(r.skinIndex, 4));
   geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(r.skinWeight, 4));
+  shorten(geo);
   geo.computeBoundingSphere();
   const nv = r.position.length / 3;
   const headW = new Float32Array(nv);
@@ -354,6 +356,69 @@ function placeFingers(skeleton: THREE.Skeleton) {
     inv.setPosition(at.clone().applyMatrix4(inv).negate());
   }
 }
+
+/** How quickly his hands go from hanging free to holding on, and back (a half-life, seconds) */
+const HOLD_EASE = 0.05;
+const matrix = new THREE.Matrix4();
+/**
+ * His arms drawn at his own length (degenarms.ts), on bones that stay the
+ * game's: the arms' matrices worked out again after the figure's own each
+ * time it's moved, what's on his hands going with them.
+ */
+function ownArms(sk: Skeleton, skeleton: THREE.Skeleton, pose: Pose) {
+  const { bones, boneInverses } = skeleton;
+  const drawn = ARM_BONES.map(({ arm, fore, hand }, i) => {
+    // (at rest his elbow and his hand are higher than the game's, as the shapes on them are)
+    for (const [list, up] of [
+      [[fore], ELBOW_UP],
+      [hand, WRIST_UP],
+    ] as const)
+      for (const b of list) boneInverses[b].multiply(matrix.makeTranslation(0, -up, 0));
+    const at = bones[hand[0]];
+    return { i, arm, fore, hand, at, own: new Set(at.children), hold: 0, outArm: new THREE.Matrix4(), outFore: new THREE.Matrix4(), move: new THREE.Vector3() };
+  });
+  let last = 0;
+  const { root } = sk;
+  const move = root.updateMatrixWorld;
+  root.updateMatrixWorld = function (force) {
+    move.call(root, force);
+    const now = performance.now() / 1000;
+    const k = Math.exp((-Math.LN2 * Math.min(0.1, now - last)) / HOLD_EASE);
+    last = now;
+    for (const d of drawn) {
+      // Holding on: a hand put somewhere (`reachArm()`), or with something put in it since (a club)
+      const on = pose.arms[d.i].reach !== undefined || d.at.children.some((c) => c.visible && !d.own.has(c)) ? 1 : 0;
+      d.hold = on + (d.hold - on) * k;
+      fitArm(bones[d.arm].matrixWorld, bones[d.fore].matrixWorld, d.at.matrixWorld, Math.max(d.hold, sk.hold?.[d.i] ?? 0), d.outArm, d.outFore, d.move);
+      for (const c of d.at.children)
+        if (!(c as THREE.Bone).isBone)
+          c.traverse((o) => {
+            const e = o.matrixWorld.elements;
+            e[12] += d.move.x;
+            e[13] += d.move.y;
+            e[14] += d.move.z;
+          });
+    }
+  };
+  const update = skeleton.update;
+  skeleton.update = function () {
+    update.call(skeleton);
+    const put = (b: number, m: THREE.Matrix4) => matrix.multiplyMatrices(m, boneInverses[b]).toArray(skeleton.boneMatrices!, b * 16);
+    for (const d of drawn) {
+      put(d.arm, d.outArm);
+      put(d.fore, d.outFore);
+      for (const b of d.hand) {
+        moved.copy(bones[b].matrixWorld);
+        const e = moved.elements;
+        e[12] += d.move.x;
+        e[13] += d.move.y;
+        e[14] += d.move.z;
+        put(b, moved);
+      }
+    }
+  };
+}
+const moved = new THREE.Matrix4();
 
 /** The wardrobe's own body, left off him: the code head, its face and hair, the hands */
 const OWN = new Set(['head', 'mask', 'features', 'fingers', 'hands', 'fists']);
@@ -389,6 +454,7 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
   if (opts.outfit) {
     const head = BONE_INDEX.head;
     const outfit = opts.outfit;
+    let drawnOn: THREE.Skeleton | null = null;
     let capped = false;
     let suited = false;
     let trousered = false;
@@ -421,10 +487,12 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
           const [x, y, z] = fitHead([p.getX(i), p.getY(i), p.getZ(i)], w, src.pivotY, crown, src.crown);
           p.setXYZ(i, x, y, z);
         }
+        shorten(g);
       },
       body(root, skeleton, cover) {
         const { clothes } = src;
         placeFingers(skeleton);
+        drawnOn = skeleton;
         const worn: THREE.BufferGeometry[] = [];
         if (suited) {
           const col = (k: 'top' | 'bottom' | 'shirt') => drawn(outfit, k);
@@ -473,6 +541,7 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
         if (print) bodyMesh(print.geo, root, skeleton, print.mat);
       },
     });
+    ownArms(fig.rig, drawnOn!, fig.pose);
     const dispose = fig.dispose;
     fig.dispose = () => {
       // (what the other figures share stays on the GPU: it's let go of first)
@@ -497,6 +566,7 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
   placeFingers(skeleton);
   bodyMesh(src.geo, sk.root, skeleton);
   const pose = newPose();
+  ownArms(sk, skeleton, pose);
   const grip: [number, number] = [RELAXED, RELAXED];
   const update = () => {
     if (pose.grip) {

@@ -238,3 +238,25 @@ triangles:
   its 775 KB.
 - **Tests:** `tests/playerfig.test.ts` (the files' reader, which outfits he
   wears as the model, his hands on a wheel and on bars).
+
+## Phase 5: his arms (built 2026-12-30, for the owner's look)
+
+The owner: "they seem too long and hang a little like an ape". Two causes:
+
+- **Too long.** `retarget()` put his joints on the game's, whose arm is 31%
+  longer than the model's own, shoulder to wrist (the forearm 41%), so his
+  hands hung by his knees. Now what's drawn has his own length
+  (`degenarms.ts`, DOM-free): his body and every garment are shortened at
+  rest (`shorten()`), and each frame the drawn arm is worked out from the
+  game's bones (`fitArm()`, `ownArms()` in meshy-degen.ts). The bones stay
+  the game's, so guns, wheels, climbs and the first person's arms are as
+  they were. A hand holding on to something (placed by `reachArm()`, on a
+  wall or a rail by `HOLDS`, or with something put in it) is exactly where
+  the game's is: the elbow straightens first, and only what's still out of
+  reach stretches the arm.
+- **Elbows wide.** The idles' actor stands with his elbows out and his hands
+  turned back. `STANCE` (animator.ts) now brings the arms most of the way to
+  hanging by his sides: everyone on the motion capture, other players too.
+
+Not changed: the code figure's arms (other players, the crowd, and Degen
+himself with his fists up), as long as they were.

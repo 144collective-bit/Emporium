@@ -179,6 +179,8 @@ export interface Skeleton {
   torso: THREE.Object3D;
   /** Bones with a turn at rest (the thumbs): a pose turns them on top of it */
   rest: Map<THREE.Bone, THREE.Quaternion>;
+  /** How far each hand is on something in the motion capture's pose (mocap.ts `HOLDS`), 0 to 1 */
+  hold?: [number, number];
 }
 
 export function makeSkeleton(): Skeleton {
