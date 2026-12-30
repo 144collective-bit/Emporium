@@ -7,11 +7,13 @@ import { withRetry } from '../scripts/retry-load.mjs';
 const code = /<script is:inline>([\s\S]*?)<\/script>/.exec(readFileSync('src/layouts/Base.astro', 'utf8'))![1];
 
 /** One load of the page: `store` is the tab's, kept from one load to the next */
-type At = { joining?: boolean; up?: boolean; start?: boolean };
+type At = { joining?: boolean; up?: boolean; start?: boolean; gone?: (url: string) => boolean };
+const PAGE = '<link rel="modulepreload" href="/_astro/city3d.a-1.js"><link rel="stylesheet" href="/_astro/x.css"><link href="/_astro/baked.b_2.json"><img src="/_astro/a.png">';
+const settle = () => new Promise((r) => setImmediate(r));
 function load(store: Map<string, string>, now: number, at: At = {}) {
   const on: Record<string, ((e: unknown) => void)[]> = {};
   const status = { textContent: '' };
-  const out = { waits: [] as number[], reloads: 0, status, get: null as unknown as (load: () => Promise<unknown>, err: unknown) => Promise<unknown>, held: null as null | (() => void), hold: false, again: null as unknown as (ask?: boolean) => boolean, early: null as unknown as () => boolean, fire: (type: string, target: object) => on[type]?.forEach((f) => f({ target })) };
+  const out = { waits: [] as number[], asked: [] as string[], reloads: 0, status, get: null as unknown as (load: () => Promise<unknown>, err: unknown) => Promise<unknown>, held: null as null | (() => void), hold: false, again: null as unknown as (ask?: boolean) => boolean, early: null as unknown as () => boolean, fire: (type: string, target: object) => on[type]?.forEach((f) => f({ target })) };
   const window: Record<string, unknown> = {};
   vm.runInNewContext(code, {
     window,
@@ -23,7 +25,8 @@ function load(store: Map<string, string>, now: number, at: At = {}) {
         if (q.includes('is-joining')) return at.joining ? {} : null;
         return at.up && !(q.includes(':not(.has-start)') && at.start) ? {} : null;
       } },
-    location: { reload: () => out.reloads++ },
+    fetch: async (url: string) => (out.asked.push(url), { ok: !at.gone?.(url), text: async () => PAGE, arrayBuffer: async () => null }),
+    location: { href: 'https://x/', reload: () => out.reloads++ },
     setTimeout: (f: () => void, ms: number) => (out.waits.push(ms), out.hold ? (out.held = f) : f()),
     Date: { now: () => now },
   });
@@ -35,37 +38,41 @@ function load(store: Map<string, string>, now: number, at: At = {}) {
 const script = { tagName: 'SCRIPT', src: 'https://x/_astro/page.js' };
 const press = { closest: () => ({}) };
 
-test("the page's own script missing: it reloads at once, then slower, then stops and says so", () => {
+test("the page's own script missing: it reloads at once, then slower, then stops and says so", async () => {
   const store = new Map<string, string>();
   const waits: number[] = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) {
     const p = load(store, 1e6 + i * 5000);
     p.fire('error', script);
+    await settle();
     assert.equal(p.reloads, 1);
     waits.push(...p.waits);
   }
-  assert.deepEqual(waits, [0, 2000, 4000, 6000]);
-  const last = load(store, 1e6 + 20_000);
+  assert.deepEqual(waits, [0, 2000, 4000, 6000, 8000, 10000, 10000, 10000]);
+  const last = load(store, 1e6 + 45_000);
   last.fire('error', script);
+  await settle();
   assert.equal(last.reloads, 0);
   assert.match(last.status.textContent, /being updated/);
   // (a minute on, it may try again)
-  const later = load(store, 1e6 + 90_000);
+  const later = load(store, 1e6 + 110_000);
   later.fire('error', script);
+  await settle();
   assert.equal(later.reloads, 1);
 });
 
-test('Multiplayer pressed is kept over the reload, and only then', () => {
-  const pressed = (go: (p: ReturnType<typeof load>) => void, joining = false) => {
+test('Multiplayer pressed is kept over the reload, and only then', async () => {
+  const pressed = async (go: (p: ReturnType<typeof load>) => void, joining = false) => {
     const store = new Map<string, string>();
     go(load(store, 1e6, { joining }));
+    await settle();
     return store.has('degen-city-pressed');
   };
-  assert.ok(pressed((p) => (p.fire('click', press), p.fire('error', script))));
-  assert.ok(!pressed((p) => p.fire('error', script)));
+  assert.ok(await pressed((p) => (p.fire('click', press), p.fire('error', script))));
+  assert.ok(!(await pressed((p) => p.fire('error', script))));
   // (the page's script running: it knows whether he's waiting to join, a press he went Back from doesn't count)
-  assert.ok(pressed((p) => p.again(), true));
-  assert.ok(!pressed((p) => (p.early(), p.fire('click', press), p.again())));
+  assert.ok(await pressed((p) => p.again(), true));
+  assert.ok(!(await pressed((p) => (p.early(), p.fire('click', press), p.again()))));
   // (pressed before that script was in: handed over once, reload or not)
   const store = new Map([['degen-city-pressed', '1']]);
   const back = load(store, 1e6);
@@ -74,6 +81,23 @@ test('Multiplayer pressed is kept over the reload, and only then', () => {
   quick.fire('click', press);
   assert.ok(quick.early());
   assert.ok(!load(new Map(), 1e6).early());
+});
+
+test('it reloads only once the page and all it names are there, saying so till then', async () => {
+  let left = 3;
+  const p = load(new Map(), 1e6, { gone: (url) => url.includes('city3d') && left-- > 0 });
+  p.fire('error', script);
+  await settle();
+  assert.equal(p.reloads, 1);
+  assert.deepEqual(p.waits, [0, 2000, 2000, 2000]);
+  assert.match(p.status.textContent, /opens by itself/);
+  assert.deepEqual(p.asked.slice(-4), ['https://x/', '/_astro/city3d.a-1.js', '/_astro/x.css', '/_astro/baked.b_2.json']);
+  // (the page itself not answering counts as not ready)
+  let down = 1;
+  const q = load(new Map(), 1e6, { gone: (url) => url === 'https://x/' && down-- > 0 });
+  q.fire('error', script);
+  await settle();
+  assert.deepEqual([q.reloads, q.waits.length], [1, 2]);
 });
 
 test('other things failing, and asking, reload nothing', () => {
@@ -85,7 +109,7 @@ test('other things failing, and asking, reload nothing', () => {
   assert.equal(p.reloads, 0);
 });
 
-test('in the city, nothing reloads the page, even a reload already on its way', () => {
+test('in the city, nothing reloads the page, even a reload already on its way', async () => {
   const p = load(new Map(), 1e6, { up: true });
   assert.equal(p.again(), false);
   p.fire('error', { tagName: 'LINK', rel: 'stylesheet', href: 'https://x/_astro/a.css' });
@@ -97,6 +121,7 @@ test('in the city, nothing reloads the page, even a reload already on its way', 
   assert.equal(q.again(), true);
   at.start = false;
   q.held!();
+  await settle();
   assert.equal(q.reloads, 0);
   assert.equal(q.again(true), false);
 });

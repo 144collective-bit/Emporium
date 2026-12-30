@@ -57,7 +57,8 @@ keep it up to date when what it describes changes.
   `tests/joining.test.ts`): it creeps within a step, never past a step the
   server hasn't reached, and gives up after a minute. If the page has to
   reload itself because a file of an update isn't out yet (the script in
-  `Base.astro`'s head: at once, then after 2, 4 and 6 s, then it says so),
+  `Base.astro`'s head: once the update's files are all there, saying so till
+  then),
   Multiplayer is pressed again for him once it's back. Only while the city
   loads: once it's up, a missing part is fetched again behind the game
   (`multiplayer.md`, "A part missing in an update").

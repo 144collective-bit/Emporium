@@ -147,8 +147,11 @@ keep it up to date when what it describes changes.
   that hidden drawing out altogether was tried: the wait came back as a 2.5 s
   freeze just after he's in.
 - **A part missing in an update** (2026-12-30): for some seconds after a
-  deploy a file can answer 404. While the city loads, the page reloads to
-  pick it up (`Base.astro`'s head). Once the 3D city is up (`data-view="3d"`),
+  deploy a file can answer 404 (24 s on the test server, old and new page
+  taking turns). While the city loads, the page reloads to pick it up
+  (`Base.astro`'s head), but only once `ready()` has fetched the page as it is
+  now and every file it names; till then it asks every 2 s and says the city
+  is being updated. Once the 3D city is up (`data-view="3d"`),
   the part is asked for again instead: every `import()` goes through Vite's
   preload helper, which `scripts/retry-load.mjs` changes in the build to call
   the page's `__cityLoad`. In the city it tries for half a minute, then its

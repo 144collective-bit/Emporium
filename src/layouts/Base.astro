@@ -54,14 +54,15 @@ const ogImage = new URL('/og-default.jpg', base);
     <meta name="theme-color" content="#05050a" />
 
     {/* For some seconds after an update the page can be out before its files are, its own script too. A missing one
-        reloads the page to try again: at once, then after 2, 4 and 6 s, then no more till a minute's gone by, so a file
-        that's really missing can't loop it. In the page itself, as nothing else may have come. Multiplayer pressed
+        reloads the page to try again, once the page and every file it names are there (`ready()`: they stay in the
+        browser, so it isn't time lost), however long that takes. A file it doesn't name can still be missing after
+        that: at once, then after 2, 4, 6, 8 and 10 s, then no more till a minute's gone by, so it can't loop. In the page itself, as nothing else may have come. Multiplayer pressed
         meanwhile, or before the page's script is in, is pressed again then (CityMap.astro). Once the 3D city is up, a part
         of it that's missing is fetched again behind the game instead (__cityLoad, called by what every import() goes
         through: scripts/retry-load.mjs), and nobody in the city is ever reloaded. tests/reloads.test.ts */}
     <script is:inline>
       (() => {
-        const WAITS = [0, 2000, 4000, 6000];
+        const WAITS = [0, 2000, 4000, 6000, 8000, 10000, 10000, 10000];
         const TRIES = [500, 1000, 2000, 4000, 8000, 15000];
         let going = false;
         let tapped = false;
@@ -92,22 +93,44 @@ const ogImage = new URL('/og-default.jpg', base);
           } catch {}
           return was;
         };
+        const say = (text) => {
+          const s = document.querySelector('[data-start-status]');
+          if (s) s.textContent = text;
+        };
+        // The page as it is now and all its files, asked for: is the update out where we are?
+        const ready = async () => {
+          try {
+            const page = await fetch(location.href, { cache: 'no-store' });
+            if (!page.ok) return false;
+            const files = new Set((await page.text()).match(/\/_astro\/[\w.-]+\.(?:js|css|json)\b/g));
+            const got = await Promise.all([...files].map((f) => fetch(f).then((r) => r.arrayBuffer().then(() => r.ok))));
+            return got.every(Boolean);
+          } catch {
+            return false;
+          }
+        };
         // True when the page is on its way out; `ask`: only whether it is
         window.__cityAgain = (ask) => {
           if (going || ask) return going;
           if (playing()) return false;
           let n = 0;
+          const count = () => sessionStorage.setItem('degen-city-reloads', JSON.stringify([Date.now(), n + 1]));
           try {
             const [at, times] = JSON.parse(sessionStorage.getItem('degen-city-reloads') || '[0,0]');
             if (Date.now() - at < 60000) n = times;
             if (n >= WAITS.length) return false;
-            sessionStorage.setItem('degen-city-reloads', JSON.stringify([Date.now(), n + 1]));
+            count();
           } catch {
             return false;
           }
-          setTimeout(() => {
+          setTimeout(async () => {
+            while (!playing() && !(await ready())) {
+              say('The city is being updated. It opens by itself in a moment…');
+              await new Promise((r) => setTimeout(r, 2000));
+            }
             // (he got in while it waited)
             if (playing()) return (going = false);
+            count();
             if (tapped || document.querySelector('.has-start .is-joining')) sessionStorage.setItem('degen-city-pressed', '1');
             location.reload();
           }, WAITS[n]);
@@ -120,12 +143,9 @@ const ogImage = new URL('/og-default.jpg', base);
             const script = el.tagName === 'SCRIPT';
             if (!(script || el.rel === 'stylesheet') || !(el.src || el.href).includes('/_astro/')) return;
             if (window.__cityAgain() || !script) return;
-            const say = () => {
-              const s = document.querySelector('[data-start-status]');
-              if (s) s.textContent = 'The city is being updated. Reload the page in a minute.';
-            };
-            say();
-            addEventListener('DOMContentLoaded', say);
+            const stuck = () => say('The city is being updated. Reload the page in a minute.');
+            stuck();
+            addEventListener('DOMContentLoaded', stuck);
           },
           true
         );
