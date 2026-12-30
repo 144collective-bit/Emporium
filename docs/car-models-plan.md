@@ -70,7 +70,7 @@ container has no graphics card to time it on.
 **Off on this car:** the wipers (its windscreen's curved; theirs are
 straight).
 
-## Phase 2: the traffic's and the parked Hyper Comets (built 2026-12-30, waiting on the owner's look)
+## Phase 2: the traffic's and the parked Hyper Comets (built 2026-12-30, put live on the owner's word the same day)
 
 The owner's pick: "Lighter traffic version".
 
