@@ -1584,7 +1584,8 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
   // A part of the city loaded when it's first used (the gun store, the garage's menu, the 3D city's own code...)
   // that won't load is almost always a page opened as a new version goes live, asking for a file the new version
   // replaced, or one that isn't out yet: the page reloads to pick it up (the city's game is in this browser's save,
-  // so nothing is lost but where you stood). Base.astro says how often; true when it's reloading
+  // so nothing is lost but where you stood). Base.astro says how often; true when it's reloading.
+  // Never once he's in the city: the part was asked for again already (__cityLoad there), and its caller hears it failed
   const { __cityAgain: again, __cityPressed: early } = window as unknown as { __cityAgain(ask?: boolean): boolean; __cityPressed(): boolean };
   addEventListener('vite:preloadError', (e) => {
     if (again()) e.preventDefault();

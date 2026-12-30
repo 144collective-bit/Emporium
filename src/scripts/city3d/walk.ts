@@ -233,7 +233,7 @@ const LAND_SHAKE = 0.3;
 function lazyMenu<T extends object>(opens: (keyof T & string)[], load: () => Promise<T>, what: string): T & { loaded(): Promise<T> } {
   let real: T | null = null;
   // (a load that failed is forgotten, so the next try asks again, and said once: lazy.ts; the page's own
-  // `vite:preloadError` handler, CityMap.astro, reloads a page whose files a new version replaced)
+  // `vite:preloadError` handler, CityMap.astro, reloads a page whose files a new version replaced, before he's in the city)
   const get = lazy(() => load().then((m) => (real = m)), what);
   return new Proxy({} as T & { loaded(): Promise<T> }, {
     get(_, k) {

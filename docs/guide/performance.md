@@ -193,7 +193,8 @@ keep it up to date when what it describes changes.
     function), everything the real one's once it's in; the hangar's
     preview, keep and cancel wait for it (`loaded()`). A dynamic import goes through `lazy(load, what)` in
     `lazy.ts` (walk.ts's `lazyMenu()` too): a failed fetch toasts
-    "Couldn't load <what> · reload" once and the next call tries again. New
+    "Couldn't load <what> · reload" once and the next call tries again (after
+    the page's own tries, `__cityLoad`: `multiplayer.md`). New
     features that aren't needed until they're used come the same way. three.js is a chunk of its own (`manualChunks` in
     `astro.config.mjs`), so a deploy that doesn't change it leaves it
     cached.

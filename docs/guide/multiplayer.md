@@ -146,6 +146,18 @@ keep it up to date when what it describes changes.
   view, with every other district after it (`makeReady()`, index.ts). Leaving
   that hidden drawing out altogether was tried: the wait came back as a 2.5 s
   freeze just after he's in.
+- **A part missing in an update** (2026-12-30): for some seconds after a
+  deploy a file can answer 404. While the city loads, the page reloads to
+  pick it up (`Base.astro`'s head). Once the 3D city is up (`data-view="3d"`),
+  the part is asked for again instead: every `import()` goes through Vite's
+  preload helper, which `scripts/retry-load.mjs` changes in the build to call
+  the page's `__cityLoad`. In the city it tries for half a minute, then its
+  caller hears it failed (`lazy.ts`'s toast; a district is asked for again);
+  stepping in, for 7.5 s, then the page may reload. Nobody in the city is ever
+  reloaded for a missing file. Before, a check joining as the estate updated was
+  put back to the loading screen 2 s after getting in.
+  `tests/reloads.test.ts`. An update of Vite that words its helper another way
+  stops the build (`withRetry()`).
 - **The server's start** (`server/src/door.ts`): Cloudflare turns away a Worker
   that takes over a second to load, and the city's walls and hills take longer
   (and crashed it outright without the golf course's baked ground). So a city

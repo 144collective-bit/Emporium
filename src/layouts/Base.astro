@@ -56,12 +56,29 @@ const ogImage = new URL('/og-default.jpg', base);
     {/* For some seconds after an update the page can be out before its files are, its own script too. A missing one
         reloads the page to try again: at once, then after 2, 4 and 6 s, then no more till a minute's gone by, so a file
         that's really missing can't loop it. In the page itself, as nothing else may have come. Multiplayer pressed
-        meanwhile, or before the page's script is in, is pressed again then (CityMap.astro). tests/reloads.test.ts */}
+        meanwhile, or before the page's script is in, is pressed again then (CityMap.astro). Once the 3D city is up, a part
+        of it that's missing is fetched again behind the game instead (__cityLoad, called by what every import() goes
+        through: scripts/retry-load.mjs), and nobody in the city is ever reloaded. tests/reloads.test.ts */}
     <script is:inline>
       (() => {
         const WAITS = [0, 2000, 4000, 6000];
+        const TRIES = [500, 1000, 2000, 4000, 8000, 15000];
         let going = false;
         let tapped = false;
+        const up = (more) => !!document.querySelector('[data-city-root][data-view="3d"]' + more);
+        const playing = () => up(':not(.has-start)');
+        // A part that didn't come, asked for again; on the title screen or stepping in, not for so long: the page can reload
+        window.__cityLoad = async (load, err) => {
+          for (let i = 0; i < TRIES.length && up('') && (i < 4 || playing()); i++) {
+            await new Promise((r) => setTimeout(r, TRIES[i]));
+            try {
+              return await load();
+            } catch (e) {
+              err = e;
+            }
+          }
+          throw err;
+        };
         const tap = (e) => (tapped ||= !!e.target.closest?.('[data-start-multi]'));
         addEventListener('click', tap, true);
         // The page's script takes over: was Multiplayer pressed before it came, or before a reload?
@@ -78,6 +95,7 @@ const ogImage = new URL('/og-default.jpg', base);
         // True when the page is on its way out; `ask`: only whether it is
         window.__cityAgain = (ask) => {
           if (going || ask) return going;
+          if (playing()) return false;
           let n = 0;
           try {
             const [at, times] = JSON.parse(sessionStorage.getItem('degen-city-reloads') || '[0,0]');
@@ -88,6 +106,8 @@ const ogImage = new URL('/og-default.jpg', base);
             return false;
           }
           setTimeout(() => {
+            // (he got in while it waited)
+            if (playing()) return (going = false);
             if (tapped || document.querySelector('.has-start .is-joining')) sessionStorage.setItem('degen-city-pressed', '1');
             location.reload();
           }, WAITS[n]);
