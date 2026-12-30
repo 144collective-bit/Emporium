@@ -402,8 +402,9 @@ export const DRAWN: Record<CarId, CarSpec> = {
     rearGlass: true,
     lightY: 0.27,
     lamp: 'slim',
-    seams: [-0.6, 0.5],
-    rim: '#ffd23f',
+    // (on its model's shut lines: docs/car-models-plan.md)
+    seams: [-0.283, 0.426],
+    rim: '#b9bfd2',
     spokes: 6,
     exhaust: [0.34, 0.24, -0.24, -0.34],
   },

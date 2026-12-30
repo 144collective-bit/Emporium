@@ -72,9 +72,9 @@ export interface Interior {
 /**
  * Each model's seat (raised for him at everyone's size, 0.66, where his eyes no longer cleared the window line:
  * docs/scale-plan.md): the hip point's x and height, the recline, the rear seats, a raised cab floor (the bus's)
- * (the rest is worked out from the body)
+ * and how far from the middle he sits where it isn't half way out (the rest is worked out from the body)
  */
-const SEATS: Record<CarId, { x: number; y: number; recline: number; rear?: { x: number; recline: number }; floor?: number; door?: false }> = {
+const SEATS: Record<CarId, { x: number; y: number; recline: number; rear?: { x: number; recline: number }; floor?: number; door?: false; z?: number }> = {
   hatch: { x: -0.06, y: 0.27, recline: 0.3, rear: { x: -0.68, recline: 0.24 } },
   sedan: { x: 0.04, y: 0.26, recline: 0.32, rear: { x: -0.42, recline: 0.15 } },
   coupe: { x: -0.22, y: 0.24, recline: 0.4 },
@@ -83,7 +83,8 @@ const SEATS: Record<CarId, { x: number; y: number; recline: number; rear?: { x: 
   bus: { x: 2.25, y: 0.62, recline: 0.12, floor: 0.36, door: false },
   muscle: { x: -0.2, y: 0.28, recline: 0.38 },
   suv: { x: 0.3, y: 0.47, recline: 0.26, rear: { x: -0.36, recline: 0.2 } },
-  super: { x: -0.14, y: 0.21, recline: 0.42 },
+  // (fitted to its model's cabin, docs/car-models-plan.md: further forward, lower, and nearer the middle)
+  super: { x: -0.02, y: 0.18, recline: 0.4, z: 0.185, floor: 0.09 },
   exec: { x: 0.26, y: 0.27, recline: 0.3, rear: { x: -0.5, recline: 0.2 } },
   classic: { x: 0.08, y: 0.28, recline: 0.28, rear: { x: -0.46, recline: 0.18 } },
   offroad: { x: 0.27, y: 0.6, recline: 0.22, rear: { x: -0.4, recline: 0.18 } },
@@ -131,7 +132,7 @@ function interior(s: CarSpec): Interior {
   const seat = SEATS[s.id];
   // The driver on the left, a little in from the middle of his half of the cabin
   const half = (s.W * s.cabinW) / 2;
-  const hip: V3 = [seat.x, seat.y, -half * 0.5];
+  const hip: V3 = [seat.x, seat.y, -(seat.z ?? half * 0.5)];
   const shoulders: [V3, V3] = [alongBack(hip, seat.recline, IN_CAR_SITTER.shoulder, 0, -IN_CAR_SITTER.shoulderX), alongBack(hip, seat.recline, IN_CAR_SITTER.shoulder, 0, IN_CAR_SITTER.shoulderX)];
   // The wheel four-fifths of his reach out from the shoulders, a little under them, tilted back towards him
   const sh = alongBack(hip, seat.recline, IN_CAR_SITTER.shoulder);
@@ -165,15 +166,6 @@ function interior(s: CarSpec): Interior {
 
 /** What's inside each model */
 export const INTERIORS = Object.fromEntries(Object.values(CARS).map((s) => [s.id, interior(s)])) as Record<CarId, Interior>;
-
-/**
- * Where your own car is hollow (carcabin.ts cuts it open there): from the back of the cabin where there's a rear
- * window, else from just behind the seats (a van's load space, a pickup's bed stay solid), to the windscreen's foot
- */
-export function hollowFrom(s: CarSpec, n: Interior) {
-  return s.rearGlass ? s.cabin[0][0] : Math.max(s.cabin[0][0], n.hip[0] - 0.42);
-}
-export const hollowTo = (s: CarSpec) => s.cabin[3][0];
 
 /** A model's seat and doorway in the world's numbers (the inside's are the drawing's: `CAR_SCALE`, the scale plan's cars) */
 export function inWorld(id: CarId): Pick<Interior, 'hip' | 'door'> {
