@@ -437,7 +437,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
       return joined;
     },
     /** Where he starts, once he's joined: in The Trenches, clear of everybody (trenchstart.ts) */
-    start: () => startSpot(myId, remotes.spots()),
+    // (asked before he's in, for what to build first: the first player's)
+    start: () => startSpot(myId || 1, remotes.spots()),
     /** Walking started or stopped: connected only while walking with the switch on Online */
     walkChanged(walking: boolean) {
       if (walking && enabled && idle()) connect();

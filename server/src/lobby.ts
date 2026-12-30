@@ -15,15 +15,19 @@ export class Lobby extends DurableObject<Env> {
 
   /** The first city with a free spot; reserves it until that room reports in */
   async assign(): Promise<string> {
-    const now = Date.now();
+    const name = await this.next();
+    this.counts.set(name, { n: this.count(name) + 1, at: Date.now() });
+    return name;
+  }
+  private count(name: string) {
+    const c = this.counts.get(name);
+    return c && Date.now() - c.at < STALE ? c.n : 0;
+  }
+  /** That city, with nothing reserved */
+  async next(): Promise<string> {
     for (let i = 1; i <= 500; i++) {
       const name = `City ${i}`;
-      const c = this.counts.get(name);
-      const n = c && now - c.at < STALE ? c.n : 0;
-      if (n < ROOM_SIZE) {
-        this.counts.set(name, { n: n + 1, at: now });
-        return name;
-      }
+      if (this.count(name) < ROOM_SIZE) return name;
     }
     return 'City 1';
   }

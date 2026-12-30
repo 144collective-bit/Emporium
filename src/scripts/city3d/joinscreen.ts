@@ -40,17 +40,26 @@ export function joinScreen(start: HTMLElement, server: string, net: NetClient, c
     // (a try given up on: its late answers are nothing to the next)
     let run = 0;
     let over = false;
-    net.onState((_, d) => (detail = d));
+    net.onState((s, d) => {
+      detail = d;
+      // (in: at once, not at the next tick)
+      if (s === 'online' && !over && began) paint();
+    });
 
     async function wake(mine: number) {
       while (mine === run) {
-        const ok = await fetch(health, { cache: 'no-store', signal: AbortSignal.timeout(30_000) }).then(
-          (r) => r.ok,
-          () => false
-        );
+        // (asked already as the page opened, CityMap.astro: that answer first)
+        const asked = (window as { __cityUp?: Promise<boolean> }).__cityUp;
+        delete (window as { __cityUp?: Promise<boolean> }).__cityUp;
+        const ok = await (asked ??
+          fetch(health, { cache: 'no-store', signal: AbortSignal.timeout(30_000) }).then(
+            (r) => r.ok,
+            () => false
+          ));
         if (mine !== run) return;
         if (ok) {
           awakeAt = performance.now();
+          paint();
           return;
         }
         await new Promise((r) => setTimeout(r, AGAIN));

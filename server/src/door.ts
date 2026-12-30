@@ -25,6 +25,10 @@ export class Room extends DurableObject<Env> {
   async fetch(req: Request) {
     return (await this.city.get()).fetch(req);
   }
+  /** Opened before anyone's at the door (index.ts `/health?city`) */
+  async ready() {
+    await this.city.get();
+  }
   /** From accounts.ts (room.ts `poke()`); a city nobody has opened has nobody in it to tell */
   async poke(key: string, what: 'name' | 'out') {
     await (await this.city.now)?.poke(key, what);

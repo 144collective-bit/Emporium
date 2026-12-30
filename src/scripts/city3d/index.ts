@@ -59,6 +59,7 @@ import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './end
 import { LARK_PLACE_IDS, LARK_SPAWNS, LARK_SPOTS, type LarkPlaceId } from './larkplaces';
 import { LOOK_FEED } from './garments';
 import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE, toggleHomeLights } from './home';
+import { SOLO } from '../net/solo';
 import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady, wakesAt } from './spawn';
 import { HARBOUR_MASTER, HM_SPAWN, MASTS as PORT_MASTS } from './docksport';
 import { RESORTS, SPHERE_LOT, resortOf } from './resorts';
@@ -2591,6 +2592,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const viewSpot: [number, number] = [0, 0];
   /** Where he'll wake, while the title screen's still up: the city builds round it first (`makeReady()`) */
   let aheadAt: readonly [number, number] | null = null;
+  let streetFirst = false;
   /** When a cut scene's held still was last drawn (reduced motion) */
   let stillAt = -1;
   /** When the city was last drawn behind the start menu */
@@ -2781,7 +2783,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
     if (bench || shots || (film?.active && !film.scene)) districts.all();
     // (the texture bake loads them itself, in turn, once the boot is over: below)
-    if (!BAKING_TEXTURES) districts.step(walking ? walk.position.x : viewSpot[0], walking ? walk.position.z : viewSpot[1], Q.far);
+    // (Multiplayer's street before the rest: `makeReady()`)
+    if (!BAKING_TEXTURES && !streetFirst) districts.step(walking ? walk.position.x : viewSpot[0], walking ? walk.position.z : viewSpot[1], Q.far);
     // (a share of the time since the last frame, not a fixed slice: a slow phone draws few frames, and while its
     // GPU draws the next one its CPU is free; at 60fps that's the 2-3 ms it always was)
     const share = Math.min(10, Math.max(tier === 'low' ? 2 : 3, gap * 1000 * 0.15));
@@ -3057,6 +3060,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const home = live.place('home');
     return wakesAt({ explore: root.dataset.mode === 'explore', walkShut: !!live.closed('walk'), spawn: query.has('spawn'), flat: !!tycoon && wakeAt(tycoon.save) === 'flat', homeShut: !!home && !home.open });
   };
+  /** The districts round where Multiplayer starts him, waited for 10 s at most */
+  const streetAt = (at: { x: number; z: number }) => Promise.race([Promise.all(dueDistricts(LAZY_DISTRICTS, districts.loaded(), [at.x, at.z], 40).map((id) => districts.load(id))), new Promise((r) => setTimeout(r, 10000))]);
   /**
    * What the press of Single player waits for, made ready while the title screen's still up (docs/spawn-plan.md 3b1):
    * his house's chunk (or his flat's block), the waking scene's parts, and the building pointed at his street, not at
@@ -3065,6 +3070,18 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   async function makeReady() {
     if (SCENELESS || BAKING_TEXTURES || !startUp()) return;
     const w = waking();
+    // (with a game server everybody starts on a street in The Trenches: that one, and none of his house)
+    if (mp && !SOLO && w && w !== 'spot') {
+      const at = mp.start();
+      aheadAt = [at.x, at.z];
+      streetFirst = true;
+      // (looked at from there too: what's drawn behind the title screen is what he'll see, not the City view)
+      camera.position.set(at.x, 2, at.z);
+      controls.target.set(at.x, 2, at.z - Math.cos(at.yaw) * 9);
+      await streetAt(at);
+      streetFirst = false;
+      return;
+    }
     if (w !== 'den' && w !== 'flat' && w !== 'yard') return;
     aheadAt = w === 'flat' ? [FLAT.wake.x, FLAT.wake.z] : READY_AT;
     // (the curtains drawn before his house is, as `wake()` has them)
@@ -3074,8 +3091,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     }
     await Promise.race([districts.load(w === 'flat' ? 'south-blocks' : 'south'), new Promise((r) => setTimeout(r, 10000))]);
   }
+  const ready = makeReady();
   loop();
-  void makeReady().then(() => lates.forEach(idle));
+  void ready.then(() => lates.forEach(idle));
 
   return {
     /** Open a building's panel (the owner's notices' Go button comes here) */
@@ -3106,8 +3124,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (mp && online && w !== 'spot') {
         curtains.open = true;
         const at = mp.start();
-        const due = dueDistricts(LAZY_DISTRICTS, districts.loaded(), [at.x, at.z], 40);
-        await Promise.race([Promise.all(due.map((id) => districts.load(id))), new Promise((r) => setTimeout(r, 10000))]);
+        await streetAt(at);
         works.want(at.x, at.z, 40);
         // (Getting started's first step is out of his house: he's out)
         if (!game.save().counters.leftHome) {

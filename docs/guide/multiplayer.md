@@ -137,6 +137,15 @@ keep it up to date when what it describes changes.
   unreachable. It reads "On / Off" up to 900px wide; up to 420px only the
   current side shows (a tap flips it) and City / Walk are icons, so
   the mode header keeps the title.
+- **A quicker way in** (2026-12-30, about 14.5 s to 12 on a machine with no
+  graphics card): the city's files are named in the page's head, so they come
+  beside the page's script (`scripts/preload-city.mjs`); the page asks the
+  server for `/health?city` as it opens, which opens the next player's city
+  (`door.ts` `ready()`) before he joins; and behind the title screen it's his
+  street in The Trenches that's built and drawn, not Degen's house or the City
+  view, with every other district after it (`makeReady()`, index.ts). Leaving
+  that hidden drawing out altogether was tried: the wait came back as a 2.5 s
+  freeze just after he's in.
 - **The server's start** (`server/src/door.ts`): Cloudflare turns away a Worker
   that takes over a second to load, and the city's walls and hills take longer
   (and crashed it outright without the golf course's baked ground). So a city
