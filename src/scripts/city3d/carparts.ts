@@ -6,6 +6,11 @@
 import * as THREE from 'three';
 import type { CarSpec } from './carspec';
 
+/** A figure and a seat behind solid glass (the traffic's): darker than the glass, the headrest a little lighter; the glass's highlight */
+export const FIGURE = '#24485e';
+export const REST = '#33657c';
+export const STREAK = '#c9f2ff';
+
 const DISC = '#8e8aa3';
 export const CALIPER = '#d22f45';
 const SIDEWALL = '#3e3a4c';

@@ -179,7 +179,11 @@ keep it up to date when what it describes changes.
   body is the owner's Meshy mesh, `src/assets/models/hyper-comet.glb`, made
   by `scripts/car-model.mjs` and worn by `carmesh.ts` (`wear()`) on the
   meshes `fitOut()` makes, once its file's in; the code-built car shows till
-  then, and is the one in the traffic and parked. Where the mesh isn't the
+  then. The traffic's and the parked ones wear a far lighter cut of the same
+  mesh, `hyper-comet-street.glb` (about 9,200 triangles, solid glass, the
+  driver cut into it), put into the fleets' own geometries by
+  `carstreet.ts` (`street()`, `dress()`; its lamps' spots are `LAMPS`);
+  the far form is still the plain box. Where the mesh isn't the
   box its numbers draw, `MODELS` (the wheels) and carlook.ts `MADE` (the
   kit, the door number) say so; its seat and seams are in `SEATS` and
   carspec.ts. Its rims in their stock style are the mesh's, in any colour;

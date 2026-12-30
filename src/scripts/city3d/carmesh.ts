@@ -27,14 +27,14 @@ import { paintAll } from './carparts';
 import { readGlb } from './glb';
 
 /** What each model's file says it is: where its wheels stand (x, y, z out from the middle) and their radius */
-interface Model {
+export interface Model {
   url: string;
   front: number;
   rear: number;
   z: number;
   r: number;
 }
-const MODELS: Partial<Record<CarId, Model>> = { super: { url: cometUrl, front: 0.71, rear: -0.826, z: 0.475, r: 0.2185 } };
+export const MODELS: Partial<Record<CarId, Model>> = { super: { url: cometUrl, front: 0.71, rear: -0.826, z: 0.475, r: 0.2185 } };
 
 const LINING = '#2f2c3a';
 const AMBER_OUT = 0.004;

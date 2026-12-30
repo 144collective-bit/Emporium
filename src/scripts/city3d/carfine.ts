@@ -19,7 +19,8 @@ import { FINE, GROOVE, sized, build, cabinLine, cache, clip, deck, glassTops, la
 import { INTERIORS, type V3 } from './carinside';
 import type { CarSpec } from './carspec';
 import { fitOut } from './carcabin';
-import { brakes, inward } from './carparts';
+import { FIGURE, REST, STREAK, brakes, inward } from './carparts';
+import { street } from './carstreet';
 
 type V2 = [number, number];
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -27,7 +28,6 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number) =
 // (cars.ts's seams and chrome: kept here so the boot's chunk exports two names fewer)
 const CHROME = '#dcdaf0';
 const WELL = '#121019';
-const STREAK = '#c9f2ff';
 const LENS = '#f6f9ff';
 const DARK = '#1d1b2b';
 /** The models with an aerial fin on the roof (the Cruiser's is a rod, cars.ts) */
@@ -35,9 +35,6 @@ const FINS = new Set(['hatch', 'ev', 'suv', 'exec', 'limo']);
 
 /* ---------- The traffic's crew (vehicle plan Phase 8) ---------- */
 
-/** A figure and a seat behind the glass: darker than the glass, the seat's headrest a little lighter than the figure */
-const FIGURE = '#24485e';
-const REST = '#33657c';
 /** Who rides in the traffic: the driver, a passenger in the patrol car */
 const PASSENGER = new Set(['police']);
 
@@ -328,4 +325,6 @@ export function fitCars(low: boolean, compile: (o: THREE.Object3D) => unknown, s
   // Your cars already made (the garage's turntable's)
   scene.traverse((g) => void (g.userData.car && fitOut(g.userData.car as Car, o)));
   sky.invalidateShadows();
+  // (the ones made from a model, once their file's in: carstreet.ts)
+  street(() => sky.invalidateShadows());
 }

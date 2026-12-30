@@ -3,6 +3,9 @@
 //
 //   node --max-old-space-size=9000 scripts/car-model.mjs <mesh.fbx> <its colour .png> [out.glb]
 //
+// Two files: yours (out.glb), and the traffic's and the parked ones' beside it (out-street.glb): about 9,000 triangles
+// with its wheels, in one piece, its glass solid with the driver drawn in it.
+//
 // The mesh isn't kept in the repository (170 MB): the owner's upload of 2026-12-30. Everything is worked out on the car's right
 // half (z > 0) and mirrored by the game (carmesh.ts), so both sides are the same and the file is half the size.
 // In car space, as carspec.ts: +x the front, y up from the ground, +z the right.
@@ -587,6 +590,8 @@ const WING = 16;
 const BLACK = 32;
 /** A panel's shut line: a darker shade of the car's own paint, never a black strip (the owner's call) */
 const GROOVE = 64;
+/** What's inside the cabin: behind the street car's solid glass */
+const INSIDE = 128;
 {
   const r = red(body, 14);
   parts.m.wide = red(body, 70);
@@ -616,8 +621,8 @@ const GROOVE = 64;
     const [x, y, z] = [p()[v], p()[v + 1], p()[v + 2]];
     const up = Math.max(0, y - 0.42);
     const under = x > -0.36 && x < 0.6 && z < 0.4 && y > 0.36 && y < (top.get(col(x, z)) ?? -9) - 0.012;
-    if (under) parts.tag[t] &= ~(PAINT | GROOVE);
-    else if (x > -0.44 && x < 0.6 && z < 0.42 && y > 0.43 && n()[v + 2] * z + n()[v + 1] * up < 0) parts.tag[t] &= ~(PAINT | GROOVE);
+    if (under) parts.tag[t] = (parts.tag[t] & ~(PAINT | GROOVE)) | INSIDE;
+    else if (x > -0.44 && x < 0.6 && z < 0.42 && y > 0.43 && n()[v + 2] * z + n()[v + 1] * up < 0) parts.tag[t] = (parts.tag[t] & ~(PAINT | GROOVE)) | INSIDE;
     // (the crease down the middle of its roof is the car's colour: no black line there)
     else if (n()[v + 1] > 0.4 && y > 0.6 && z < 0.06 && x > -0.4 && x < 0.07) parts.tag[t] |= PAINT;
   }
@@ -666,7 +671,7 @@ function seamed(m, tag, keep) {
   };
   return { p: take(m.p), n: take(m.n), tag: Float32Array.from(tags), f: Uint32Array.from(f) };
 }
-const out = [];
+let out = [];
 const emit = (name, m, colour) => m.f.length && out.push({ name, p: m.p, n: m.n, c: colour, f: m.f });
 const colourOf = (tags) => {
   const c = new Uint8Array(tags.length * 4).fill(255);
@@ -717,10 +722,11 @@ function lining(m, thick, where) {
   r.n = normals(r);
   return r;
 }
+const marks = parts.tag.map((t) => t & ~INSIDE);
 const TRIS = { body: 12000, door: 2000, wing: 900, wheel: 2600 };
 for (const [name, bit] of [['body', 0], ['door', DOOR_BIT], ['wing', WING]]) {
   const mine = (t) => (name === 'body' ? !(t & DOOR_BIT) && (!(t & WING) || t & DOOR_BIT) : name === 'door' ? t & DOOR_BIT : t & WING && !(t & DOOR_BIT));
-  const all = lift(reduce(noScraps(seamed(parts.m, parts.tag, mine), 60), TRIS[name], 0.01, 0.35, name !== 'door'));
+  const all = lift(reduce(noScraps(seamed(parts.m, marks, mine), 60), TRIS[name], 0.01, 0.35, name !== 'door'));
   all.n = unit(all.n);
   const pick = (test) => sub(all, (_, a) => test(all.tag[a]));
   const paint = pick((t) => t & PAINT);
@@ -766,6 +772,7 @@ for (const [k, g] of Object.entries(glass)) {
 }
 
 /* ---------- The wheel's colours: the tyre, the rim, the hub, the disc ---------- */
+let wheelOf;
 {
   const m = wheelPart;
   for (let i = 0; i < m.p.length; i += 3) {
@@ -791,7 +798,10 @@ for (const [k, g] of Object.entries(glass)) {
     // (what's deep behind the spokes, its caliper, is dark: it would turn with them)
     return cutM.rd[cutM.f[t * 3]] > 0 ? 3 : cutM.p[cutM.f[t * 3] * 3 + 2] < 0.035 ? 1 : 2;
   });
-  const w = reduce(noScraps(seamed(cutM, tag, (k) => k > 0), 150), TRIS.wheel, 0.03, 0.2);
+  wheelOf = (tris, SIDES, street) => {
+  // (the street's: only the spokes' faces, over a dark plate)
+  const shown = street ? tag.map((k, t) => (k === 2 && [0, 1, 2].some((c) => cutM.n[cutM.f[t * 3 + c] * 3 + 2] > 0.25) ? 2 : 0)) : tag;
+  const w = reduce(noScraps(seamed(cutM, shown, (k) => k > 0), street ? 1200 : 150), tris, street ? 0.12 : 0.03, 0.2);
   const palette = [hex('#17151f'), hex('#2a2838'), hex('#ffffff'), hex('#8e8aa3')];
   const c = new Uint8Array(w.tag.length * 4).fill(255);
   w.tag.forEach((t, i) => c.set(palette[t], i * 4));
@@ -800,9 +810,15 @@ for (const [k, g] of Object.entries(glass)) {
   w.n = unit(w.n);
   // The tyre and the rim's lip turned on a lathe, truly round: [radius, z, colour, smooth from the last]
   const h = 0.0923;
-  const SIDES = 32;
   const [TYRE, WALL, LIP] = [[...palette[0], 255], [...hex('#3e3a4c'), 255], [255, 255, 255, 0]];
-  const rings = [
+  const rings = street ? [
+    [[0.166, h - 0.02], [0.17, h - 0.001], [0.176, h - 0.006], LIP],
+    [[0.174, h - 0.004], [0.197, h - 0.001], TYRE],
+    [[0.197, h - 0.001], [0.203, h - 0.002], WALL],
+    [[0.203, h - 0.002], [0.2185, h - 0.026], [0.2185, -h + 0.026], [0.19, -h], TYRE],
+    [[0.001, h - 0.05], [0.17, h - 0.05], [...palette[1], 255]],
+    [[0.166, h - 0.05], [0.166, h - 0.02], [...palette[1], 255]],
+  ] : [
     [[0.166, h - 0.02], [0.166, h - 0.004], [0.173, h - 0.001], [0.176, h - 0.006], LIP],
     [[0.174, h - 0.006], [0.182, h - 0.001], [0.197, h - 0.001], TYRE],
     [[0.197, h - 0.001], [0.2, h + 0.0008], [0.203, h - 0.002], WALL],
@@ -846,10 +862,13 @@ for (const [k, g] of Object.entries(glass)) {
   const n0 = w.p.length / 3;
   const join = (T, a, b) => T.from([...a, ...b]);
   emit('wheel', { p: join(Float32Array, w.p, q), n: join(Float32Array, w.n, qn), f: join(Uint32Array, w.f, qf.map((i) => i + n0)) }, join(Uint8Array, c, qc));
+  };
+  wheelOf(TRIS.wheel, 32, false);
 }
 
 /* ---------- Written: small whole numbers, packed with meshopt (glb.ts reads it) ---------- */
 
+function write(OUT) {
 const bufs = [];
 let size = 0;
 const json = { asset: { version: '2.0', generator: 'scripts/car-model.mjs' }, extensionsUsed: ['EXT_meshopt_compression', 'KHR_mesh_quantization'], extensionsRequired: ['EXT_meshopt_compression', 'KHR_mesh_quantization'], scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [{}], accessors: [], bufferViews: [], buffers: [] };
@@ -908,3 +927,78 @@ bin.writeUInt32LE(size, 0);
 bin.write('BIN\0', 4);
 fs.writeFileSync(OUT, Buffer.concat([top, head, bin, ...bufs]));
 log(OUT, (28 + head.length + size) / 1024, 'KB,', total, 'triangles in the half');
+}
+write(OUT);
+
+/* ---------- The street's: the same shapes in one piece and far fewer triangles ---------- */
+
+const STREET = { body: 1700, glass: { screen: 100, deck: 16, side: 100 }, wheel: 260 };
+/** Who's drawn in the glass, seen from the side [x, y] and from the front [z, y] (carinside.ts's seat): the driver's head, shoulders and headrest */
+const SEEN = {
+  side: { head: [-0.055, 0.6, 0.06, 0.07], rest: [-0.17, 0.585, 0.045, 0.055], torso: [-0.075, 0.44, 0.1, 0.105] },
+  screen: { head: [0.185, 0.6, 0.065, 0.06], rest: [0.185, 0.6, 0.06, 0.05], torso: [0.185, 0.45, 0.13, 0.09] },
+};
+{
+  const tail = out.find((o) => o.name === 'tail');
+  out = [];
+  // What's over each spot, for what's in the cabin and the engine's bay
+  const { p, n, f } = parts.m;
+  const top = new Map();
+  const col = (x, z) => Math.round(x / 0.012) * 1000 + Math.round(z / 0.012);
+  for (const m of [parts.m, glass.screen, glass.deck]) for (let i = 0; i < m.p.length; i += 3) top.set(col(m.p[i], m.p[i + 2]), Math.max(top.get(col(m.p[i], m.p[i + 2])) ?? -9, m.p[i + 1]));
+  // Its colours as marks: 0 trim, 1 paint, 2 a shut line in the paint, 4 the headlamps; 9 left out: what's behind the solid
+  // glass, and the dark floor
+  const kind = parts.tag.map((t, i) => {
+    if (t & INSIDE) return 9;
+    if (t & PAINT) return t & GROOVE ? 2 : 1;
+    if (t & HEAD) return 4;
+    const v = f[i * 3] * 3;
+    const [x, y, z] = [p[v], p[v + 1], p[v + 2]];
+    const cabin = x > -0.26 && x < 0.5 && z < 0.4 && y > 0.12 && y < 0.46 - Math.max(0, x - 0.2) * 0.5 && y < (top.get(col(x, z)) ?? -9) - 0.03;
+    return cabin || (y < 0.2 && n[v + 1] < -0.5) ? 9 : 0;
+  });
+  const all = lift(reduce(noScraps(seamed(parts.m, kind, (k) => k < 9), 300), STREET.body, 0.05, 0.35, true));
+  all.n = unit(all.n);
+  const pick = (test) => sub(all, (_, a) => test(all.tag[a]));
+  const paint = pick((k) => k === 1 || k === 2);
+  emit('paint', paint, Uint8Array.from({ length: paint.tag.length * 4 }, (_, i) => (i % 4 < 3 && paint.tag[i >> 2] === 2 ? 153 : 255)));
+  const trim = pick((k) => k !== 1 && k !== 2);
+  const flat = (n, col) => Uint8Array.from({ length: n * 4 }, (_, i) => [...col, 255][i % 4]);
+  emit('trim', trim, Uint8Array.from({ length: trim.tag.length * 4 }, (_, i) => [...(trim.tag[i >> 2] === 4 ? COLOURS.head : COLOURS.trim), 255][i % 4]));
+  const dark = lift(reduce({ ...panels }, 60, 0.05, 0.1));
+  dark.n = normals(dark);
+  emit('panels', dark, flat(dark.p.length / 3, COLOURS.black));
+  emit('tail', tail, flat(tail.p.length / 3, COLOURS.tail));
+  // The glass, cut along who's behind it; the marks (red on its points, 0 to 3: glass, driver, headrest, highlight) are the
+  // game's to colour: a driver in the traffic, nobody in a parked one
+  for (const [name, g0] of Object.entries(glass)) {
+    let g = { p: g0.p, n: g0.n, f: g0.f };
+    let mark = new Uint8Array(g.f.length / 3);
+    const cut = (field, k) => {
+      const d = Float32Array.from({ length: g.p.length / 3 }, (_, v) => field(g.p[v * 3], raise(g.p[v * 3 + 1]), g.p[v * 3 + 2]));
+      const [m, side] = slice(g, d);
+      const to = new Uint8Array(m.f.length / 3);
+      const pos = (v) => (Math.abs(d[v]) < 1e-6 ? true : d[v] > 0);
+      let j = 0;
+      for (let i = 0; i < g.f.length; i += 3) {
+        const [a, b, c] = [pos(g.f[i]), pos(g.f[i + 1]), pos(g.f[i + 2])];
+        for (let e = a === b && b === c ? 1 : 3; e > 0; e--, j++) to[j] = side[j] ? k : mark[i / 3];
+      }
+      [g, mark] = [m, to];
+    };
+    const seen = SEEN[name];
+    if (seen) {
+      const across = (x, z) => (name === 'side' ? x : z);
+      const oval = ([a, b, ra, rb]) => (x, y, z) => 1 - Math.hypot((across(x, z) - a) / ra, (y - b) / rb);
+      if (name === 'screen') cut((x, y, z) => 0.02 - Math.abs(z - 0.045 - (y - 0.5) * 0.12), 3);
+      cut(oval(seen.rest), 2);
+      cut(oval(seen.torso), 1);
+      cut(oval(seen.head), 1);
+    }
+    const m = lift(reduce(seamed(g, mark, () => true), STREET.glass[name], 0.05, 0.1, true));
+    m.n = unit(m.n);
+    emit(`glass-${name}`, m, Uint8Array.from({ length: m.tag.length * 4 }, (_, i) => (i % 4 ? 255 : m.tag[i >> 2])));
+  }
+  wheelOf(STREET.wheel, 16, true);
+  write(OUT.replace('.glb', '-street.glb'));
+}

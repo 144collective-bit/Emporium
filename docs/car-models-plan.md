@@ -67,12 +67,32 @@ diffuser, day and night, a phone's size (about 0.8 to 0.9 million triangles
 in view, this car's 50,000 of them). `?bench` hasn't been run: this
 container has no graphics card to time it on.
 
-**Still the code-built car:** the traffic's and the parked ones (Phase 2),
-and yours until the file's in. **Off on this car:** the wipers (its
-windscreen's curved; theirs are straight).
+**Off on this car:** the wipers (its windscreen's curved; theirs are
+straight).
 
-## Phase 2: the rest (only after the owner's OK on Phase 1)
+## Phase 2: the traffic's and the parked Hyper Comets (built 2026-12-30, waiting on the owner's look)
 
-The Hyper Comets in the traffic (about 8,000 triangles), then the other
-seventeen cars, a few at a time: the ones you can own first, then the
-traffic's. The traffic keeps its two draw calls a model.
+The owner's pick: "Lighter traffic version".
+
+1. **A second file from the same run** of `scripts/car-model.mjs`:
+   `src/assets/models/hyper-comet-street.glb` (44 KB), the car in one piece,
+   its glass solid, with nothing kept of what's behind it. Your own file
+   comes out byte for byte as it was.
+2. **About 9,200 triangles** with its wheels (the code-built one had 5,800;
+   8,000 were planned: under that its bonnet creased and its vents opened up).
+3. **The driver is cut into the glass** (marks on its points, coloured by the
+   game), so nothing's laid over anything: him in the traffic, nobody in a
+   parked one.
+4. **The game's side**, `carstreet.ts`: puts the shapes into the geometries
+   the fleets and the lots already draw, so there are no more draw calls and
+   the boot isn't touched. The lamps' spots moved onto its own nose and tail.
+   The code-built car shows until the file's in.
+
+**Still the plain box:** its far form, and so the parked ones on phones
+(always the far form there).
+
+## Phase 3: the other cars (only on the owner's word)
+
+The other seventeen cars, a few at a time, each from a mesh of the owner's:
+the ones you can own first (the Street GT next), then the traffic's. The
+traffic keeps its two draw calls a model.
