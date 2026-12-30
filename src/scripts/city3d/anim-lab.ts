@@ -44,6 +44,7 @@ import { ADULT_SCALE, createRubric, type Row } from './human';
 import { createGaze } from './gaze';
 import { copyPose, createLocomotion, placeRoot } from './locomotion';
 import { loadMocapAll } from './mocap-load';
+import './degenarms';
 import { NB } from './mocap';
 import { GAITS, newMove, startSlide, stepMove, stepSlide, type MoveState, type Slide, STAIRS, climbAhead } from './movesim';
 import { slidePose } from './poses';

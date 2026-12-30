@@ -33,7 +33,7 @@
  * CPU works out each frame (`crowdFrame()`); 34 bones each is the GPU's.
  */
 import * as THREE from 'three';
-import { BONES, NECK_SHARE, SPINE_SHARE, makeSkeleton, newPose, poseSkeleton, reachArm, type Limb, type Pose, type Skeleton } from './skeleton';
+import { ARMS, BONES, NECK_SHARE, SPINE_SHARE, makeSkeleton, newPose, poseSkeleton, reachArm, type Limb, type Pose, type Skeleton } from './skeleton';
 import { HURRY, PHONE, PHONE_GLANCE_YAW, kerbLook, phoneGlance } from './pedestrians';
 import { GOLF, GOLF_SECONDS, PUTT, PUTT_SECONDS, golfPose, puttPose, ridePose, BRASS, BRASS_SECONDS, brassPose, DRUM, DRUM_SECONDS, drumPose, CHEER, CHEER_SECONDS, cheerOver, sitCheerPose, CHESS, CHESS_SECONDS, COOK, EAT, EAT_SECONDS, FISH, GUARD, LOUNGE_SECONDS, PEDAL, PEDAL_SECONDS, ROW, ROW_SECONDS, SERVE, SHOOT, SWING, SWING_SECONDS, chessPose, cookOver, eatPose, fishOver, guardOver, loungePose, pedalPose, rowPose, serveOver, shootOver, swingPose } from './acts';
 import { copyPose, createLocomotion } from './locomotion';
@@ -510,6 +510,8 @@ export function bakeCrowdClips(): Float32Array {
         m.multiplyMatrices(b.matrixWorld, bind[i]);
         data.set(m.elements, (row * CROWD_BONES + i) * 16);
       });
+      // (the arms as they're drawn: degenarms.ts)
+      ARMS.crowd?.(sk, bind, data, row * CROWD_BONES * 16, id, c ? d.arms && over : p);
     }
   }
   return (baked = data);

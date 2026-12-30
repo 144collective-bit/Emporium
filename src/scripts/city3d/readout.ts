@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { texSources } from './kit';
 import { farLods, freedNear } from './lod';
-import { mb, sceneMemory, targetMemory } from './perf';
+import { bootTimes, mb, sceneMemory, targetMemory, type BootAt } from './perf';
 import { texSourceLine } from './texsource';
 import type { createDistricts } from './districts';
 import type { createTileWork } from './tilework';
@@ -35,7 +35,7 @@ export interface ReadoutIn {
   tiled: ReturnType<typeof tileBatch>;
   works: ReturnType<typeof createTileWork>;
   districts: ReturnType<typeof createDistricts>;
-  boot: { total: number; build: number; work: number; tiles: number; shaders: number };
+  bootAt: BootAt;
   tier: string;
   why: string | undefined;
   lost: string[];
@@ -48,7 +48,8 @@ const look = new THREE.Vector3();
 
 /** The readout's lines at `now` (its memory line walked again every few seconds: it walks the whole scene) */
 export function readout(i: ReadoutIn, now: number): string {
-  const { stat, scene, camera, tiled, works, boot: b, walk } = i;
+  const { stat, scene, camera, tiled, works, walk } = i;
+  const b = bootTimes(i.bootAt, works.stats().bootMs);
   const n = Math.max(1, stat.frames);
   if (now - stat.memAt > 5000) {
     const m = sceneMemory(scene);

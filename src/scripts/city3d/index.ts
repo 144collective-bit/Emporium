@@ -294,8 +294,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     refreshCrowdTexture();
   };
   if (!BAKING_TEXTURES)
-    loadMocap(CROWD_PACK).then(
-      (d) => {
+    // (and everyone's arms at the length they're drawn: degenarms.ts)
+    Promise.all([loadMocap(CROWD_PACK), import('./degenarms')]).then(
+      ([d]) => {
         crowdPack = d;
         if (crowdPackLate) {
           applyCrowdPack();
@@ -2371,8 +2372,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // (the benchmark is a chunk of its own, loaded only when asked for; it starts once every site is built)
   let bench: Bench | null = null;
   if (query.has('bench'))
-    void Promise.all([import('./bench'), import('./perf')]).then(([{ createBench }, { targetMemory }]) => {
-      bench = createBench({ host, scene, tier, pixelRatio: () => renderer.getPixelRatio(), targets: () => targetMemory(post.targets(), scene), home, conditions: benchSky, boot: bootTimes, textures: texSources, extra: [] }, query.get('bench') === 'night');
+    void Promise.all([import('./bench'), import('./perf')]).then(([{ createBench }, { bootTimes, targetMemory }]) => {
+      bench = createBench({ host, scene, tier, pixelRatio: () => renderer.getPixelRatio(), targets: () => targetMemory(post.targets(), scene), home, conditions: benchSky, boot: () => bootTimes(bootAt, works.stats().bootMs), textures: texSources, extra: [] }, query.get('bench') === 'night');
     });
   // ?shots: the blending plan's review shots (shots.ts, docs/blend-plan.md), a chunk of its own too
   let shots: Shots | null = null;
@@ -2498,12 +2499,6 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     void import('./readout').then((m) => (readout = m));
   }
   const stat = { frames: 0, draws: 0, tris: 0, shadowDraws: 0, shadowTris: 0, worst: 0, last: 0, since: performance.now(), memAt: 0, mem: '' };
-  function bootTimes() {
-    const r = (a: number, b: number) => Math.round(b - a);
-    // (`build` includes merging per tile, `tiles`, which includes building the sites round the home view, `sites`;
-    // `work` is `build` less the waits on the browser)
-    return { total: r(bootAt.start, bootAt.first), art: r(bootAt.start, bootAt.art), build: r(bootAt.art, bootAt.built), work: r(bootAt.art + bootAt.waits, bootAt.built), sites: Math.round(works.stats().bootMs), tiles: r(bootAt.scene, bootAt.tiled), shaders: r(bootAt.built, bootAt.compiled), firstFrame: r(bootAt.compiled, bootAt.first) };
-  }
   // The benchmark's sky: clear day or night, then the visitor's own back
   function benchSky(night: boolean) {
     const own = { time: sky.time, weather: sky.weather };
@@ -2951,7 +2946,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       stat.frames++;
       if (now - stat.since >= 1000) {
         const lost = Object.entries(lowered).filter(([, v]) => v).map(([k]) => k);
-        if (readout) statsEl.textContent = readout.readout({ stat, scene, camera, renderer, targets: post.targets(), aa, tiled, works, districts, boot: bootTimes(), tier, why: picked.why, lost, gpu, walking, walk }, now);
+        if (readout) statsEl.textContent = readout.readout({ stat, scene, camera, renderer, targets: post.targets(), aa, tiled, works, districts, bootAt, tier, why: picked.why, lost, gpu, walking, walk }, now);
         Object.assign(stat, { frames: 0, draws: 0, tris: 0, shadowDraws: 0, shadowTris: 0, worst: 0, since: now });
       }
     }

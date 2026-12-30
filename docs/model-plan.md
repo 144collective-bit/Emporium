@@ -248,7 +248,7 @@ The owner: "they seem too long and hang a little like an ape". Two causes:
   hands hung by his knees. Now what's drawn has his own length
   (`degenarms.ts`, DOM-free): his body and every garment are shortened at
   rest (`shorten()`), and each frame the drawn arm is worked out from the
-  game's bones (`fitArm()`, `ownArms()` in meshy-degen.ts). The bones stay
+  game's bones (`fitArm()`, `ownArms()`). The bones stay
   the game's, so guns, wheels, climbs and the first person's arms are as
   they were. A hand holding on to something (placed by `reachArm()`, on a
   wall or a rail by `HOLDS`, or with something put in it) is exactly where
@@ -258,5 +258,18 @@ The owner: "they seem too long and hang a little like an ape". Two causes:
   turned back. `STANCE` (animator.ts) now brings the arms most of the way to
   hanging by his sides: everyone on the motion capture, other players too.
 
-Not changed: the code figure's arms (other players, the crowd, and Degen
-himself with his fists up), as long as they were.
+Everyone else's after his (2026-12-30, "Fix everyone's arms"): other players,
+the crowd, the fighters and Degen with his fists up.
+
+- **The code body** keeps its shapes; the bones it's drawn by shorten them.
+  `degenarms.ts` loads after the boot (with the crowd pack) and hands itself
+  to who draws figures through `ARMS` (skeleton.ts), so a figure made before
+  it's in takes the shorter arms at its next pose.
+- **Fists.** A closed hand that isn't hanging is exactly where the fight has
+  it, so a punch lands on what it hits and a guard is where it was. It's
+  Degen's own model's rule too.
+- **The crowd** has it baked into its rows (`crowdArms()`): walking, standing
+  and talking the arms are free; on a phone, bars, oars or a club the hands
+  are where they were.
+- **Letting go.** A hand put on something close by was left marked as holding
+  after it let go, its arm long for good; `set()` (poses.ts) clears it now.

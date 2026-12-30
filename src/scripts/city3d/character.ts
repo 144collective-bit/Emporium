@@ -28,7 +28,7 @@ import { BARE, canvasTex, lit, liveTex, moving, neon, toon } from './kit';
 import { coverUp } from './crowdlook';
 import { crowdFrame, type CrowdClip } from './crowdclips';
 import { SHAPE_TEXEL, WARDROBE_W, addWardrobe, crowdDepth, crowdTexture, crowdVersion, setCrowdHead, setWardrobeRow } from './crowdskin';
-import { makeSkeleton, newPose, poseSkeleton, BONE_INDEX, type BoneName, type Joint, type Pose, type Skeleton } from './skeleton';
+import { ARMS, makeSkeleton, newPose, poseSkeleton, BONE_INDEX, type BoneName, type Joint, type Pose, type Skeleton } from './skeleton';
 import { BLACK, COLOR_KEYS, MASK, PLAYER, headStretch, SKIN, items as wardrobe, shapeHead, paintMerge, restSkin, shadeRGB, useHeads, type ColorKey, type Detail, type Item, type LogoOf, type Mat, type Outfit, type Piece } from './wardrobe';
 import { onLens } from './lens';
 import { lazy } from './lazy';
@@ -631,6 +631,8 @@ export function createDegen(o: Outfit = PLAYER, q: Detail = figure, fit?: Fit): 
   const base = o.fists ? 1 : RELAXED;
   const grip: [number, number] = [base, base];
   const update = () => {
+    // (the shorter arms, once they're loaded; another body wearing this has its own)
+    if (!fit) ARMS.own?.(sk, skeleton, pose);
     if (pose.grip) {
       grip[0] = pose.grip[0];
       grip[1] = pose.grip[1];
