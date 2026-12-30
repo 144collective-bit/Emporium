@@ -28,7 +28,7 @@
  * figure); the result is in the figure's own space at scale 1.
  */
 import * as THREE from 'three';
-import { BONE_INDEX, type BoneName } from './skeleton';
+import { BONES, BONE_INDEX, type BoneName } from './skeleton';
 
 /** Meshy's bone names, without the side, to the game's (the side is added by where the bone is) */
 const BY_NAME: Record<string, BoneName | `${'clav' | 'arm' | 'fore' | 'hand' | 'leg' | 'shin' | 'foot' | 'toe'}`> = {
@@ -326,6 +326,23 @@ export function fingerShare(x: number, y: number, z: number): [number, number, n
   const index = ramp(SPLIT_Z - 0.003, SPLIT_Z + 0.003, z);
   return [finger * index * (1 - tip), finger * index * tip, finger * (1 - index) * (1 - tip), finger * (1 - index) * tip, thumb * (1 - far), thumb * far];
 }
+
+/** How much of each vertex is the forearm's or the hand's: what's in one skin when he's dressed (his own picture has his hands in two tones, and a sleeve painted to the wrist) */
+export function bareShare(skinIndex: ArrayLike<number>, skinWeight: ArrayLike<number>) {
+  const out = new Float32Array(skinIndex.length / 4);
+  for (let i = 0; i < skinIndex.length; i++) if (BARE_BONES.has(skinIndex[i])) out[i >> 2] += skinWeight[i];
+  return out;
+}
+const BARE_BONES = new Set(BONES.flatMap((b, i) => (/^(fore|hand|idx|fin|thb)/.test(b) ? [i] : [])));
+
+/** How low the sleeves come at rest (a bare forearm's end the same): the lowest point on a forearm of what's worn; none, Infinity */
+export function sleeveEnd(worn: { position: ArrayLike<number>; skinIndex: ArrayLike<number>; skinWeight: ArrayLike<number> }[]) {
+  let y = Infinity;
+  for (const g of worn)
+    for (let i = 0; i < g.skinIndex.length; i++) if (g.skinWeight[i] > 0.5 && FORE_BONES.has(g.skinIndex[i])) y = Math.min(y, g.position[(i >> 2) * 3 + 1]);
+  return y;
+}
+const FORE_BONES = new Set([BONE_INDEX.foreL, BONE_INDEX.foreR]);
 
 /** Give his hands their fingers: each hand's weight shared out to its finger bones, the fingers straightened at rest (`r` changed in place) */
 export function withFingers(r: Retargeted) {

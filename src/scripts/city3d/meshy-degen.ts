@@ -19,7 +19,7 @@ import clothesUrl from '../../assets/models/degen-clothes.glb?url';
 import { BARE, lit, moving, toon, unlit } from './kit';
 import { readGlb, type GlbPart } from './glb';
 import type { PlayerMaker } from './playerfig';
-import { coveredBy, fingerJoints, fitHead, retarget, uncovered, withFingers, type MeshyBone } from './meshy-rig';
+import { bareShare, coveredBy, fingerJoints, fitHead, retarget, sleeveEnd, uncovered, withFingers, type MeshyBone } from './meshy-rig';
 import { ownArms, shorten } from './degenarms';
 import { GOLD, PLAYER } from './wardrobe';
 import { BONES, BONE_INDEX, makeSkeleton, newPose, poseSkeleton, weigh, type BoneName, type Influence } from './skeleton';
@@ -174,6 +174,20 @@ function cloth(color: string, map: THREE.Texture, word: boolean) {
   return m;
 }
 
+/** His body dressed: his hands and wrists all in one skin (`color`, a bare arm's too), not his picture's two tones and its painted sleeve */
+function evenHands(m: THREE.MeshToonMaterial, color: string) {
+  const uSkin = { value: new THREE.Color(color) };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uSkin = uSkin;
+    sh.vertexShader = `attribute float bare;\nvarying float vBare;\n${sh.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBare = bare;');
+    sh.fragmentShader = `uniform vec3 uSkin;\nvarying float vBare;\n${sh.fragmentShader}`.replace(
+      '#include <map_fragment>',
+      '#include <map_fragment>\n  if (vBare > 0.5) diffuseColor.rgb = uSkin;',
+    );
+  };
+  m.customProgramCacheKey = () => 'meshy-hands';
+}
+
 /** The suit's cloth: each part's colour on its points, the shirt and the tie where the map says, so it's all one draw */
 function suiting(map: THREE.Texture, shirt: string, tie: string) {
   // (both sides: a jacket's skirt shows its inside as he moves)
@@ -253,6 +267,8 @@ const drawn = (o: Outfit, k: Part) => {
 /** How high the suit hides his body (to his jaw, the gaiter below it), and how high the shoes do */
 const IN_SUIT = 1.062;
 const IN_SHOES = 0.075;
+/** This far up a sleeve his wrist's hidden like the rest of him (it came through the shirt's and the blazer's) */
+const UP_SLEEVE = 0.004;
 
 /** The square a picked mark is printed on: laid on the word's box (a mark is printed in place of the word; its picture has clear edges, so the square's a little taller than the box) */
 function markSquare(word: THREE.BufferGeometry) {
@@ -325,6 +341,7 @@ async function load(light: boolean): Promise<Source> {
   geo.setAttribute('uv', g.attributes.uv);
   geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(r.skinIndex, 4));
   geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(r.skinWeight, 4));
+  geo.setAttribute('bare', new THREE.Float32BufferAttribute(bareShare(r.skinIndex, r.skinWeight), 1));
   shorten(geo);
   geo.computeBoundingSphere();
   const nv = r.position.length / 3;
@@ -398,6 +415,7 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
     let shaded = false;
     let chained = false;
     let shod = false;
+    let bareArms = false;
     let capMat: THREE.Material | null = null;
     let suitMat: THREE.Material | null = null;
     let lensMat: THREE.Material | null = null;
@@ -406,6 +424,8 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
       // printed one) with its trousers, the dress shoes, and the classic shades with their chain. Asked only of what's
       // worn, the suit before the trousers and the shades before the chain.
       skip: (id) =>
+        // (worn, and noted: his arms are bare under it)
+        (id === 'tee' && ((bareArms = true), false)) ||
         own(id) ||
         (id === 'cap' && (capped = true)) ||
         (id === 'suit' && (!outfit.pattern || outfit.pattern === 'plain') && (suited = true)) ||
@@ -440,12 +460,14 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
         cover = [...cover, ...worn];
         if (shaded) worn.push(tinted(clothes.shades, drawn(outfit, 'frame')));
         const pos = src.geo.attributes.position;
+        // (not in the suit, whose cuffs stand clear of his wrists, nor with his arms bare, the wrist in their skin)
+        const cuffs = suited || bareArms ? Infinity : UP_SLEEVE + sleeveEnd(cover.map(({ attributes: a }) => ({ position: a.position.array, skinIndex: a.skinIndex.array, skinWeight: a.skinWeight.array })));
         const flags = coveredBy(
           src.geo.attributes.position.array,
           src.geo.attributes.normal.array,
           cover.map((g) => ({ position: g.attributes.position.array, index: g.index ? g.index.array : null })),
-          // (never his head or hands: the collar and the cuffs are close by)
-          (i) => src.headW[i] > 0.5 || src.handW[i] > 0.3,
+          // (never his head or hands: the collar and the cuffs are close by; his wrist goes, up a sleeve)
+          (i) => src.headW[i] > 0.5 || (src.handW[i] > 0.3 && pos.getY(i) < cuffs),
         );
         // (his own clothes stand off him: all of him inside them goes, not only what's close under the cloth)
         for (let i = 0; i < flags.length; i++) {
@@ -456,6 +478,7 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
         }
         const geo = share(src.geo);
         geo.setIndex(uncovered(src.geo.index!.array, flags));
+        evenHands(mat, outfitColor(outfit, 'skin'));
         bodyMesh(geo, root, skeleton);
         if (worn.length) {
           suitMat = suiting(clothes.suitMap, outfitColor(outfit, 'shirt'), outfitColor(outfit, 'tie'));

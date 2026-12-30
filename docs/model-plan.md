@@ -107,8 +107,13 @@ All in the owner's Meshy account (API), 49 credits:
   the side, skipped), the triangles, the head fit.
 - **Left for later:** a white ring of the shirt's collar shows round his
   neck from behind (his neck is thinner than the code neck the collars
-  fit); bare forearms (the tee) are the code skin tone, his hands Meshy's
-  paler one; his hands still don't close (no finger bones).
+  fit); his hands still don't close (no finger bones). (Bare forearms, the
+  tee, were the code skin tone and his hands Meshy's paler two, with a scrap
+  of the sleeve painted on his picture at each wrist. Since 2026-12-30 his
+  hands and wrists are in one skin, the arms', whatever he wears:
+  `bareShare()`, `evenHands()`. Under a sleeve his wrist is hidden from just
+  above its end, `sleeveEnd()`: it came through the shirt's and the
+  blazer's.)
 
 ## Phase 4: the clothes remade from the owner's model (built 2026-12-26, for the owner's OK)
 

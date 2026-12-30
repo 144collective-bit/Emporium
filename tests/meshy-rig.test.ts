@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BONES, BONE_INDEX, makeSkeleton, type BoneName } from '../src/scripts/city3d/skeleton';
-import { COVER_IN, COVER_OUT, coveredBy, fingerJoints, fingerShare, fitHead, gameBone, retarget, uncovered, withFingers, type MeshyBone, type MeshyInput } from '../src/scripts/city3d/meshy-rig';
+import { COVER_IN, COVER_OUT, bareShare, coveredBy, fingerJoints, fingerShare, fitHead, gameBone, retarget, sleeveEnd, uncovered, withFingers, type MeshyBone, type MeshyInput } from '../src/scripts/city3d/meshy-rig';
 
 function restOf() {
   const sk = makeSkeleton();
@@ -152,6 +152,20 @@ test('the real model: every bone mapped, his size the code figure\'s, arms down,
     assert.ok(Math.abs(s - 1) < 1e-4);
     for (let k = 0; k < 4; k++) assert.ok(r.skinIndex[i + k] < BONES.length);
   }
+  // All of him the cover never hides at the hands (`load()`'s handW over 0.3) is in the one skin, and nothing off the arms is
+  withFingers(r);
+  const bare = bareShare(r.skinIndex, r.skinWeight);
+  let hands = 0;
+  for (let i = 0; i < bare.length; i++) {
+    let hand = 0;
+    for (let k = 0; k < 4; k++) if (/^(hand|idx|fin|thb)/.test(BONES[r.skinIndex[i * 4 + k]])) hand += r.skinWeight[i * 4 + k];
+    if (hand > 0.3) {
+      hands++;
+      assert.ok(bare[i] > 0.9, `${i}: ${bare[i]}`);
+    }
+    if (bare[i] > 0.5) assert.ok(Math.abs(r.position[i * 3]) > 0.085 && r.position[i * 3 + 1] < rest.armR.y, `${i}`);
+  }
+  assert.ok(hands > 100);
 });
 
 // Phase 3: the wardrobe on him (meshy-degen.ts through createDegen()'s `Fit`)
@@ -170,6 +184,12 @@ test('the body is covered where a garment lies just outside it or where it comes
   assert.deepEqual(Array.from(coveredBy(position, normal, cover, () => true)), [0, 0, 0, 0, 0]);
   // Off to the side of the cloth: not covered
   assert.deepEqual(Array.from(coveredBy(new Float32Array([0.5, 0, -0.02]), new Float32Array([0, 0, 1]), cover)), [0]);
+});
+
+test('where the sleeves end: the lowest point on a forearm, whatever else is worn lower', () => {
+  const at = (bone: BoneName, y: number, w = 1) => ({ position: [0.15, y, 0], skinIndex: [BONE_INDEX[bone], 0, 0, 0], skinWeight: [w, 0, 0, 0] });
+  assert.equal(sleeveEnd([at('foreL', 0.7), at('foreR', 0.66), at('handR', 0.5), at('legL', 0.4), at('foreL', 0.6, 0.2)]), 0.66);
+  assert.equal(sleeveEnd([at('chest', 1)]), Infinity);
 });
 
 test('a triangle goes under the clothes once two of its corners do', () => {
