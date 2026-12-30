@@ -70,6 +70,12 @@ The server was parked while the city grew. Getting it fit for today's city:
      player drive round in each vehicle. Held back: the getting in and out
      itself on their figure, and your car's garage look (wheels, kit,
      livery, glow) on theirs (they're seen in its model and paint).
+   - **In the road** *(2026-12-30)*: each player's traffic is their own, and
+     it drove straight through other players' cars. Their cars, motorbikes
+     and karts out on the road are now in `bodies.others` (life.ts, filled by
+     remote.ts each frame through `inRoad()`): the traffic stops short of
+     them, your own car bumps them softly, and "Bring my car" picks a spot
+     clear of them. Not a car somebody has left parked: others don't see it.
    - The server's type check passes again (the vehicles' saves are read
      through `readSaved()`, typed without the DOM).
 3. **The owner's test** on workers.dev: two browsers (one private, since

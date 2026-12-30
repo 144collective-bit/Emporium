@@ -17,8 +17,10 @@ import * as THREE from 'three';
 import { CAR_SCALE, createCar } from './cars';
 import { createFleet, type Fleet } from './aircraft';
 import { paintHex, type PlayerCar } from './mycar';
-import type { BikeId } from './mybike';
-import type { KartId } from './mykart';
+import { BIKES, type BikeId } from './mybike';
+import { KART_SIZE, type KartId } from './mykart';
+import { CARS } from './carspec';
+import type { bodies } from './life';
 import type { PlaneId } from './myplane';
 import type { Degen } from './character';
 import { FLAG, faceYaw, type Vehicle } from '../net/protocol';
@@ -51,6 +53,12 @@ export interface RemoteVehicle {
   readonly ready: boolean;
   place(f: VehFrame): void;
   dispose(): void;
+}
+
+/** What a vehicle takes up in the road, for the traffic to stop short of and yours to bump (life.ts `bodies.others`); null for an aircraft or a boat */
+export function inRoad(tag: Vehicle, x: number, y: number, z: number, face: number, speed: number): (typeof bodies.others)[number] | null {
+  const s = tag.k === 'car' ? CARS[tag.id as PlayerCar] : tag.k === 'bike' ? BIKES[tag.id as BikeId] : tag.k === 'kart' ? KART_SIZE : null;
+  return s && { x, y, z, yaw: faceYaw(face), len: s.L, w: s.W, r: Math.min(1, s.L / 2), on: true, parked: Math.abs(speed) < 0.3 };
 }
 
 export function remoteVehicle(scene: THREE.Scene, tag: Vehicle, fig: Degen): RemoteVehicle {

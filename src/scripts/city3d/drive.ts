@@ -393,11 +393,11 @@ export function createDrive(d: DriveDeps) {
     return best;
   }
 
-  /** Things to bump softly: nearby traffic (two circles each) and people */
+  /** Things to bump softly: nearby traffic and other players' vehicles (two circles each) and people */
   const soft: { x: number; z: number; r: number }[] = [];
   function gatherSoft(s: CarState, y: number) {
     soft.length = 0;
-    for (const v of bodies.cars) {
+    for (const v of [...bodies.cars, ...bodies.others]) {
       // (only what's at your height: the raised highway's traffic and what's under it never meet)
       if (Math.abs(v.x - s.x) > 8 || Math.abs(v.z - s.z) > 8 || Math.abs(v.y - y) > 1.5) continue;
       const w = v.w * 0.5;

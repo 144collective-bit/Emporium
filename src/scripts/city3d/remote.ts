@@ -44,7 +44,8 @@ import { heardHere } from './enginesound';
 import { BIKE_VOICE } from './mybike';
 import { VOICE } from './mycar';
 import type { BikeId, CarId, PlaneId } from './vehicleids';
-import { remoteVehicle, type RemoteVehicle } from './remoteveh';
+import { bodies } from './life';
+import { inRoad, remoteVehicle, type RemoteVehicle } from './remoteveh';
 import { CHEST, hitBody, type BodyHit, type Stood } from './pvp-sim';
 
 /** Same size as the walker */
@@ -266,6 +267,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     },
     clear() {
       for (const id of [...players.keys()]) this.remove(id);
+      bodies.others.length = 0;
       offset = null;
       drawnAt = undefined;
     },
@@ -393,6 +395,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       const h = layer.clientHeight;
       ear.copy(me ?? camera.position);
       const myHome = homeInside(camera.position.x, camera.position.z, camera.position.y);
+      bodies.others.length = 0;
       for (const r of players.values()) {
         const s = r.samples;
         const away = now() - r.seenAt > 0.6 || !s.length || r.dead || (s[s.length - 1].flags & FLAG.dead) !== 0;
@@ -443,6 +446,9 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
           r.fig.g.visible = !!r.veh?.carries && r.veh.ready;
           r.veh?.place({ x, y, z, face, speed, flags, dt, t });
           const v = r.veh?.tag;
+          // (in the road for the traffic and your own car; not in a kart race, on its own track)
+          const body = v && mode === 'drive' && !apart && inRoad(v, x, y, z, face, speed);
+          if (body) bodies.others.push(body);
           if (v && !apart) heardHere(`${v.k}${r.info.id}`, v.k === 'car' ? VOICE[v.id as CarId] : v.k === 'bike' ? BIKE_VOICE[v.id as BikeId] : v.k === 'plane' ? (v.id as PlaneId) : v.k, x, y, z, Math.abs(speed), (flags & FLAG.air) !== 0);
           if (mode === 'ride') r.tag.hidden = true;
           else placeTag(r, x, y + (r.veh?.tag.k === 'plane' ? 1.2 : 0.2), z, camDist, dt, w, h, apart);

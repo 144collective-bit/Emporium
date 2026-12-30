@@ -3887,7 +3887,7 @@ export function createWalk(d: WalkDeps) {
         const d = Math.hypot(sp.x - pos.x, sp.z - pos.z);
         // (at street level: never up on the raised highway or a ramp)
         if (d > 45 || d < 3 || sp.y > 0.05 || (best && d >= best.d)) continue;
-        if (bodies.cars.some((c) => Math.hypot(c.x - sp.x, c.z - sp.z) < 7)) continue;
+        if ([...bodies.cars, ...bodies.others].some((c) => Math.hypot(c.x - sp.x, c.z - sp.z) < 7)) continue;
         const dir = pointOn(ROUTES[sp.r], sp.p, 0).dir;
         best = { x: sp.x, z: sp.z, yaw: Math.atan2(-dir[1], dir[0]), d };
       }

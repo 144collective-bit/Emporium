@@ -160,6 +160,8 @@ export const stoppers: { x: number; z: number; y?: number; r: number; on: boolea
 export const bodies = {
   /** (`y`: the ground under it, or up on the raised ring highway's deck: nothing at street level meets those) */
   cars: [] as { x: number; z: number; y: number; yaw: number; len: number; w: number; model: string; v: number; bike: boolean }[],
+  /** Other players' vehicles in the road (remote.ts, each frame): the traffic stops short of them, as of `stoppers` */
+  others: [] as { x: number; z: number; y: number; yaw: number; len: number; w: number; r: number; on: boolean; parked: boolean }[],
   /** (`act`: what an idle person is doing, 'sit' on a bench: walk.ts leaves their bench alone) */
   people: [] as { x: number; z: number; act?: string }[],
   /** The traffic's boats in the lanes (your hire boat bumps softly off them, boat.ts) */
@@ -772,6 +774,8 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
     });
     if (arrowLamps.length) arrowMesh.instanceColor!.needsUpdate = true;
 
+    // (everything it stops short of: the parked, the taxis, the other players' cars)
+    const stops = [...stoppers, ...bodies.others];
     // Junctions with a vehicle still inside them, by the phase it came in on; and each vehicle's own junction this
     // frame (the one it's inside, else the one it's coming up to), how it crosses it and how long it has stood at its
     // line, for the left turns (traffic.ts `yieldsLeft()`)
@@ -849,7 +853,7 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
       target = Math.min(target, byYou);
       // (and your vehicles left parked in the road, drive.ts: the traffic queues behind them)
       let byParked = Infinity;
-      for (const w of stoppers) {
+      for (const w of stops) {
         if (!w.on || Math.abs((w.y ?? 0) - v.y) >= 1.5) continue;
         const short = shortOf(v, w);
         if (w.parked) byParked = Math.min(byParked, short);
