@@ -81,7 +81,7 @@ it and has been retired completely. Build only on what's here.
 | The Emporium complex: its towers, insides, lifts and every game in them, floor by floor (its plan `docs/emporium-plan.md`) | `docs/guide/emporium.md` |
 | The Armoury, Liberty, Kestrel and Harbour bridges | `docs/guide/landmarks.md` |
 | How traffic, people, buses and boats behave; dusk, wind, thunder | `docs/guide/city-life.md` |
-| The car models, the vehicle upgrade, the garage, driving, motorbikes, boating | `docs/guide/vehicles.md` |
+| The car models (their Meshy remake: `docs/car-models-plan.md`), the vehicle upgrade, the garage, driving, motorbikes, boating | `docs/guide/vehicles.md` |
 | The kart park (Riverside Raceway), its circuit, venue, races, karts and save | `docs/guide/kart-park.md` |
 | Degen's body, skeleton, wardrobe, clothes, tailoring, the hats' remodel (`docs/hats-plan.md`), crowds, faces (`docs/faces-plan.md`), new characters (`docs/characters-plan.md`), Degen as his art (`docs/likeness-plan.md`) | `docs/guide/character.md` |
 | Motion capture, the animator, contact, moments, emotes, the crowd's acts, the lab, first person's feel on foot (`docs/fp-arms-plan.md`) | `docs/guide/animation.md` |
