@@ -35,7 +35,7 @@ barred grille, gaps where the screen meets the wings.
 - The code-built car is what shows until the model is in, and if it fails
   to load.
 
-## Phase 1: the Hyper Comet (built 2026-12-30, waiting on the owner's look)
+## Phase 1: the Hyper Comet (built 2026-12-30, put live on the owner's word the same day)
 
 1. **The converter**, `scripts/car-model.mjs`: the upload (3.9 million
    triangles, one piece, its cabin moulded in) to
