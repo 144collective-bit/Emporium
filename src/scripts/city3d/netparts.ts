@@ -7,18 +7,24 @@ import type * as THREE from 'three';
 import type { Account } from './account';
 import type { AccountHooks, AccountUI } from './account-ui';
 import { createDeeds, type DeedDeps, type Deeds } from './deed-ui';
+import type { LookId } from './deedlooks';
 import { BOARD, CARD_ID, cardHome, cardLookedAt, cardSpots, OFFICE, officeAt, OFFICE_DOOR, OFFICE_PLACE, OFFICE_TURN, STREET_UP } from './homeoffice';
 import { homesNow } from './homesale';
 import { hubHooks } from './hubhooks';
 import { lazy } from './lazy';
 import { stayedPut } from './moments';
 import { createMultiplayer, type MultiplayerDeps } from './multiplayer';
+import { createOffice } from './office-ui';
+import { DESK_ID } from './officeroom';
 import { createOnlineSwitch } from './online';
 import { PLACE_IDS, PLACES } from './places';
 
 // The homes' office on the world map (index.ts loads this before the save, which keeps only the places it knows as walked to)
 PLACES.push(OFFICE_PLACE);
 PLACE_IDS.push(OFFICE_PLACE.id);
+
+/** What the city asks of the homes' doors and the office's (index.ts) */
+export type Doors = Omit<Deeds, 'enter'>;
 
 export interface NetPartsDeps {
   scene: THREE.Scene;
@@ -35,10 +41,10 @@ export interface NetPartsDeps {
   go: DeedDeps['go'];
 }
 
-/** The homes menu (homes-ui.ts): its button on the hub's Map tab, under the world map's, and what opens it from the office's door */
-function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast'>) {
+/** The homes menu (homes-ui.ts): its button on the hub's Map tab, under the world map's, and what opens it from the office's window and inside it */
+function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast'> & { seeInside(home: string): boolean }) {
   const hub = root.querySelector<HTMLElement>('[data-hub]')!;
-  const load = lazy(() => import('./homes-ui').then((m) => m.createHomesMenu(hub, { waypoint: (at, name) => hubHooks.map?.pin(at, name) })), 'the homes');
+  const load = lazy(() => import('./homes-ui').then((m) => m.createHomesMenu(hub, { waypoint: (at, name) => hubHooks.map?.pin(at, name), seeInside: d.seeInside })), 'the homes');
   const b = document.createElement('button');
   Object.assign(b, { type: 'button', className: 'mk-btn hub-wide hub-3d', textContent: 'Endswood Homes' });
   b.dataset.homesOpen = '';
@@ -51,12 +57,12 @@ function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast'>) {
   // (the hub may have been closed while it loaded)
   b.addEventListener('click', () => ask((m) => !hub.hidden && m.open()));
   hub.querySelector('[data-worldmap-open]')!.after(b);
-  /** At the office: the hub opened on it, or on one home (its number), if he's `still` there */
-  return (still: () => boolean, n?: number) =>
+  /** At the office: the hub opened on it, on one home (its number) or on the homes in a scheme, if he's `still` there */
+  return (still: () => boolean, n?: number, look?: LookId) =>
     ask((m) => {
       if (!hub.hidden || !still()) return;
       root.querySelector<HTMLElement>('[data-hub-open]')!.click();
-      m.open(n);
+      m.open(n, look);
     });
 }
 
@@ -84,7 +90,7 @@ function officeWindow(scene: THREE.Scene) {
 
 /**
  * The hub's top line, "Paused" in the solo city: online nothing's paused, so it says others can still get at him, or that
- * he's safe, in a home a deed opens (the server's rule: `homeInside()`)
+ * he's safe, in a home a deed opens or the homes' office (the server's rule: `homeInside()`)
  */
 function hubLine(root: HTMLElement) {
   const line = root.querySelector<HTMLElement>('.mk-kind [data-hub-walk]')!;
@@ -112,6 +118,7 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
     /** Once walk mode and the profile exist */
     plugIn({ scene, camera, low, sfx, walk, profile, walking, ...door }: NetPartsDeps) {
       const mp = createMultiplayer({ root, scene, camera, low, sfx, walk, combat: walk.combat, profile, online, wallet, opened: () => walking() && walk.releaseMouse() });
+      const still = (from: { x: number; y: number; z: number }) => walking() && walk.onFoot && stayedPut(from, walk.position);
       const deeds = createDeeds({
         ...door,
         server,
@@ -121,30 +128,36 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         login: () => wallet.account.token,
         loggedOut: () => wallet.account.expired(),
         at: () => walk.position,
-        still: (from) => walking() && walk.onFoot && stayedPut(from, walk.position),
+        still,
       });
-      const openHomes = putHomes(root, door);
+      const office = createOffice({ ...door, camera, low, at: () => walk.position, still, fighting: () => mp.fighting, inColours: (look) => menuHere(0, look) }, deeds.enter);
+      const openHomes = putHomes(root, { ...door, seeInside: office.seeInside });
+      /** The menu opened where he stands */
+      const menuHere = (n: number, look?: LookId) => {
+        const from = { ...walk.position };
+        openHomes(() => still(from), n, look);
+      };
       const cards = officeWindow(scene);
       const line = hubLine(root);
       return {
         mp,
         /** The homes' doors, and the office's with them */
         deeds: {
-          prompts: () => [...deeds.prompts(), officePrompt(walk.position, camera)],
+          prompts: () => (office.inside() ? office.prompts() : [...deeds.prompts(), officePrompt(walk.position, camera)]),
           use(id: string) {
             const n = cardHome(id);
-            if (id !== OFFICE_DOOR.id && !n) return deeds.use(id);
-            const from = { ...walk.position };
-            openHomes(() => walking() && walk.onFoot && stayedPut(from, walk.position), n);
+            if (id !== DESK_ID && !n) return office.use(id) || deeds.use(id);
+            menuHere(n);
             return true;
           },
           frame(on: boolean) {
             const inside = deeds.frame(on);
+            office.frame(inside && office.inside());
             cards(walk.position, on && !inside);
             line(mp.connected, inside);
             return inside;
           },
-        } satisfies Deeds,
+        } satisfies Doors,
       };
     },
   };

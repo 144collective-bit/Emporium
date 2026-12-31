@@ -38,6 +38,7 @@ import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
 import { homeInside } from './deeddoors';
 import { createBoardsUi } from './boards-ui';
+import { PVP } from './pvp-sim';
 import { createPvpView } from './pvp-view';
 import type { DeathCam } from './deathcam';
 import type { Pose } from './skeleton';
@@ -143,6 +144,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
     cover: (from: THREE.Vector3, dir: THREE.Vector3, max: number) => coverFrom(walk.position, from, dir, max, parked()),
   };
   let myId = 0;
+  /** When we last fired, hit out or were hurt (ms): the homes' office is shut to anybody in a fight (pvp-sim.ts `mayHide()`) */
+  let fought = -1e9;
   let room = '';
   let sendAcc = 0;
   /** The city's switch is on Online: connected whenever walking */
@@ -293,7 +296,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
           remotes.add(p);
           pvp.tally(p.id, p.kd);
         }
-        combat.setNet({ send: (msg) => net.send(msg) }, (skin) => net.send({ t: 'skin', skin }), foes);
+        combat.setNet({ send: (msg) => (msg.t === 'melee' && (fought = performance.now()), net.send(msg)) }, (skin) => net.send({ t: 'skin', skin }), foes);
         combat.setNetProfile(m.profile);
         profile.setOnline(m.profile);
         account.profileChanged(m.profile);
@@ -330,6 +333,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         break;
       case 'ev':
         combat.netEvents(m.e, myId, (id, out) => remotes.muzzle(id, out));
+        if (m.e.some((e) => e[0] === 'w' && e[2] === myId)) fought = performance.now();
         for (const e of m.e) if (pvp.event(e) && e[0] === 'd') paintList();
         break;
       case 'spawn':
@@ -417,13 +421,17 @@ export function createMultiplayer(d: MultiplayerDeps) {
     // (a menu, a shop or the hub up: the keys are theirs)
     if (!walk.active || !online() || root.matches('.is-hub, .is-shopping') || !pvp.throwNade()) return;
     camera.getWorldDirection(dir);
+    fought = performance.now();
     net.send({ t: 'nade', d: [r4(dir.x), r4(dir.y), r4(dir.z)] });
   }
   /** Behind somebody (F, Y or the touch button): true if it was that, and nothing else is to come of the press */
   function snapNeck() {
     if (!walk.active || !online() || root.matches('.is-hub, .is-shopping')) return false;
     const id = pvp.snapNeck();
-    if (id !== null) net.send({ t: 'finish', id });
+    if (id !== null) {
+      fought = performance.now();
+      net.send({ t: 'finish', id });
+    }
     return id !== null;
   }
   // (before the city's own F: a door next to them doesn't open as well)
@@ -473,6 +481,10 @@ export function createMultiplayer(d: MultiplayerDeps) {
     /** In a city with others (the hub's top line: netparts.ts) */
     get connected() {
       return online();
+    },
+    /** Seconds until he's out of the fight he was last in (0: he's not in one), a moment over the server's own count */
+    get fighting() {
+      return online() ? Math.max(0, PVP.hideAfter + 0.5 - (performance.now() - fought) / 1000) : 0;
     },
     /** Multiplayer picked on the title screen: into a city before he's in the game, behind the loading screen
      * (joinscreen.ts). False if the visitor goes back; the switch is left as it was then */
@@ -545,6 +557,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         (s.low ? FLAG.low : 0) |
         (combat.reloading > 0 ? FLAG.reload : 0) |
         (combat.assisted ? FLAG.assist : 0);
+      if (fl & FLAG.fire) fought = now;
       net.send({
         t: 'in',
         p: v3(s.pos),

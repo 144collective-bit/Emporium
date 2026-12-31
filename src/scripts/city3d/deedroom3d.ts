@@ -8,43 +8,24 @@
  * The camera sees no further than the room while he's in it (index.ts), so the city over it isn't drawn.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fx, glowMat, lit } from './kit';
 import { DOOR, OPENINGS, ROOM, SPLIT_X, THINGS, type ThingKind } from './deedroom';
 import { LOOKS, type DeedLook, type LookId } from './deedlooks';
+import { merged, paint, painter, shade, type Shade } from './roompaint';
 import type { SealedRect } from './sealed';
 
-const [TOP, SIDE_Z, SIDE_X, UNDER] = [1, 0.88, 0.78, 0.6];
 /** What every home has the same */
 const C = {
   skirting: '#f6efe0', ceiling: '#f4ecdc', ink: '#23222a', cream: '#f3e8d2', gold: '#e2ad3b', pink: '#e0508f', blue: '#31548a', teal: '#1f8f8c',
   white: '#f4f3ee', steel: '#a9b3bb', green: '#3f8f4e', pot: '#c06a43', red: '#c9483f', sky: '#bfe6ff',
 };
-type Box6 = readonly [number, number, number, number, number, number];
 
 /** Its four meshes' shapes, painted in a home's colours: everything solid, the day's windows, the lamps, their pools */
 function shapes(L: DeedLook) {
   const parts: THREE.BufferGeometry[] = [];
   const day: THREE.BufferGeometry[] = [];
   const lamps: THREE.BufferGeometry[] = [];
-  const paint = (g: THREE.BufferGeometry, hex: string, k: number | ((n: THREE.Vector3) => number)) => {
-    const [c, n] = [new THREE.Color(hex), g.getAttribute('normal')];
-    const out = new Float32Array(n.count * 3);
-    const v = new THREE.Vector3();
-    for (let i = 0; i < n.count; i++) {
-      const s = typeof k === 'number' ? k : k(v.fromBufferAttribute(n, i));
-      out.set([c.r * s, c.g * s, c.b * s], i * 3);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(out, 3));
-    g.deleteAttribute('uv');
-    return g.index ? g.toNonIndexed() : g;
-  };
-  const shade = (n: THREE.Vector3) => (n.y > 0.5 ? TOP : n.y < -0.5 ? UNDER : Math.abs(n.z) > Math.abs(n.x) ? SIDE_Z : SIDE_X);
-  /** A box x0, y0, z0 to x1, y1, z1 (heights over the floor) */
-  const box = ([x0, y0, z0, x1, y1, z1]: Box6, hex: string, into = parts, k: typeof shade | number = shade) =>
-    into.push(paint(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), hex, k));
-  const tube = (x: number, y0: number, z: number, r0: number, r1: number, h: number, hex: string, into = parts, k: typeof shade | number = shade) =>
-    into.push(paint(new THREE.CylinderGeometry(r1, r0, h, 12).translate(x, y0 + h / 2, z), hex, k));
+  const { box, tube } = painter(parts);
   const { x: X, z: Z, ceil: H } = ROOM;
   const [sx0, sx1] = SPLIT_X;
   const T = 0.1;
@@ -229,7 +210,7 @@ function shapes(L: DeedLook) {
   /* The windows: daylight behind a net, a frame and curtains (nothing to see through: the room's under the ground) */
   const pane = (at: number, along: 'x' | 'z', dir: 1 | -1, a0: number, a1: number, y0: number, y1: number, curtain: string | null) => {
     /** A box against the wall: `a` along it, `o` out from it into the room */
-    const on = (a: number, b: number, lo: number, hi: number, o0: number, o1: number, hex: string, into = parts, k: typeof shade | number = shade) => {
+    const on = (a: number, b: number, lo: number, hi: number, o0: number, o1: number, hex: string, into = parts, k: Shade | number = shade) => {
       const [p, q] = [at + dir * o0, at + dir * o1].sort((m, n) => m - n);
       box(along === 'z' ? [p, lo, a, q, hi, b] : [a, lo, p, b, hi, q], hex, into, k);
     };
@@ -268,11 +249,7 @@ function shapes(L: DeedLook) {
     pool(x, z, r, 0.03);
   }
 
-  return [parts, day, lamps, pools].map((list) => {
-    const merged = mergeGeometries(list)!;
-    for (const one of list) one.dispose();
-    return merged;
-  });
+  return [parts, day, lamps, pools].map(merged);
 }
 
 export function createDeedRoom(look: LookId) {

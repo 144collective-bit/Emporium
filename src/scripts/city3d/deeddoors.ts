@@ -7,6 +7,7 @@
  */
 import { DOOR, ROOM } from './deedroom';
 import { SLAB } from './groundheight';
+import { officeRoomOf } from './officerect';
 import { inSealed } from './sealed';
 
 export interface DeedDoor {
@@ -76,9 +77,11 @@ export function deedPrompts(x: number, z: number, y: number): readonly { id: str
   return d ? [{ id: OUT + d.home, x: d.mid[0] + ROOM.x - DOOR.prompt, z: d.mid[1] + DOOR.z, label: 'Go out' }] : [];
 }
 export const deedDoor = (id: string) => DEED_DOORS.find((d) => id === IN + d.home || id === OUT + d.home);
-/** The home someone at x, z, `y` high is inside, or null: worked out from the doors, so it holds before any has opened
+/** The home someone at x, z, `y` high is inside (or the homes' office or its show home, officerect.ts), or null: worked out from the doors, so it holds before any has opened
  * (remote.ts: those in a home and those in the street don't see each other, nor each other's names) */
 export function homeInside(x: number, z: number, y: number): string | null {
+  const office = officeRoomOf(x, z, y);
+  if (office) return office;
   if (y > ROOM.floor + ROOM.ceil || y < ROOM.floor - 0.5) return null;
   return DEED_DOORS.find((d) => Math.abs(x - d.mid[0]) < ROOM.x + 0.3 && Math.abs(z - d.mid[1]) < ROOM.z + 0.3)?.home ?? null;
 }
