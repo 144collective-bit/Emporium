@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { applyTo, createAnimator } from '../src/scripts/city3d/animator';
+import { CARS } from '../src/scripts/city3d/carspec';
 import { coverFrom, rayParked } from '../src/scripts/city3d/cover';
 import { exposed } from '../src/scripts/city3d/grenade';
 import { newMove, stepMove } from '../src/scripts/city3d/movesim';
@@ -24,6 +25,7 @@ function head(crouch: number, speed: number, gun: boolean) {
   const v = new THREE.Vector3();
   const sum = new THREE.Vector3();
   let n = 0;
+  let knee = 1;
   for (let i = 0, z = 0; i < 60 * 5; i++) {
     stepMove(m, 0, speed, true, DT, 0);
     z += m.vz * DT;
@@ -33,8 +35,10 @@ function head(crouch: number, speed: number, gun: boolean) {
     applyTo(sk, an.rot, an.hips, 1, gun ? 1 : 0, 0);
     sk.bones.hips.updateWorldMatrix(true, true);
     sum.add(v.setFromMatrixPosition(sk.bones.head.matrixWorld));
+    for (const s of ['shinL', 'shinR'] as const) knee = Math.min(knee, v.setFromMatrixPosition(sk.bones[s].matrixWorld).y);
     n++;
   }
+  assert.ok(knee > 0.04, `a knee ${knee.toFixed(3)} off the ground (${crouch ? 'crouched' : 'up'} at ${speed})`);
   return sum.divideScalar(n);
 }
 
@@ -54,25 +58,27 @@ test('a shot where a standing head would be goes over somebody crouched; lower, 
   assert.equal(shoot(1.25, 0)?.zone, ZONE.head);
   assert.equal(shoot(1.25, 1), null);
   assert.equal(shoot(1.0, 0)?.zone, ZONE.body);
-  assert.equal(shoot(1.0, 1)?.zone, ZONE.head);
-  assert.equal(shoot(0.7, 1)?.zone, ZONE.body);
-  assert.equal(shoot(1.12, 2), null);
+  assert.equal(shoot(1.05, 1), null);
+  assert.equal(shoot(0.85, 1)?.zone, ZONE.head);
+  assert.equal(shoot(0.55, 1)?.zone, ZONE.body);
+  assert.equal(shoot(0.95, 2), null);
   // (hunched: the head's ahead of the feet, towards the shooter here)
-  assert.ok(shoot(1.0, 2)!.dist < shoot(1.0, 1)!.dist - 0.1);
+  assert.ok(shoot(0.8, 2)!.dist < shoot(0.8, 1)!.dist - 0.1);
 });
 
-test("crouched behind a hatchback your head is out of the line of fire; standing, it isn't", () => {
-  const car = [{ k: 'car', id: 'hatch', paint: 'cream', at: [0, 0, 3, Math.PI / 2] }] as unknown as Parameters<typeof rayParked>[3];
+test("crouched behind any car, the lowest too, your head is out of the line of fire; standing behind a low one, it isn't", () => {
   const me = { x: 0, y: 0, z: -3 };
-  const shoot = (low: Low) => {
+  const shoot = (id: string, low: Low, up: number) => {
+    const car = [{ k: 'car', id, paint: 'cream', at: [0, 0, 3, Math.PI / 2] }] as unknown as Parameters<typeof rayParked>[3];
     const eye = { x: 0, y: EYE, z: me.z };
     const them = { x: 0, y: 0, z: 3.75, face: Math.PI, low };
-    const d = new THREE.Vector3(0, heightOf(1.17 * FIGURE_SCALE, low) - eye.y, them.z - eye.z).normalize();
+    const d = new THREE.Vector3(0, heightOf(up * FIGURE_SCALE, low) - eye.y, them.z - eye.z).normalize();
     const h = hitBody(eye, d, 20, them)!;
     return h.zone === ZONE.head && coverFrom(me, eye, d, h.dist, [...car]) >= h.dist;
   };
-  assert.ok(shoot(0));
-  assert.ok(!shoot(1));
+  // (at the middle of the head, and near the top of it)
+  for (const id of Object.keys(CARS)) for (const up of [1.17, 1.28]) assert.ok(!shoot(id, 1, up), `${id} at ${up}`);
+  for (const id of ['hatch', 'coupe', 'super']) assert.ok(shoot(id, 0, 1.17), id);
 });
 
 /** A wall across z = 1, `top` high */

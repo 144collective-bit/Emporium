@@ -85,8 +85,8 @@ export type Low = 0 | 1 | 2;
 /** How far each brings the head down and forward (scale 1: animator.ts's crouch as drawn, which tests/crouch.test.ts holds them to) */
 export const LOW: readonly { drop: number; fwd: number }[] = [
   { drop: 0, fwd: 0 },
-  { drop: 0.16, fwd: 0 },
-  { drop: 0.24, fwd: 0.29 },
+  { drop: 0.3, fwd: 0 },
+  { drop: 0.38, fwd: 0.29 },
 ];
 export interface BodyHit {
   dist: number;
