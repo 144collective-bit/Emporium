@@ -90,26 +90,53 @@ export const LIVE_PLACES = [
 export type LivePlaceId = (typeof LIVE_PLACES)[number]['id'];
 
 export type FeatureId = 'walk' | 'drive' | 'fly' | 'karts' | 'fight' | 'guns' | 'prizes' | 'taxi' | 'metro' | 'riverbus' | 'monorail' | 'cablecar' | 'boat' | 'travel' | 'golf' | 'scenes' | 'story';
-/** The features that can be closed, and what closing each one stops */
-export const LIVE_FEATURES: { id: FeatureId; name: string; stops: string }[] = [
-  { id: 'walk', name: 'Walk mode', stops: 'Walking into the city (the Walk switch and every Walk in)' },
-  { id: 'drive', name: 'Driving', stops: 'Getting into your car or kart, and the garage' },
-  { id: 'fly', name: 'Flying', stops: 'The hangar and getting into your aircraft' },
-  { id: 'karts', name: 'Karting', stops: 'The raceway\'s clubhouse (races, karts, boards)' },
-  { id: 'fight', name: 'Fighting', stops: "The Fight Club's trainer" },
-  { id: 'guns', name: 'Gun stores', stops: 'The gun store counters (a gun already carried still fires)' },
-  { id: 'prizes', name: 'Prizes', stops: 'The Dorras from kart races, series and bouts: they run and pay 0 (XP as before)' },
-  { id: 'taxi', name: 'Taxis', stops: "The world map's Taxi here" },
-  { id: 'metro', name: 'The metro', stops: 'The stations\' doors' },
-  { id: 'riverbus', name: 'The river bus', stops: 'Its piers\' gangways' },
-  { id: 'monorail', name: 'The monorail', stops: 'The Neon Mile monorail\'s station doors' },
-  { id: 'cablecar', name: 'The cable car', stops: "Highcrest cable car's station doors" },
-  { id: 'boat', name: 'Boat hire', stops: 'Taking the hire boat by Downtown pier' },
-  { id: 'travel', name: 'Fast travel', stops: "The world map's Fast travel" },
-  { id: 'golf', name: 'Golf', stops: "Knob Hill Golf Club's Play golf (docs/golf-game-plan.md)" },
-  { id: 'scenes', name: 'Cut scenes', stops: 'The short scenes in play (waking up, the Emporium, the first bout) and their replays' },
-  { id: 'story', name: "Lot 9's story", stops: "Lot 9's clues and Wick by its fire (docs/lot9-story-plan.md)" },
-];
+/** The features that can be closed (what the city itself uses: their names) */
+const FEATURE_NAMES: Record<FeatureId, string> = {
+  walk: 'Walk mode',
+  drive: 'Driving',
+  fly: 'Flying',
+  karts: 'Karting',
+  fight: 'Fighting',
+  guns: 'Gun stores',
+  prizes: 'Prizes',
+  taxi: 'Taxis',
+  metro: 'The metro',
+  riverbus: 'The river bus',
+  monorail: 'The monorail',
+  cablecar: 'The cable car',
+  boat: 'Boat hire',
+  travel: 'Fast travel',
+  golf: 'Golf',
+  scenes: 'Cut scenes',
+  story: "Lot 9's story",
+};
+/**
+ * The same with what closing each one stops, for the command center. Made by a call marked pure so the page's own
+ * script, which nobody reads these notes in, leaves them out (its budget is 8 KB: `pageJs`, scripts/budget.mjs)
+ */
+export const LIVE_FEATURES: { id: FeatureId; name: string; stops: string }[] = /* @__PURE__ */ withStops();
+function withStops() {
+  const stops: Record<FeatureId, string> = {
+    walk: 'Walking into the city (the Walk switch and every Walk in)',
+    drive: 'Getting into your car or kart, and the garage',
+    fly: 'The hangar and getting into your aircraft',
+    karts: 'The raceway\'s clubhouse (races, karts, boards)',
+    fight: "The Fight Club's trainer",
+    guns: 'The gun store counters (a gun already carried still fires)',
+    prizes: 'The Dorras from kart races, series and bouts: they run and pay 0 (XP as before)',
+    taxi: "The world map's Taxi here",
+    metro: 'The stations\' doors',
+    riverbus: 'Its piers\' gangways',
+    monorail: 'The Neon Mile monorail\'s station doors',
+    cablecar: "Highcrest cable car's station doors",
+    boat: 'Taking the hire boat by Downtown pier',
+    travel: "The world map's Fast travel",
+    golf: "Knob Hill Golf Club's Play golf (docs/golf-game-plan.md)",
+    scenes: 'The short scenes in play (waking up, the Emporium, the first bout) and their replays',
+    story: "Lot 9's clues and Wick by its fire (docs/lot9-story-plan.md)",
+  };
+  return (Object.keys(FEATURE_NAMES) as FeatureId[]).map((id) => ({ id, name: FEATURE_NAMES[id], stops: stops[id] }));
+}
 
 /** Open or closed, and a line to say why (or when it's back) */
 export interface Gate {
@@ -143,7 +170,7 @@ export const TEXT_MAX = { note: 120, banner: 140, maintenance: 280 };
 export const DEFAULT_MAINTENANCE = 'Sector 7 is closed for a little while for an update. Back soon.';
 
 const PLACE_IDS = new Set<string>(LIVE_PLACES.map((p) => p.id));
-const FEATURE_IDS = new Set<string>(LIVE_FEATURES.map((f) => f.id));
+const FEATURE_IDS = new Set<string>(Object.keys(FEATURE_NAMES));
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -204,7 +231,7 @@ export const bannersAt = (live: Live, now: number) => live.banners.filter((b) =>
 export const closedLine = (name: string, g: Gate) => g.note || `${name} is closed for now. Back soon.`;
 
 /** A feature's name, for its closed line */
-export const featureName = (id: FeatureId) => LIVE_FEATURES.find((f) => f.id === id)!.name;
+export const featureName = (id: FeatureId) => FEATURE_NAMES[id];
 
 /** Two copies saying the same: nothing on screen needs to change */
 export const sameLive = (a: Live, b: Live) => JSON.stringify(a) === JSON.stringify(b);
