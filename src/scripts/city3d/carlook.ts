@@ -111,9 +111,18 @@ export interface KitFit {
   spoiler: { mode: 'deck' | 'roof'; x: number; y: number; w: number };
 }
 
+/**
+ * A car made from a model (carmesh.ts, docs/car-models-plan.md) isn't the box its numbers draw: where its nose's lip
+ * and its sills are, where its front arch starts, and the top of its door's skin
+ */
+export const MADE: Partial<Record<CarSpec['id'], { nose: number; noseW: number; sill: number; arch: number; doorTop: number }>> = {
+  super: { nose: 1.23, noseW: 0.78, sill: 0.515, arch: 0.46, doorTop: 0.42 },
+};
+
 /** Where each part of the kit goes on a model */
 export function kitFit(s: CarSpec): KitFit {
   const half = s.L / 2;
+  const made = MADE[s.id];
   const [rb, rr] = s.cabin;
   const door = INTERIORS[s.id]?.door;
   const arch = s.r + 0.1;
@@ -121,14 +130,14 @@ export function kitFit(s: CarSpec): KitFit {
   const roof = rb[0] < -half + 0.25 && rr[0] - rb[0] < 0.25;
   const deckX = -half + 0.1;
   return {
-    splitter: { x: half + 0.02, y: s.clr - 0.005, w: s.W * 0.96 },
+    splitter: { x: made?.nose ?? half + 0.02, y: s.clr - 0.005, w: made?.noseW ?? s.W * 0.96 },
     skirts: {
       x0: s.axles[0] + arch,
-      x1: s.axles[1] - arch,
+      x1: made?.arch ?? s.axles[1] - arch,
       y0: s.clr - 0.03,
       // (under the doors' bottom edge, so the doors clear them as they swing)
       y1: Math.min(s.clr + 0.07, (door?.y0 ?? s.clr + 0.08) - 0.01),
-      z: s.W / 2 + 0.03,
+      z: (made?.sill ?? s.W / 2) + 0.03,
     },
     diffuser: { x: -half + 0.04, y: s.clr + 0.02, w: s.W * 0.8 },
     spoiler: roof ? { mode: 'roof', x: Math.max(rr[0] - 0.02, -half + 0.08), y: rr[1], w: s.W * s.cabinW * 0.96 } : { mode: 'deck', x: deckX, y: topOf(s, deckX), w: s.W * 0.92 },
@@ -143,6 +152,6 @@ export function doorPanel(s: CarSpec) {
   const d = INTERIORS[s.id]?.door;
   const x = d ? (d.back + d.hinge) / 2 : 0;
   const y0 = s.clr + 0.08;
-  const y1 = topOf(s, x) - 0.04;
+  const y1 = MADE[s.id]?.doorTop ?? topOf(s, x) - 0.04;
   return { x, y: (y0 + y1) / 2, h: y1 - y0 };
 }

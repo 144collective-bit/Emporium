@@ -1,0 +1,1129 @@
+// The Hyper Comet's model (docs/car-models-plan.md): the owner's Meshy mesh (3.86 million triangles, one piece, one
+// picture) cut into what the game's own car is made of, and brought down to its size.
+//
+//   node --max-old-space-size=9000 scripts/car-model.mjs <mesh.fbx> <its colour .png> [out.glb]
+//
+// Two files: yours (out.glb), and the traffic's and the parked ones' beside it (out-street.glb): about 9,000 triangles
+// with its wheels, in one piece, its glass solid with the driver drawn in it.
+//
+// The mesh isn't kept in the repository (170 MB): the owner's upload of 2026-12-30. Everything is worked out on the car's right
+// half (z > 0) and mirrored by the game (carmesh.ts), so both sides are the same and the file is half the size.
+// In car space, as carspec.ts: +x the front, y up from the ground, +z the right.
+import fs from 'node:fs';
+import sharp from 'sharp';
+import { MeshoptSimplifier as Simplifier, MeshoptEncoder as Encoder } from 'meshoptimizer';
+
+const [, , FBX, PNG, OUT = 'src/assets/models/hyper-comet.glb'] = process.argv;
+const t0 = Date.now();
+const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', ...a);
+await Simplifier.ready;
+await Encoder.ready;
+
+/* ---------- Where things are, measured off the mesh (car space, before the roof's stretch) ---------- */
+
+const K = 2.65 / 190.04;
+/** The rear wheel's middle and radius; the front axle */
+const REAR = [-0.826, 0.2185];
+const FRONT = [0.71, 0.2185];
+/** The windscreen's glass, on the middle of its black frame, seen from above: [z, x] */
+const SCREEN = [[-0.02, 0.625], [0.1, 0.615], [0.2, 0.585], [0.3, 0.535], [0.37, 0.47], [0.385, 0.43], [0.365, 0.36], [0.328, 0.25], [0.29, 0.13], [0.28, 0.118], [0.15, 0.135], [-0.02, 0.145]];
+/** The openings over the engine, from above */
+const DECK = [[0.07, -0.425], [0.125, -0.29], [0.22, -0.29], [0.25, -0.45], [0.07, -0.46]];
+/** The side window's opening seen from the side: [x, y] */
+const SIDE = [[-0.245, 0.606], [-0.2, 0.613], [-0.1, 0.622], [-0.04, 0.623], [0.05, 0.612], [0.12, 0.592], [0.2, 0.553], [0.28, 0.505], [0.33, 0.468], [0.35, 0.452], [0.28, 0.446], [0.17, 0.452], [0, 0.465], [-0.15, 0.481], [-0.245, 0.491]];
+/** The door along the mesh's own shut lines, its top just over the window's foot */
+const DOOR = [[0.312, 0.117], [0.342, 0.21], [0.388, 0.33], [0.426, 0.442], [0.36, 0.4535], [0.28, 0.455], [0.17, 0.462], [0, 0.476], [-0.15, 0.493], [-0.272, 0.507], [-0.283, 0.42], [-0.262, 0.362], [-0.12, 0.157]];
+/** The roof raised for him to sit under: 0.06 at its top, from the window's foot up */
+const raise = (y) => (y > 0.44 ? y + 0.06 * Math.pow((y - 0.44) / 0.24, 1.4) : y);
+
+/* ---------- Reading it ---------- */
+
+globalThis.window = globalThis;
+globalThis.document = { createElementNS: () => ({ addEventListener() {}, removeEventListener() {} }) };
+const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
+const warn = console.warn;
+console.warn = () => {};
+const file = fs.readFileSync(FBX);
+const root = new FBXLoader().parse(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
+console.warn = warn;
+root.updateMatrixWorld(true);
+let src;
+root.traverse((o) => o.isMesh && (src = o.geometry.applyMatrix4(o.matrixWorld)));
+const { data: tex, info } = await sharp(PNG).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+const RP = src.attributes.position.array;
+const RU = src.attributes.uv.array;
+const corners = RP.length / 3;
+log('read', corners / 3, 'triangles');
+
+// Welded by position, each vertex its picture's mean colour; every corner's in one pass
+const cap = 1 << 23;
+const table = new Int32Array(cap).fill(-1);
+let P = new Float32Array(corners);
+let C = new Float32Array(corners);
+const hits = new Uint8Array(corners);
+let F = new Uint32Array(corners);
+let nv = 0;
+{
+  const bits = new Int32Array(RP.buffer, RP.byteOffset, RP.length);
+  const at = new Uint32Array(corners);
+  for (let i = 0; i < corners; i++) {
+    let h = Math.imul(bits[i * 3], 73856093) ^ Math.imul(bits[i * 3 + 1], 19349663) ^ Math.imul(bits[i * 3 + 2], 83492791);
+    h = (h ^ (h >>> 13)) & (cap - 1);
+    let v;
+    for (; ; h = (h + 1) & (cap - 1)) {
+      v = table[h];
+      if (v < 0) {
+        v = table[h] = nv++;
+        at[v] = i;
+        break;
+      }
+      const j = at[v];
+      if (bits[j * 3] === bits[i * 3] && bits[j * 3 + 1] === bits[i * 3 + 1] && bits[j * 3 + 2] === bits[i * 3 + 2]) break;
+    }
+    F[i] = v;
+    const tx = Math.min(info.width - 1, Math.max(0, Math.floor(RU[i * 2] * info.width)));
+    const ty = Math.min(info.height - 1, Math.max(0, Math.floor((1 - RU[i * 2 + 1]) * info.height)));
+    const t = (ty * info.width + tx) * 3;
+    for (let c = 0; c < 3; c++) C[v * 3 + c] += tex[t + c] / 255;
+    hits[v]++;
+  }
+  for (let v = 0; v < nv; v++) {
+    const i = at[v];
+    P[v * 3] = -(RP[i * 3] + 0.155) * K;
+    P[v * 3 + 1] = (RP[i * 3 + 1] + 24.524) * K;
+    P[v * 3 + 2] = -(RP[i * 3 + 2] - 0.075) * K;
+    for (let c = 0; c < 3; c++) C[v * 3 + c] /= hits[v];
+  }
+}
+P = P.slice(0, nv * 3);
+C = C.slice(0, nv * 3);
+log('welded', nv);
+
+/* ---------- Tools: a mesh is { p, c, f } with fields per vertex ---------- */
+
+/** Only the triangles `keep` says, their vertices packed; `extra` per-vertex arrays (of `w` numbers) go along */
+function sub(m, keep) {
+  const map = new Int32Array(m.p.length / 3).fill(-1);
+  const f = [];
+  let n = 0;
+  for (let i = 0; i < m.f.length; i += 3) {
+    if (!keep(i / 3, m.f[i], m.f[i + 1], m.f[i + 2])) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = m.f[i + k];
+      if (map[v] < 0) map[v] = n++;
+      f.push(map[v]);
+    }
+  }
+  const out = { f: Uint32Array.from(f) };
+  for (const key of Object.keys(m)) {
+    if (key === 'f') continue;
+    const w = m[key].length / map.length;
+    const a = new Float32Array(n * w);
+    for (let v = 0; v < map.length; v++) if (map[v] >= 0) for (let c = 0; c < w; c++) a[map[v] * w + c] = m[key][v * w + c];
+    out[key] = a;
+  }
+  return out;
+}
+/** Cut every triangle a field (one number a vertex) changes sign in, along its zero line */
+function slice(m, field) {
+  const n = m.p.length / 3;
+  const keys = Object.keys(m).filter((k) => k !== 'f');
+  const width = Object.fromEntries(keys.map((k) => [k, m[k].length / n]));
+  const more = Object.fromEntries(keys.map((k) => [k, []]));
+  const d = Float32Array.from(field, (x) => (Math.abs(x) < 1e-6 ? 1e-6 : x));
+  const mids = new Map();
+  let next = n;
+  const mid = (a, b) => {
+    const id = a < b ? a * n + b : b * n + a;
+    let v = mids.get(id);
+    if (v === undefined) {
+      const t = d[a] / (d[a] - d[b]);
+      for (const k of keys) for (let c = 0; c < width[k]; c++) more[k].push(m[k][a * width[k] + c] * (1 - t) + m[k][b * width[k] + c] * t);
+      mids.set(id, (v = next++));
+    }
+    return v;
+  };
+  const f = [];
+  const side = [];
+  for (let i = 0; i < m.f.length; i += 3) {
+    const t = [m.f[i], m.f[i + 1], m.f[i + 2]];
+    const s = t.map((v) => d[v] > 0);
+    if (s[0] === s[1] && s[1] === s[2]) {
+      f.push(...t);
+      side.push(s[0]);
+      continue;
+    }
+    const k = s[0] === s[1] ? 2 : s[0] === s[2] ? 1 : 0;
+    const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
+    const ab = mid(a, b);
+    const ac = mid(a, c);
+    f.push(a, ab, ac, ab, b, c, ab, c, ac);
+    side.push(s[k], !s[k], !s[k]);
+  }
+  const out = { f: Uint32Array.from(f) };
+  for (const k of keys) {
+    out[k] = new Float32Array(m[k].length + more[k].length);
+    out[k].set(m[k]);
+    out[k].set(more[k], m[k].length);
+  }
+  return [out, side];
+}
+/** Smooth a per-vertex field over the mesh's edges */
+function smooth(m, a, w, times) {
+  const n = m.p.length / 3;
+  let from = Float32Array.from(a);
+  const count = new Float32Array(n);
+  for (let i = 0; i < m.f.length; i++) count[m.f[i]] += 2;
+  for (let r = 0; r < times; r++) {
+    const to = new Float32Array(n * w);
+    for (let i = 0; i < m.f.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        const v = m.f[i + k];
+        const x = m.f[i + ((k + 1) % 3)];
+        const y = m.f[i + ((k + 2) % 3)];
+        for (let c = 0; c < w; c++) to[v * w + c] += from[x * w + c] + from[y * w + c];
+      }
+    for (let v = 0; v < n; v++) for (let c = 0; c < w; c++) to[v * w + c] = count[v] ? 0.5 * from[v * w + c] + (0.5 * to[v * w + c]) / count[v] : from[v * w + c];
+    from = to;
+  }
+  return from;
+}
+function normals(m) {
+  const a = new Float32Array(m.p.length);
+  const { p, f } = m;
+  for (let i = 0; i < f.length; i += 3) {
+    const [x, y, z] = [f[i] * 3, f[i + 1] * 3, f[i + 2] * 3];
+    const [ux, uy, uz, vx, vy, vz] = [p[y] - p[x], p[y + 1] - p[x + 1], p[y + 2] - p[x + 2], p[z] - p[x], p[z + 1] - p[x + 1], p[z + 2] - p[x + 2]];
+    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    for (const v of [x, y, z]) for (let c = 0; c < 3; c++) a[v + c] += n[c];
+  }
+  return unit(a);
+}
+function unit(a) {
+  for (let i = 0; i < a.length; i += 3) {
+    const l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1;
+    a[i] /= l;
+    a[i + 1] /= l;
+    a[i + 2] /= l;
+  }
+  return a;
+}
+/** How far inside a polygon a point is (negative outside) */
+function inPoly(poly, x, y) {
+  let inside = false;
+  let best = 1e9;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, ay] = poly[i];
+    const [bx, by] = poly[j];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+    best = Math.min(best, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)));
+  }
+  return inside ? best : -best;
+}
+/** Bring a mesh down to about `tris`, its normals, seams between colours and edges kept */
+function reduce(m, tris, error = 0.01, weight = 0.35, across = false) {
+  if (across) {
+    // (a strip of the other half with it, so its middle isn't an edge to pull back from; cut off again after)
+    const n = m.p.length / 3;
+    const map = new Map();
+    const strip = [];
+    for (let i = 0; i < m.f.length; i += 3) {
+      const t = [m.f[i], m.f[i + 1], m.f[i + 2]];
+      if (t.some((v) => m.p[v * 3 + 2] > 0.05)) continue;
+      const [a, b, c] = t.map((v) => (m.p[v * 3 + 2] === 0 ? v : (map.has(v) || map.set(v, n + map.size), map.get(v))));
+      strip.push(a, c, b);
+    }
+    const both = { f: Uint32Array.from([...m.f, ...strip]) };
+    for (const k of Object.keys(m)) {
+      if (k === 'f') continue;
+      const w = m[k].length / n;
+      both[k] = new Float32Array((n + map.size) * w);
+      both[k].set(m[k]);
+      for (const [v, to] of map) for (let c = 0; c < w; c++) both[k][to * w + c] = m[k][v * w + c] * (c === 2 && (k === 'p' || k === 'n') ? -1 : 1);
+    }
+    const r = reduce(both, tris, error, weight);
+    const [cutR, side] = slice(r, Float32Array.from({ length: r.p.length / 3 }, (_, v) => r.p[v * 3 + 2] + 1e-5));
+    const half = sub(cutR, (t) => side[t]);
+    for (let i = 2; i < half.p.length; i += 3) if (half.p[i] < 2e-5) half.p[i] = half.n[i] = 0;
+    return half;
+  }
+  const [f, err] = Simplifier.simplifyWithAttributes(m.f, m.p, 3, m.n, 3, [weight, weight, weight], null, tris * 3, error, []);
+  const out = sub({ ...m, f }, () => true);
+  log('  reduced', m.f.length / 3, 'to', out.f.length / 3, 'error', err.toFixed(4));
+  return out;
+}
+
+/* ---------- The wheel: the rear right one, a piece of its own in the mesh ---------- */
+
+const whole = { p: P, c: C, f: F };
+const parent = new Int32Array(nv).map((_, i) => i);
+const find = (x) => {
+  while (parent[x] !== x) x = parent[x] = parent[parent[x]];
+  return x;
+};
+for (let i = 0; i < F.length; i += 3) {
+  const a = find(F[i]);
+  parent[find(F[i + 1])] = a;
+  parent[find(F[i + 2])] = a;
+}
+const main = (() => {
+  const n = new Map();
+  for (let i = 0; i < F.length; i += 3) n.set(find(F[i]), (n.get(find(F[i])) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1])[0][0];
+})();
+const wheelPart = sub(whole, (_, a) => find(a) !== main && P[a * 3] < 0 && P[a * 3 + 2] > 0.3 && Math.hypot(P[a * 3] - REAR[0], P[a * 3 + 1] - REAR[1]) < 0.25);
+log('wheel', wheelPart.f.length / 3);
+
+/* ---------- The body's right half, less the wheels ---------- */
+
+const inFront = (x, y, z) => z > 0.25 && ((Math.hypot(x - FRONT[0], y - FRONT[1]) < 0.2235 && x < 0.888) || Math.hypot(x - REAR[0], y - REAR[1]) < 0.19);
+let body = sub(whole, (_, a, b, c) => {
+  if (find(a) !== main) return false;
+  let z = 0;
+  let wheel = 0;
+  for (const v of [a, b, c]) {
+    z = Math.max(z, P[v * 3 + 2]);
+    if (inFront(P[v * 3], P[v * 3 + 1], P[v * 3 + 2])) wheel++;
+  }
+  return z > 0 && wheel < 2;
+});
+{
+  // (cut clean along the middle, and laid on it)
+  const n = body.p.length / 3;
+  const [m, side] = slice(body, Float32Array.from({ length: n }, (_, v) => body.p[v * 3 + 2]));
+  body = sub(m, (t) => side[t]);
+}
+log('half', body.f.length / 3);
+
+/* ---------- The glass: skins stretched over each opening from its frame ---------- */
+
+/**
+ * A pane over an opening drawn as `poly` in the plane (u, v), standing on the surface round it (the furthest out along
+ * w). `[u, v, w]` are which axes; `inset` how far under its frame it sits, `bow` how much it's blown outward
+ */
+function membrane(poly, [u, v, w], step, inset, bow = 0) {
+  const us = poly.map((q) => q[0]);
+  const vs = poly.map((q) => q[1]);
+  // (drawn past the car's middle, where it's its own mirror: the grid starts there)
+  const lo = [u === 2 ? Math.max(0, Math.min(...us)) : Math.min(...us), Math.min(...vs)];
+  const nu = Math.ceil((Math.max(...us) - lo[0]) / step) + 1;
+  const nx = Math.ceil((Math.max(...vs) - lo[1]) / step) + 1;
+  const high = new Float32Array(nu * nx).fill(-9);
+  for (let i = 0; i < body.p.length; i += 3) {
+    const a = Math.round((body.p[i + u] - lo[0]) / step);
+    const b = Math.round((body.p[i + v] - lo[1]) / step);
+    // (the wing mirror stands over the side window: not its frame)
+    if (w === 2 && body.p[i + 2] > 0.44 && body.p[i + 1] > 0.44) continue;
+    if (a >= 0 && b >= 0 && a < nu && b < nx) high[a * nx + b] = Math.max(high[a * nx + b], body.p[i + w]);
+  }
+  const inside = new Float32Array(nu * nx);
+  for (let a = 0; a < nu; a++) for (let b = 0; b < nx; b++) inside[a * nx + b] = inPoly(poly, lo[0] + a * step, lo[1] + b * step);
+  // The rim: the surface along the outline, its odd ones out left out (a running median)
+  const rim = [];
+  for (let i = 0; i < poly.length; i++) {
+    const [p, q] = [poly[i], poly[(i + 1) % poly.length]];
+    const n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / step));
+    for (let k = 0; k < n; k++) {
+      const x = [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n];
+      if (u === 2 && x[0] < 0) continue;
+      let h = -9;
+      const a = Math.round((x[0] - lo[0]) / step);
+      const b = Math.round((x[1] - lo[1]) / step);
+      for (let da = -2; da <= 2; da++) for (let db = -2; db <= 2; db++) if (a + da >= 0 && b + db >= 0 && a + da < nu && b + db < nx) h = Math.max(h, high[(a + da) * nx + b + db]);
+      rim.push([...x, h]);
+    }
+  }
+  const good = rim.map((r, i) => {
+    const near = Array.from({ length: 25 }, (_, k) => rim[(i + k - 12 + rim.length) % rim.length][2]).filter((h) => h > -5).sort((a, b) => a - b);
+    return [r[0], r[1], near[near.length >> 1]];
+  });
+  // Stretched flat over the rest (Laplace, the rim held)
+  const h = new Float32Array(nu * nx);
+  const held = new Uint8Array(nu * nx);
+  for (let a = 0; a < nu; a++)
+    for (let b = 0; b < nx; b++) {
+      const i = a * nx + b;
+      if (inside[i] > step) {
+        h[i] = good.reduce((s, r) => s + r[2], 0) / good.length;
+        continue;
+      }
+      let best = 1e9;
+      for (const r of good) {
+        const d = Math.hypot(r[0] - lo[0] - a * step, r[1] - lo[1] - b * step);
+        if (d < best) (best = d), (h[i] = r[2]);
+      }
+      held[i] = inside[i] <= step ? 1 : 0;
+    }
+  for (let it = 0; it < 3000; it++)
+    for (let a = 0; a < nu; a++)
+      for (let b = 1; b < nx - 1; b++) {
+        const i = a * nx + b;
+        // (over-relaxed; at the car's middle it's its own mirror)
+        if (!held[i]) h[i] += 1.8 * ((h[(a ? a - 1 : a + 1) * nx + b] + h[Math.min(nu - 1, a + 1) * nx + b] + h[i - 1] + h[i + 1] + bow * step * step) / 4 - h[i]);
+      }
+  const p = new Float32Array(nu * nx * 3);
+  const f = [];
+  for (let a = 0; a < nu; a++)
+    for (let b = 0; b < nx; b++) {
+      const i = a * nx + b;
+      p[i * 3 + u] = lo[0] + a * step;
+      p[i * 3 + v] = lo[1] + b * step;
+      p[i * 3 + w] = h[i] - inset;
+      if (a < nu - 1 && b < nx - 1) f.push(i, i + 1, i + nx, i + 1, i + nx + 1, i + nx);
+    }
+  let m = { p, f: Uint32Array.from(f) };
+  const [cutM, side] = slice(m, inside);
+  m = sub(cutM, (t) => side[t]);
+  if (u === 2) {
+    const [c2, s2] = slice(m, Float32Array.from({ length: m.p.length / 3 }, (_, i) => m.p[i * 3 + 2] + 1e-5));
+    m = sub(c2, (t) => s2[t]);
+  }
+  // (facing out)
+  const nrm = normals(m);
+  let s = 0;
+  for (let i = w; i < nrm.length; i += 3) s += nrm[i];
+  if (s < 0) for (let i = 0; i < m.f.length; i += 3) [m.f[i], m.f[i + 1]] = [m.f[i + 1], m.f[i]];
+  return m;
+}
+const glass = { screen: membrane(SCREEN, [2, 0, 1], 0.004, 0.004, 1.1), deck: membrane(DECK, [2, 0, 1], 0.004, 0.012), side: membrane(SIDE, [0, 1, 2], 0.004, 0.004, 0.5) };
+log('glass', Object.values(glass).map((g) => g.f.length / 3).join(' '));
+
+/* ---------- Dark panels where the mesh is open: the front arch, behind the nose's and the tail's vents, behind the seats ---------- */
+
+const panels = (() => {
+  const p = [];
+  const f = [];
+  /** A flat panel across the car at x, its outline [z, y], facing `way` along x */
+  const wall = (x, pts, way) => {
+    const o = p.length / 3;
+    for (const [z, y] of pts) p.push(x, y, z);
+    for (let i = 1; i < pts.length - 1; i++) f.push(o, o + (way > 0 ? i + 1 : i), o + (way > 0 ? i : i + 1));
+  };
+  wall(1.0, [[0, 0.07], [0.44, 0.07], [0.44, 0.28], [0.3, 0.34], [0, 0.37]], 1);
+  wall(-1.05, [[0, 0.07], [0.42, 0.09], [0.45, 0.43], [0, 0.44]], -1);
+  wall(-0.43, [[0, 0.1], [0.45, 0.1], [0.45, 0.44], [0.33, 0.52], [0.27, 0.6], [0, 0.6]], 1);
+  // The front arch's liner: over the wheel and its inner wall
+  const [R, Z0, Z1, N] = [0.234, 0.31, 0.505, 14];
+  const o = p.length / 3;
+  for (let i = 0; i <= N; i++) {
+    const a = -0.55 + ((Math.PI + 1.1) * i) / N;
+    for (const z of [Z0, Z1]) p.push(FRONT[0] + Math.cos(a) * R, FRONT[1] + Math.sin(a) * R, z);
+    if (i < N) f.push(o + i * 2, o + i * 2 + 2, o + i * 2 + 1, o + i * 2 + 1, o + i * 2 + 2, o + i * 2 + 3);
+  }
+  // The dash's top: from over the dash forward to the windscreen's foot, so nothing under the bonnet shows through it
+  {
+    const g = glass.screen.p;
+    const foot = new Map();
+    for (let i = 0; i < g.length; i += 3) {
+      const k = Math.round(g[i + 2] / 0.02);
+      if (!foot.has(k) || g[i] > foot.get(k)[0]) foot.set(k, [g[i], g[i + 1]]);
+    }
+    const line = [...foot].sort((a, b) => a[0] - b[0]).filter(([, q]) => q[0] > 0.3);
+    const o2 = p.length / 3;
+    line.forEach(([k, [x, y]], i) => {
+      const z = k * 0.02;
+      p.push(0.28, 0.375, z, 0.36, 0.398, z, x - 0.004, y - 0.006, z);
+      if (i) for (let q = 0; q < 2; q++) f.push(o2 + i * 3 - 3 + q, o2 + i * 3 + q, o2 + i * 3 - 2 + q, o2 + i * 3 + q, o2 + i * 3 + 1 + q, o2 + i * 3 - 2 + q);
+    });
+  }
+  const c = p.length / 3;
+  p.push(FRONT[0], FRONT[1], Z0);
+  for (let i = 0; i < N; i++) f.push(c, o + i * 2, o + i * 2 + 2);
+  f.push(c, o + N * 2, o);
+  const m = { p: Float32Array.from(p), f: Uint32Array.from(f) };
+  m.n = normals(m);
+  return m;
+})();
+
+/* ---------- What's seen from outside with the glass in ---------- */
+
+{
+  // The mesh's own cabin goes (the game's has a wheel that turns, gauges and a seat for him): what's under the roof and
+  // the glass, behind the side glass, or behind the door's skin
+  const CABIN = [[-0.02, 0.625], [0.2, 0.585], [0.3, 0.535], [0.37, 0.47], [0.385, 0.43], [0.36, 0.33], [0.28, 0.1], [0.27, -0.2], [0.255, -0.42], [-0.02, -0.42]];
+  const S = 0.01;
+  const top = new Map();
+  const out = new Map();
+  const id = (a, b) => Math.round(a / S) * 1000 + Math.round(b / S);
+  const up = (map, k, x) => map.set(k, Math.max(map.get(k) ?? -9, x));
+  for (const m of [body, ...Object.values(glass)])
+    for (let i = 0; i < m.p.length; i += 3) {
+      const [x, y, z] = [m.p[i], m.p[i + 1], m.p[i + 2]];
+      up(top, id(x, z), y);
+      if (!(y > 0.44 && z > 0.44)) up(out, id(x, y), z);
+    }
+  const { p } = body;
+  const inside = Uint8Array.from({ length: p.length / 3 }, (_, v) => {
+    const [x, y, z] = [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]];
+    if (x < -0.42 || x > 0.63) return 0;
+    if (inPoly(CABIN, z, x) > 0 && y < top.get(id(x, z)) - 0.035) return 1;
+    if (z < 0.44 && inPoly(SIDE, x, y) > 0.012 && z < out.get(id(x, y)) - 0.02) return 1;
+    return x > -0.27 && x < 0.43 && y > 0.1 && y < 0.435 && z < out.get(id(x, y)) - 0.04 ? 1 : 0;
+  });
+  body = sub(body, (_, a, b, c) => inside[a] + inside[b] + inside[c] < 2);
+  log('less its cabin', body.f.length / 3);
+}
+body.n = normals(body);
+{
+  // Line of sight: the whole car (its other half mirrored, the glass and the panels in) drawn as points into a depth
+  // picture from every way round it, and none from underneath; a point's seen where it's the nearest and faces you
+  const PX = 0.003;
+  const dense = (m) => {
+    // (big flat triangles as points a pixel apart)
+    const q = [];
+    for (let i = 0; i < m.f.length; i += 3) {
+      const [a, b, c] = [m.f[i] * 3, m.f[i + 1] * 3, m.f[i + 2] * 3];
+      const long = Math.max(...[[a, b], [b, c], [a, c]].map(([u, v]) => Math.hypot(m.p[u] - m.p[v], m.p[u + 1] - m.p[v + 1], m.p[u + 2] - m.p[v + 2])));
+      const n = Math.ceil(long / (PX * 0.7));
+      for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) for (let k = 0; k < 3; k++) q.push(m.p[a + k] + ((m.p[b + k] - m.p[a + k]) * u + (m.p[c + k] - m.p[a + k]) * v) / n);
+    }
+    return Float32Array.from(q);
+  };
+  const { p, n, f } = body;
+  const mids = new Float32Array(f.length);
+  for (let i = 0; i < f.length; i += 3) for (let k = 0; k < 3; k++) mids[i + k] = (p[f[i] * 3 + k] + p[f[i + 1] * 3 + k] + p[f[i + 2] * 3 + k]) / 3;
+  const clouds = [p, mids, ...Object.values(glass).map(dense), dense(panels)];
+  const W = Math.ceil(3.1 / PX);
+  const depth = new Float32Array(W * W);
+  const count = new Uint8Array(p.length / 3);
+  const N = 170;
+  let looks = 0;
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (2 * (i + 0.5)) / N;
+    if (y < -0.12) continue;
+    looks++;
+    const r = Math.sqrt(1 - y * y);
+    const D = [Math.cos(i * 2.399963) * r, y, Math.sin(i * 2.399963) * r];
+    const l = Math.hypot(D[0], D[2]) || 1;
+    const U = [D[2] / l, 0, -D[0] / l];
+    const V = [D[1] * U[2] - D[2] * U[1], D[2] * U[0] - D[0] * U[2], D[0] * U[1] - D[1] * U[0]];
+    depth.fill(-9);
+    for (const q of clouds)
+      for (let j = 0; j < q.length; j += 3)
+        for (const s of [1, -1]) {
+          const z = q[j + 2] * s;
+          const o = (((q[j] * U[0] + z * U[2]) / PX + W / 2) | 0) + (((q[j] * V[0] + (q[j + 1] - 0.35) * V[1] + z * V[2]) / PX + W / 2) | 0) * W;
+          const d = q[j] * D[0] + q[j + 1] * D[1] + z * D[2];
+          if (d > depth[o]) depth[o] = d;
+        }
+    for (let v = 0; v < count.length; v++) {
+      const j = v * 3;
+      if (count[v] > 200 || n[j] * D[0] + n[j + 1] * D[1] + n[j + 2] * D[2] < 0.05) continue;
+      const o = (((p[j] * U[0] + p[j + 2] * U[2]) / PX + W / 2) | 0) + (((p[j] * V[0] + (p[j + 1] - 0.35) * V[1] + p[j + 2] * V[2]) / PX + W / 2) | 0) * W;
+      if (p[j] * D[0] + p[j + 1] * D[1] + p[j + 2] * D[2] > depth[o] - 0.005) count[v]++;
+    }
+  }
+  // (what's glimpsed from one way only, through a crack, goes; the holes that leaves in what stays are closed by a blur)
+  const seen = smooth(body, Float32Array.from(count, (c) => Math.min(1, c / 3)), 1, 6);
+  const before = f.length / 3;
+  body = sub(body, (_, a, b, c) => seen[a] + seen[b] + seen[c] > 0.75);
+  log('seen from', looks, 'ways round:', body.f.length / 3, 'of', before);
+}
+/** Drop loose scraps under `least` triangles */
+function noScraps(m, least) {
+  const par = new Int32Array(m.p.length / 3).map((_, i) => i);
+  const root = (x) => {
+    while (par[x] !== x) x = par[x] = par[par[x]];
+    return x;
+  };
+  for (let i = 0; i < m.f.length; i += 3) {
+    par[root(m.f[i + 1])] = root(m.f[i]);
+    par[root(m.f[i + 2])] = root(m.f[i]);
+  }
+  const n = new Map();
+  for (let i = 0; i < m.f.length; i += 3) n.set(root(m.f[i]), (n.get(root(m.f[i])) ?? 0) + 1);
+  return sub(m, (_, a) => n.get(root(a)) >= least);
+}
+body = noScraps(body, 1500);
+log('no scraps', body.f.length / 3);
+
+/* ---------- Paint or trim, cut along a smooth line; the lamps; the door; the wing ---------- */
+
+const red = (m, times) => {
+  const n = m.p.length / 3;
+  return smooth(m, Float32Array.from({ length: n }, (_, v) => {
+    const [r, g, b] = [m.c[v * 3], m.c[v * 3 + 1], m.c[v * 3 + 2]];
+    return Math.max(-1, Math.min(1, ((r - Math.max(g, b)) / Math.max(r, 0.12) - 0.55) * 4));
+  }), 1, times);
+};
+// The normals: the smoothed surface's, so the cartoon's bands run clean
+{
+  // (the trim's woven bumps ironed out, the paint's edges kept; the cut down the middle stays on the middle)
+  const mid = Float32Array.from({ length: body.p.length / 3 }, (_, v) => (body.p[v * 3 + 2] < 1e-5 ? 1 : 0));
+  const r = red(body, 8);
+  const [a, b] = [smooth(body, body.p, 3, 2), smooth(body, body.p, 3, 10)];
+  body.p = a.map((x, i) => x + (b[i] - x) * Math.max(0, Math.min(1, 0.4 - r[(i / 3) | 0])));
+  mid.forEach((on, v) => on && (body.p[v * 3 + 2] = 0));
+}
+body.n = unit(smooth(body, normals(body), 3, 6));
+/** The middle's points on the middle, facing neither side: the two halves meet */
+const meet = (m) => {
+  for (let i = 2; i < m.p.length; i += 3) if (m.p[i] < 0.0004) (m.p[i] = 0), (m.n[i] = 0);
+  return m;
+};
+meet(body);
+/** Cut `m` by a field and mark each triangle with which side it's on, over the marks it has */
+const parts = { m: body, tag: new Uint8Array(body.f.length / 3) };
+function split(field, bit, only) {
+  const n = parts.m.p.length / 3;
+  // (each triangle's marks carried through the cut by a vertex-free walk: the cut keeps the triangles' order)
+  const d = Float32Array.from({ length: n }, (_, v) => field(v, parts.m));
+  const old = parts.m;
+  const oldTag = parts.tag;
+  const [m, side] = slice(old, d);
+  const tag = new Uint8Array(m.f.length / 3);
+  let j = 0;
+  const pos = (v) => (Math.abs(d[v]) < 1e-6 ? true : d[v] > 0);
+  for (let i = 0; i < old.f.length / 3; i++) {
+    const s = [pos(old.f[i * 3]), pos(old.f[i * 3 + 1]), pos(old.f[i * 3 + 2])];
+    const k = s[0] === s[1] && s[1] === s[2] ? 1 : 3;
+    for (let e = 0; e < k; e++, j++) tag[j] = oldTag[i] | (side[j] && (!only || only(oldTag[i])) ? bit : 0);
+  }
+  parts.m = m;
+  parts.tag = tag;
+}
+const PAINT = 1;
+const HEAD = 2;
+const DOOR_BIT = 8;
+const WING = 16;
+const BLACK = 32;
+/** A panel's shut line: a darker shade of the car's own paint, never a black strip (the owner's call) */
+const GROOVE = 64;
+/** What's inside the cabin: behind the street car's solid glass */
+const INSIDE = 128;
+{
+  const r = red(body, 14);
+  parts.m.wide = red(body, 70);
+  split((v) => r[v], PAINT);
+  // (what's thin and dark in the middle of paint)
+  split((v) => parts.m.wide[v] + 0.05, GROOVE, (t) => !(t & PAINT));
+  parts.tag = parts.tag.map((t) => (t & GROOVE ? t | PAINT : t));
+  const lum = smooth(parts.m, Float32Array.from({ length: parts.m.p.length / 3 }, (_, v) => {
+    const c = parts.m.c;
+    return (c[v * 3] + c[v * 3 + 1] + c[v * 3 + 2]) / 3;
+  }), 1, 6);
+  // The headlamps' slashes: what's bright by the nose
+  const p = () => parts.m.p;
+  split((v) => (p()[v * 3] > 0.95 && p()[v * 3 + 1] > 0.19 && p()[v * 3 + 1] < 0.38 && p()[v * 3 + 2] > 0.2 ? lum[v] - 0.36 : -1), HEAD);
+}
+{
+  const p = () => parts.m.p;
+  const n = () => parts.m.n;
+  // (nor is what's under the roof or the glass: the ceiling, the mirror, the windscreen's foot)
+  const top = new Map();
+  const col = (x, z) => Math.round(x / 0.012) * 1000 + Math.round(z / 0.012);
+  for (const m of [parts.m, glass.screen, glass.deck])
+    for (let i = 0; i < m.p.length; i += 3) top.set(col(m.p[i], m.p[i + 2]), Math.max(top.get(col(m.p[i], m.p[i + 2])) ?? -9, m.p[i + 1]));
+  // (the insides of its walls round the cabin aren't paint)
+  for (let t = 0; t < parts.tag.length; t++) {
+    const v = parts.m.f[t * 3] * 3;
+    const [x, y, z] = [p()[v], p()[v + 1], p()[v + 2]];
+    const up = Math.max(0, y - 0.42);
+    const under = x > -0.36 && x < 0.6 && z < 0.4 && y > 0.36 && y < (top.get(col(x, z)) ?? -9) - 0.012;
+    if (under) parts.tag[t] = (parts.tag[t] & ~(PAINT | GROOVE)) | INSIDE;
+    else if (x > -0.44 && x < 0.6 && z < 0.42 && y > 0.43 && n()[v + 2] * z + n()[v + 1] * up < 0) parts.tag[t] = (parts.tag[t] & ~(PAINT | GROOVE)) | INSIDE;
+    // (the crease down the middle of its roof is the car's colour: no black line there)
+    else if (n()[v + 1] > 0.4 && y > 0.6 && z < 0.06 && x > -0.4 && x < 0.07) parts.tag[t] |= PAINT;
+  }
+  // The door and the mirror on it
+  split((v) => {
+    const [x, y, z] = [p()[v * 3], p()[v * 3 + 1], p()[v * 3 + 2]];
+    const mirror = Math.min(z - 0.445, x - 0.14, 0.37 - x, y - 0.39, 0.6 - y);
+    return Math.max(z > 0.34 ? inPoly(DOOR, x, y) : -0.02, mirror);
+  }, DOOR_BIT);
+  // The wing: over the deck at the tail, its posts cut where they stand
+  split((v) => {
+    const [x, y] = [p()[v * 3], p()[v * 3 + 1]];
+    return Math.min(y - (0.515 + Math.max(0, x + 1.2) * 0.02), -0.9 - x);
+  }, WING);
+  // The windows' black frames, darker than the rest of the trim
+  const lum = smooth(parts.m, Float32Array.from({ length: parts.m.p.length / 3 }, (_, v) => (parts.m.c[v * 3] + parts.m.c[v * 3 + 1] + parts.m.c[v * 3 + 2]) / 3), 1, 6);
+  split((v) => (p()[v * 3] > -0.55 && p()[v * 3 + 1] > 0.44 ? 0.075 - lum[v] : -1), BLACK, (t) => !(t & PAINT));
+}
+log('marked', parts.m.f.length / 3);
+
+/* ---------- Brought down, and each part's colours on its points ---------- */
+
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const COLOURS = { trim: hex('#2a2838'), black: hex('#14121b'), head: hex('#fff6c8'), tail: hex('#ff2b2b') };
+/** Split the vertices where the marks change, so a colour's edge is a seam the reducing keeps */
+function seamed(m, tag, keep) {
+  const map = new Map();
+  const n = m.p.length / 3;
+  const idx = [];
+  const f = [];
+  const tags = [];
+  for (let t = 0; t < tag.length; t++) {
+    if (!keep(tag[t])) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = m.f[t * 3 + k];
+      const key = v + tag[t] * n;
+      let i = map.get(key);
+      if (i === undefined) map.set(key, (i = idx.push(v) - 1)), tags.push(tag[t]);
+      f.push(i);
+    }
+  }
+  const take = (a) => {
+    const o = new Float32Array(idx.length * 3);
+    idx.forEach((v, i) => o.set(a.subarray(v * 3, v * 3 + 3), i * 3));
+    return o;
+  };
+  return { p: take(m.p), n: take(m.n), tag: Float32Array.from(tags), f: Uint32Array.from(f) };
+}
+let out = [];
+const emit = (name, m, colour) => m.f.length && out.push({ name, p: m.p, n: m.n, c: colour, f: m.f });
+const colourOf = (tags) => {
+  const c = new Uint8Array(tags.length * 4).fill(255);
+  tags.forEach((t, i) => c.set(t & BLACK ? COLOURS.black : COLOURS.trim, i * 4));
+  return c;
+};
+const lift = (m) => {
+  for (let i = 1; i < m.p.length; i += 3) m.p[i] = raise(m.p[i]);
+  return m;
+};
+/** The inside of a skin: turned round and set in, joined to it along its open edges (the windows, the doorway) */
+function lining(m, thick, where) {
+  // (from what faces out only: some of the mesh's walls are double)
+  const { p, n, f } = m;
+  const key = (v) => `${Math.round(p[v * 3] * 1e5)},${Math.round(p[v * 3 + 1] * 1e5)},${Math.round(p[v * 3 + 2] * 1e5)}`;
+  const id = new Map();
+  const w = Array.from({ length: p.length / 3 }, (_, v) => {
+    const k = key(v);
+    if (!id.has(k)) id.set(k, v);
+    return id.get(k);
+  });
+  const P2 = [];
+  const F2 = [];
+  const made = new Map();
+  const inner = (v) => {
+    if (!made.has(v)) made.set(v, P2.push([0, 1, 2].map((c) => (c === 2 && p[v * 3 + 2] < 1e-4 ? 0 : p[v * 3 + c] - n[v * 3 + c] * thick))) - 1);
+    return made.get(v);
+  };
+  const count = new Map();
+  for (let i = 0; i < f.length; i += 3)
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [w[f[i + k]], w[f[i + ((k + 1) % 3)]]];
+      const e = a < b ? `${a}_${b}` : `${b}_${a}`;
+      count.set(e, (count.get(e) ?? 0) + 1);
+    }
+  for (let i = 0; i < f.length; i += 3) {
+    const t = [w[f[i]], w[f[i + 1]], w[f[i + 2]]];
+    if (!t.every((v) => where(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]) && n[v * 3 + 2] * p[v * 3 + 2] + n[v * 3 + 1] * Math.max(0, p[v * 3 + 1] - 0.42) > 0.35 * Math.hypot(p[v * 3 + 2], Math.max(0, p[v * 3 + 1] - 0.42)))) continue;
+    F2.push(inner(t[0]), inner(t[2]), inner(t[1]));
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [t[k], t[(k + 1) % 3]];
+      if (count.get(a < b ? `${a}_${b}` : `${b}_${a}`) !== 1 || (p[a * 3 + 2] < 1e-4 && p[b * 3 + 2] < 1e-4)) continue;
+      const [oa, ob] = [a, b].map((v) => P2.push([p[v * 3], p[v * 3 + 1], p[v * 3 + 2]]) - 1);
+      F2.push(ob, oa, inner(a), ob, inner(a), inner(b));
+    }
+  }
+  const r = { p: Float32Array.from(P2.flat()), f: Uint32Array.from(F2) };
+  r.n = normals(r);
+  return r;
+}
+const marks = parts.tag.map((t) => t & ~INSIDE);
+const TRIS = { body: 12000, door: 2000, wing: 900, wheel: 2600 };
+for (const [name, bit] of [['body', 0], ['door', DOOR_BIT], ['wing', WING]]) {
+  const mine = (t) => (name === 'body' ? !(t & DOOR_BIT) && (!(t & WING) || t & DOOR_BIT) : name === 'door' ? t & DOOR_BIT : t & WING && !(t & DOOR_BIT));
+  const all = lift(reduce(noScraps(seamed(parts.m, marks, mine), 60), TRIS[name], 0.01, 0.35, name !== 'door'));
+  all.n = unit(all.n);
+  const pick = (test) => sub(all, (_, a) => test(all.tag[a]));
+  const paint = pick((t) => t & PAINT);
+  emit(`${name}-paint`, paint, Uint8Array.from({ length: paint.tag.length * 4 }, (_, i) => (i % 4 < 3 && paint.tag[i >> 2] & GROOVE ? 153 : 255)));
+  const trim = pick((t) => !(t & (PAINT | HEAD)));
+  emit(`${name}-trim`, trim, colourOf(trim.tag));
+  if (name === 'body') {
+    emit('panels', lift(panels), colourOf(Float32Array.from({ length: panels.p.length / 3 }, () => BLACK)));
+    emit('head', pick((t) => t & HEAD && !(t & PAINT)));
+    // The tail lamps: a blade along each recess's upper lip, turning down at its inner end
+    const LIP = [[0.236, -1.243], [0.28, -1.236], [0.32, -1.225], [0.36, -1.211], [0.4, -1.198], [0.44, -1.168], [0.462, -1.142]];
+    const p = [];
+    const f = [];
+    const slab = (pts) => {
+      // (pts: [z, x, y under, y over]; its face to the back, its thickness under it)
+      const o = p.length / 3;
+      for (const [z, x, y0, y1] of pts) p.push(x - 0.013, y0, z, x - 0.013, y1, z, x + 0.02, y0, z, x + 0.02, y1, z);
+      const quad = (a, b, c, d) => f.push(o + a, o + b, o + c, o + a, o + c, o + d);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [a, b] = [i * 4, i * 4 + 4];
+        quad(a, b, b + 1, a + 1);
+        quad(a + 1, b + 1, b + 3, a + 3);
+        quad(a, a + 2, b + 2, b);
+      }
+      const e = (pts.length - 1) * 4;
+      quad(0, 1, 3, 2);
+      quad(e, e + 2, e + 3, e + 1);
+    };
+    slab(LIP.map(([z, x]) => [z, x, 0.383, 0.398]));
+    slab([[0.222, -1.25, 0.352, 0.366], [0.236, -1.243, 0.352, 0.398], [0.25, -1.24, 0.366, 0.398]]);
+    const blade = { p: Float32Array.from(p), f: Uint32Array.from(f) };
+    blade.n = normals(blade);
+    emit('tail', blade);
+    emit('body-lining', lining(all, 0.014, (x, y, z) => x > -0.44 && x < 0.62 && y > 0.1 && !(x > 0.45 && z > 0.42)));
+  }
+  if (name === 'door') emit('door-lining', lining(all, 0.018, (x, y, z) => z < 0.56 && !(z > 0.45 && y > 0.46)));
+}
+for (const [k, g] of Object.entries(glass)) {
+  g.n = normals(g);
+  const m = lift(reduce(g, 260, 0.02, 0.1));
+  m.n = normals(m);
+  emit(`glass-${k}`, m);
+}
+
+/* ---------- The wheel's colours: the tyre, the rim, the hub, the disc ---------- */
+let wheelOf;
+{
+  const m = wheelPart;
+  for (let i = 0; i < m.p.length; i += 3) {
+    m.p[i] -= REAR[0];
+    m.p[i + 1] -= REAR[1];
+  }
+  let [z0, z1, r1] = [9, -9, 0];
+  for (let i = 0; i < m.p.length; i += 3) {
+    z0 = Math.min(z0, m.p[i + 2]);
+    z1 = Math.max(z1, m.p[i + 2]);
+    r1 = Math.max(r1, Math.hypot(m.p[i], m.p[i + 1]));
+  }
+  for (let i = 2; i < m.p.length; i += 3) m.p[i] -= (z0 + z1) / 2;
+  log('wheel radius', r1.toFixed(4), 'width', (z1 - z0).toFixed(4));
+  m.n = unit(smooth(m, normals(m), 3, 3));
+  const lum = smooth(m, Float32Array.from({ length: m.p.length / 3 }, (_, v) => (m.c[v * 3] + m.c[v * 3 + 1] + m.c[v * 3 + 2]) / 3), 1, 5);
+  const rd = red(m, 5);
+  // (the rim is what's grey inside the tyre; the disc, red in the picture, behind it)
+  const field = Float32Array.from({ length: lum.length }, (_, v) => Math.min((0.171 - Math.hypot(m.p[v * 3], m.p[v * 3 + 1])) * 8, rd[v] > 0 ? 0.2 : lum[v] - 0.2));
+  const [cutM, side] = slice({ ...m, rd }, field);
+  const tag = side.map((s, t) => {
+    if (!s) return Math.hypot(cutM.p[cutM.f[t * 3] * 3], cutM.p[cutM.f[t * 3] * 3 + 1]) > 0.166 ? 0 : 1;
+    // (what's deep behind the spokes, its caliper, is dark: it would turn with them)
+    return cutM.rd[cutM.f[t * 3]] > 0 ? 3 : cutM.p[cutM.f[t * 3] * 3 + 2] < 0.035 ? 1 : 2;
+  });
+  wheelOf = (tris, SIDES, street) => {
+  // (the street's: only the spokes' faces, over a dark plate)
+  const shown = street ? tag.map((k, t) => (k === 2 && [0, 1, 2].some((c) => cutM.n[cutM.f[t * 3 + c] * 3 + 2] > 0.25) ? 2 : 0)) : tag;
+  const w = reduce(noScraps(seamed(cutM, shown, (k) => k > 0), street ? 1200 : 150), tris, street ? 0.12 : 0.03, 0.2);
+  const palette = [hex('#17151f'), hex('#2a2838'), hex('#ffffff'), hex('#8e8aa3')];
+  const c = new Uint8Array(w.tag.length * 4).fill(255);
+  w.tag.forEach((t, i) => c.set(palette[t], i * 4));
+  // (the rim's points marked by their alpha: the game gives them the rim's own colour)
+  w.tag.forEach((t, i) => (c[i * 4 + 3] = t === 2 ? 0 : 255));
+  w.n = unit(w.n);
+  // The tyre and the rim's lip turned on a lathe, truly round: [radius, z, colour, smooth from the last]
+  const h = 0.0923;
+  const [TYRE, WALL, LIP] = [[...palette[0], 255], [...hex('#3e3a4c'), 255], [255, 255, 255, 0]];
+  const rings = street ? [
+    [[0.166, h - 0.02], [0.17, h - 0.001], [0.176, h - 0.006], LIP],
+    [[0.174, h - 0.004], [0.197, h - 0.001], TYRE],
+    [[0.197, h - 0.001], [0.203, h - 0.002], WALL],
+    [[0.203, h - 0.002], [0.2185, h - 0.026], [0.2185, -h + 0.026], [0.19, -h], TYRE],
+    [[0.001, h - 0.05], [0.17, h - 0.05], [...palette[1], 255]],
+    [[0.166, h - 0.05], [0.166, h - 0.02], [...palette[1], 255]],
+  ] : [
+    [[0.166, h - 0.02], [0.166, h - 0.004], [0.173, h - 0.001], [0.176, h - 0.006], LIP],
+    [[0.174, h - 0.006], [0.182, h - 0.001], [0.197, h - 0.001], TYRE],
+    [[0.197, h - 0.001], [0.2, h + 0.0008], [0.203, h - 0.002], WALL],
+    [[0.203, h - 0.002], [0.213, h - 0.012], [0.2185, h - 0.03], [0.2185, h - 0.075], TYRE],
+    [[0.216, h - 0.075], [0.216, h - 0.083], WALL],
+    [[0.2185, h - 0.083], [0.2185, h - 0.102], TYRE],
+    [[0.216, h - 0.102], [0.216, h - 0.11], WALL],
+    [[0.2185, h - 0.11], [0.2185, -h + 0.03], [0.213, -h + 0.012], [0.19, -h], [0.15, -h], TYRE],
+    [[0.15, -h], [0.02, -h], TYRE],
+    [[0.162, -h + 0.02], [0.166, h - 0.02], [...palette[1], 255]],
+  ];
+  const [q, qn, qc, qf] = [[], [], [], []];
+  for (const ring of rings) {
+    const col = ring.at(-1);
+    const line = ring.slice(0, -1);
+    const o = q.length / 3;
+    line.forEach(([rad, z], i) => {
+      const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]];
+      // (out of the tyre: to the left of the way the line runs, which is from the face round to the back)
+      let [nr, nz] = [-(b[1] - a[1]), b[0] - a[0]];
+      if (ring === rings.at(-1)) [nr, nz] = [-1, 0];
+      const l = Math.hypot(nr, nz) || 1;
+      for (let s = 0; s <= SIDES; s++) {
+        const an = (s / SIDES) * Math.PI * 2;
+        q.push(Math.cos(an) * rad, Math.sin(an) * rad, z);
+        qn.push((Math.cos(an) * nr) / l, (Math.sin(an) * nr) / l, nz / l);
+        qc.push(...col);
+      }
+    });
+    for (let i = 0; i < line.length - 1; i++)
+      for (let s = 0; s < SIDES; s++) {
+        const a = o + i * (SIDES + 1) + s;
+        const b = a + SIDES + 1;
+        const tri = [a, b, a + 1, b, b + 1, a + 1];
+        // (wound to face the way its normals do)
+        const e = [0, 1, 2].map((k) => [q[b * 3 + k] - q[a * 3 + k], q[(a + 1) * 3 + k] - q[a * 3 + k]]);
+        const cr = [e[1][0] * e[2][1] - e[2][0] * e[1][1], e[2][0] * e[0][1] - e[0][0] * e[2][1], e[0][0] * e[1][1] - e[1][0] * e[0][1]];
+        qf.push(...(cr[0] * qn[a * 3] + cr[1] * qn[a * 3 + 1] + cr[2] * qn[a * 3 + 2] > 0 ? tri : tri.reverse()));
+      }
+  }
+  const n0 = w.p.length / 3;
+  const join = (T, a, b) => T.from([...a, ...b]);
+  emit('wheel', { p: join(Float32Array, w.p, q), n: join(Float32Array, w.n, qn), f: join(Uint32Array, w.f, qf.map((i) => i + n0)) }, join(Uint8Array, c, qc));
+  };
+  wheelOf(TRIS.wheel, 32, false);
+}
+
+/* ---------- Written: small whole numbers, packed with meshopt (glb.ts reads it) ---------- */
+
+function write(OUT) {
+const bufs = [];
+let size = 0;
+const json = { asset: { version: '2.0', generator: 'scripts/car-model.mjs' }, extensionsUsed: ['EXT_meshopt_compression', 'KHR_mesh_quantization'], extensionsRequired: ['EXT_meshopt_compression', 'KHR_mesh_quantization'], scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [{}], accessors: [], bufferViews: [], buffers: [] };
+let plain = 0;
+const viewOf = (bytes, count, stride, mode) => {
+  const packed = Encoder.encodeGltfBuffer(bytes, count, stride, mode);
+  json.bufferViews.push({ buffer: 1, byteOffset: plain, byteLength: bytes.byteLength, ...(mode === 'ATTRIBUTES' ? { byteStride: stride } : {}), extensions: { EXT_meshopt_compression: { buffer: 0, byteOffset: size, byteLength: packed.length, byteStride: stride, count, mode } } });
+  plain += (bytes.byteLength + 3) & ~3;
+  const pad = (4 - (packed.length % 4)) % 4;
+  bufs.push(Buffer.from(packed), Buffer.alloc(pad));
+  size += packed.length + pad;
+  return json.bufferViews.length - 1;
+};
+const accessor = (a) => json.accessors.push(a) - 1;
+let total = 0;
+for (const o of out) {
+  const f = Uint32Array.from(o.f);
+  const [remap, count] = Encoder.reorderMesh(f, true, true);
+  const lo = [0, 1, 2].map((k) => o.p.reduce((m, x, i) => (i % 3 === k ? Math.min(m, x) : m), 9));
+  const hi = [0, 1, 2].map((k) => o.p.reduce((m, x, i) => (i % 3 === k ? Math.max(m, x) : m), -9));
+  const span = Math.max(...hi.map((h, k) => h - lo[k])) || 1;
+  const pos = new Uint16Array(count * 4);
+  const nor = new Int8Array(count * 4);
+  const col = new Uint8Array(count * 4);
+  for (let v = 0; v < remap.length; v++) {
+    const t = remap[v];
+    if (t === 0xffffffff) continue;
+    for (let k = 0; k < 3; k++) {
+      pos[t * 4 + k] = Math.round(((o.p[v * 3 + k] - lo[k]) / span) * 65535);
+      nor[t * 4 + k] = Math.round(Math.max(-1, Math.min(1, o.n[v * 3 + k])) * 127);
+    }
+    if (o.c) col.set(o.c.subarray(v * 4, v * 4 + 4), t * 4);
+  }
+  const small = count < 65536;
+  const at = { POSITION: accessor({ bufferView: viewOf(new Uint8Array(pos.buffer), count, 8, 'ATTRIBUTES'), componentType: 5123, normalized: true, count, type: 'VEC3', min: [0, 0, 0], max: hi.map((h, k) => (h - lo[k]) / span) }), NORMAL: accessor({ bufferView: viewOf(new Uint8Array(nor.buffer), count, 4, 'ATTRIBUTES'), componentType: 5120, normalized: true, count, type: 'VEC3' }) };
+  if (o.c) at.COLOR_0 = accessor({ bufferView: viewOf(col, count, 4, 'ATTRIBUTES'), componentType: 5121, normalized: true, count, type: 'VEC4' });
+  const ix = small ? Uint16Array.from(f) : f;
+  const indices = accessor({ bufferView: viewOf(new Uint8Array(ix.buffer), f.length, small ? 2 : 4, 'TRIANGLES'), componentType: small ? 5123 : 5125, count: f.length, type: 'SCALAR' });
+  json.meshes.push({ name: o.name, primitives: [{ attributes: at, indices, material: 0 }] });
+  json.nodes.push({ name: o.name, mesh: json.meshes.length - 1, translation: lo, scale: [span, span, span] });
+  json.scenes[0].nodes.push(json.nodes.length - 1);
+  total += f.length / 3;
+  log(o.name.padEnd(12), f.length / 3, 'triangles', count, 'points');
+}
+json.buffers = [{ byteLength: size }, { byteLength: plain, extensions: { EXT_meshopt_compression: { fallback: true } } }];
+let head = Buffer.from(JSON.stringify(json));
+head = Buffer.concat([head, Buffer.alloc((4 - (head.length % 4)) % 4, 32)]);
+const top = Buffer.alloc(20);
+top.write('glTF', 0);
+top.writeUInt32LE(2, 4);
+top.writeUInt32LE(28 + head.length + size, 8);
+top.writeUInt32LE(head.length, 12);
+top.write('JSON', 16);
+const bin = Buffer.alloc(8);
+bin.writeUInt32LE(size, 0);
+bin.write('BIN\0', 4);
+fs.writeFileSync(OUT, Buffer.concat([top, head, bin, ...bufs]));
+log(OUT, (28 + head.length + size) / 1024, 'KB,', total, 'triangles in the half');
+}
+write(OUT);
+
+/* ---------- The street's: the same shapes in one piece and far fewer triangles ---------- */
+
+const STREET = { body: 1700, glass: { screen: 100, deck: 16, side: 100 }, wheel: 260 };
+const FAR = { body: 520, wing: 60 };
+/** Who's drawn in the glass, seen from the side [x, y] and from the front [z, y] (carinside.ts's seat): the driver's head, shoulders and headrest */
+const SEEN = {
+  side: { head: [-0.055, 0.6, 0.06, 0.07], rest: [-0.17, 0.585, 0.045, 0.055], torso: [-0.075, 0.44, 0.1, 0.105] },
+  screen: { head: [0.185, 0.6, 0.065, 0.06], rest: [0.185, 0.6, 0.06, 0.05], torso: [0.185, 0.45, 0.13, 0.09] },
+};
+{
+  const tail = out.find((o) => o.name === 'tail');
+  out = [];
+  // What's over each spot, for what's in the cabin and the engine's bay
+  const { p, n, f } = parts.m;
+  const top = new Map();
+  const col = (x, z) => Math.round(x / 0.012) * 1000 + Math.round(z / 0.012);
+  for (const m of [parts.m, glass.screen, glass.deck]) for (let i = 0; i < m.p.length; i += 3) top.set(col(m.p[i], m.p[i + 2]), Math.max(top.get(col(m.p[i], m.p[i + 2])) ?? -9, m.p[i + 1]));
+  // Its colours as marks: 0 trim, 1 paint, 2 a shut line in the paint, 4 the headlamps; 9 left out: what's behind the solid
+  // glass, and the dark floor
+  const kind = parts.tag.map((t, i) => {
+    if (t & INSIDE) return 9;
+    if (t & PAINT) return t & GROOVE ? 2 : 1;
+    if (t & HEAD) return 4;
+    const v = f[i * 3] * 3;
+    const [x, y, z] = [p[v], p[v + 1], p[v + 2]];
+    const cabin = x > -0.26 && x < 0.5 && z < 0.4 && y > 0.12 && y < 0.46 - Math.max(0, x - 0.2) * 0.5 && y < (top.get(col(x, z)) ?? -9) - 0.03;
+    return cabin || (y < 0.2 && n[v + 1] < -0.5) ? 9 : 0;
+  });
+  const all = lift(reduce(noScraps(seamed(parts.m, kind, (k) => k < 9), 300), STREET.body, 0.05, 0.35, true));
+  all.n = unit(all.n);
+  const pick = (test) => sub(all, (_, a) => test(all.tag[a]));
+  const paint = pick((k) => k === 1 || k === 2);
+  emit('paint', paint, Uint8Array.from({ length: paint.tag.length * 4 }, (_, i) => (i % 4 < 3 && paint.tag[i >> 2] === 2 ? 153 : 255)));
+  const trim = pick((k) => k !== 1 && k !== 2);
+  const flat = (n, col) => Uint8Array.from({ length: n * 4 }, (_, i) => [...col, 255][i % 4]);
+  emit('trim', trim, Uint8Array.from({ length: trim.tag.length * 4 }, (_, i) => [...(trim.tag[i >> 2] === 4 ? COLOURS.head : COLOURS.trim), 255][i % 4]));
+  const dark = lift(reduce({ ...panels }, 60, 0.05, 0.1));
+  dark.n = normals(dark);
+  emit('panels', dark, flat(dark.p.length / 3, COLOURS.black));
+  emit('tail', tail, flat(tail.p.length / 3, COLOURS.tail));
+  // The glass, cut along who's behind it; the marks (red on its points, 0 to 3: glass, driver, headrest, highlight) are the
+  // game's to colour: a driver in the traffic, nobody in a parked one
+  for (const [name, g0] of Object.entries(glass)) {
+    let g = { p: g0.p, n: g0.n, f: g0.f };
+    let mark = new Uint8Array(g.f.length / 3);
+    const cut = (field, k) => {
+      const d = Float32Array.from({ length: g.p.length / 3 }, (_, v) => field(g.p[v * 3], raise(g.p[v * 3 + 1]), g.p[v * 3 + 2]));
+      const [m, side] = slice(g, d);
+      const to = new Uint8Array(m.f.length / 3);
+      const pos = (v) => (Math.abs(d[v]) < 1e-6 ? true : d[v] > 0);
+      let j = 0;
+      for (let i = 0; i < g.f.length; i += 3) {
+        const [a, b, c] = [pos(g.f[i]), pos(g.f[i + 1]), pos(g.f[i + 2])];
+        for (let e = a === b && b === c ? 1 : 3; e > 0; e--, j++) to[j] = side[j] ? k : mark[i / 3];
+      }
+      [g, mark] = [m, to];
+    };
+    const seen = SEEN[name];
+    if (seen) {
+      const across = (x, z) => (name === 'side' ? x : z);
+      const oval = ([a, b, ra, rb]) => (x, y, z) => 1 - Math.hypot((across(x, z) - a) / ra, (y - b) / rb);
+      if (name === 'screen') cut((x, y, z) => 0.02 - Math.abs(z - 0.045 - (y - 0.5) * 0.12), 3);
+      cut(oval(seen.rest), 2);
+      cut(oval(seen.torso), 1);
+      cut(oval(seen.head), 1);
+    }
+    const m = lift(reduce(seamed(g, mark, () => true), STREET.glass[name], 0.05, 0.1, true));
+    m.n = unit(m.n);
+    emit(`glass-${name}`, m, Uint8Array.from({ length: m.tag.length * 4 }, (_, i) => (i % 4 ? 255 : m.tag[i >> 2])));
+  }
+  wheelOf(STREET.wheel, 16, true);
+
+  // From far away (and the phones' parked ones): a skin shrunk onto it, seen along its length: at each step (NX) the
+  // outermost point round its middle (NA), from under the floor up over the roof; then the wing, and plain round wheels.
+  // In two: what takes the car's paint, and what doesn't
+  const [NX, NA] = [132, 72];
+  const [X0, X1] = [-1.3, 1.31];
+  const bodyOnly = (i) => !(parts.tag[i] & WING);
+  const pts = [];
+  const add = (m, of, use) => {
+    for (let t = 0; t < m.f.length / 3; t++) {
+      if (!use(t)) continue;
+      const c = [0, 1, 2].map((k) => [0, 1, 2].reduce((q, e) => q + m.p[m.f[t * 3 + e] * 3 + k] / 3, 0));
+      // (the door mirrors left off)
+      if (c[2] > 0.445 && c[0] > 0.14 && c[0] < 0.4 && c[1] > 0.4) continue;
+      pts.push([...c, of(t)]);
+    }
+  };
+  add(parts.m, (t) => (kind[t] === 1 || kind[t] === 2 ? 1 : kind[t] === 4 ? 4 : 0), bodyOnly);
+  for (const g of Object.values(glass)) add(g, () => 3, () => true);
+  const low = new Float32Array(NX).fill(9);
+  const high = new Float32Array(NX).fill(-9);
+  const step = (x) => Math.max(0, Math.min(NX - 1, Math.floor(((x - X0) / (X1 - X0)) * NX)));
+  for (const [x, y] of pts) (low[step(x)] = Math.min(low[step(x)], y)), (high[step(x)] = Math.max(high[step(x)], y));
+  let mid = Array.from(low, (l, i) => l + (high[i] - l) * 0.42);
+  for (let k = 0; k < 6; k++) mid = mid.map((v, i) => (mid[Math.max(0, i - 1)] + v + mid[Math.min(NX - 1, i + 1)]) / 3);
+  const R = new Float32Array(NX * NA);
+  const T = new Uint8Array(NX * NA);
+  for (const [x, y, z, k] of pts) {
+    const i = step(x);
+    const j = Math.min(NA - 1, Math.floor(((Math.atan2(y - mid[i], z) + Math.PI / 2) / Math.PI) * NA));
+    const r = Math.hypot(y - mid[i], z);
+    if (r > R[i * NA + j]) (R[i * NA + j] = r), (T[i * NA + j] = k);
+  }
+  // (an empty step takes its neighbours'; one that stands out from all round it, or falls in, is brought back)
+  for (let pass = 0; pass < 3; pass++) {
+    const [r0, t0] = [R.slice(), T.slice()];
+    for (let i = 0; i < NX; i++)
+      for (let j = 0; j < NA; j++) {
+        const near = [];
+        const votes = [0, 0, 0, 0, 0, 0];
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+          const q = Math.max(0, Math.min(NX - 1, i + a)) * NA + Math.max(0, Math.min(NA - 1, j + b));
+          if (r0[q]) near.push(r0[q]), votes[t0[q]]++;
+        }
+        if (!near.length) continue;
+        near.sort((a, b) => a - b);
+        R[i * NA + j] = near[near.length >> 1];
+        // (the lamps' thin lines are kept as they are)
+        if (t0[i * NA + j] < 4 || !r0[i * NA + j]) T[i * NA + j] = votes.indexOf(Math.max(...votes));
+      }
+  }
+  const skin = { p: [], f: [] };
+  const tags = [];
+  for (let i = 0; i < NX; i++)
+    for (let j = 0; j <= NA; j++) {
+      const an = (j / NA) * Math.PI - Math.PI / 2;
+      const r = (R[i * NA + Math.max(0, j - 1)] + R[i * NA + Math.min(NA - 1, j)]) / 2;
+      skin.p.push(X0 + ((i + 0.5) / NX) * (X1 - X0), Math.max(0.05, mid[i] + Math.sin(an) * r), j % NA ? Math.cos(an) * r : 0);
+    }
+  for (let i = 0; i < NX - 1; i++)
+    for (let j = 0; j < NA; j++) {
+      const a = i * (NA + 1) + j;
+      const b = a + NA + 1;
+      skin.f.push(a, b, a + 1, b, b + 1, a + 1);
+      tags.push(T[i * NA + j], T[i * NA + j]);
+    }
+  // Its ends closed
+  for (const i of [0, NX - 1]) {
+    const c = skin.p.push(X0 + ((i + 0.5) / NX) * (X1 - X0), mid[i], 0) / 3 - 1;
+    for (let j = 0; j < NA; j++) {
+      const a = i * (NA + 1) + j;
+      skin.f.push(...(i ? [c, a + 1, a] : [c, a, a + 1]));
+      tags.push(T[i * NA + j]);
+    }
+  }
+  const whole = { p: Float32Array.from(skin.p), f: Uint32Array.from(skin.f) };
+  whole.n = normals(whole);
+  const far = [lift(reduce(seamed(whole, tags, () => true), FAR.body, 0.02, 0.15, true))];
+  const wing = reduce(noScraps(seamed(parts.m, parts.tag.map((t) => (t & WING ? (t & PAINT ? 1 : 0) : 9)), (k) => k < 9), 1200), FAR.wing, 0.2, 0.1, true);
+  far.push(lift(wing));
+  // The tail lamps' blades, stood out of the skin
+  far.push({ p: tail.p.map((v, i) => (i % 3 ? v : v - 0.03)), n: tail.n, f: Uint32Array.from(tail.f), tag: new Float32Array(tail.p.length / 3).fill(5) });
+  // The wheels: a tyre with a silver face and five dark gaps
+  const round = { p: [], n: [], tag: [], f: [] };
+  const disc = (cx, r, z, side, k, from = 0, to = Math.PI * 2, r0 = 0) => {
+    const o = round.p.length / 3;
+    const steps = Math.max(1, Math.round(((to - from) / (Math.PI * 2)) * 14));
+    for (let q = 0; q <= steps; q++)
+      for (const rr of [r0, r]) {
+        const an = from + ((to - from) * q) / steps;
+        round.p.push(cx + Math.cos(an) * rr, REAR[1] + Math.sin(an) * rr, z);
+        round.n.push(0, 0, side);
+        round.tag.push(k);
+      }
+    for (let q = 0; q < steps; q++) round.f.push(o + q * 2, o + q * 2 + 1, o + q * 2 + 3, o + q * 2, o + q * 2 + 3, o + q * 2 + 2);
+  };
+  for (const cx of [REAR[0], FRONT[0]]) {
+    const o = round.p.length / 3;
+    for (let q = 0; q <= 14; q++)
+      for (const z of [0.38, 0.565]) {
+        const an = (q / 14) * Math.PI * 2;
+        round.p.push(cx + Math.cos(an) * 0.2185, REAR[1] + Math.sin(an) * 0.2185, z);
+        round.n.push(Math.cos(an), Math.sin(an), 0);
+        round.tag.push(6);
+      }
+    for (let q = 0; q < 14; q++) round.f.push(o + q * 2, o + q * 2 + 2, o + q * 2 + 1, o + q * 2 + 1, o + q * 2 + 2, o + q * 2 + 3);
+    disc(cx, 0.2185, 0.565, 1, 6);
+    disc(cx, 0.17, 0.572, 1, 7);
+    for (let k = 0; k < 5; k++) disc(cx, 0.148, 0.579, 1, 6, k * 1.2566 + 0.3, k * 1.2566 + 0.98, 0.05);
+  }
+  far.push({ p: Float32Array.from(round.p), n: Float32Array.from(round.n), tag: Float32Array.from(round.tag), f: Uint32Array.from(round.f) });
+  const FAR_COLOURS = { 0: COLOURS.trim, 3: hex('#5cc8e8'), 4: COLOURS.head, 5: COLOURS.tail, 6: hex('#17151f'), 7: hex('#b9bfd2') };
+  for (const [name, use] of [['far-paint', (k) => k === 1], ['far-trim', (k) => k !== 1]]) {
+    const some = far.map((m) => sub(m, (_, a) => use(m.tag[a])));
+    const o = { p: [], n: [], f: [], c: [] };
+    for (const m of some) {
+      const at = o.p.length / 3;
+      o.p.push(...m.p);
+      o.n.push(...unit(m.n));
+      for (const v of m.f) o.f.push(v + at);
+      for (const k of m.tag) o.c.push(...(FAR_COLOURS[k] ?? [255, 255, 255]), 255);
+    }
+    emit(name, { p: Float32Array.from(o.p), n: Float32Array.from(o.n), f: Uint32Array.from(o.f) }, Uint8Array.from(o.c));
+  }
+  write(OUT.replace('.glb', '-street.glb'));
+}

@@ -2,6 +2,8 @@
 // them; the city's clock runs at each shot's speed, set at a cut where a shot says and never back; a followed thing's
 // frame, what runs on the clock followed from it, riding and aiming; cards and fades come and go inside their shots; and every film is
 // sound: its shots in order, its cards short, and its camera inside the wall and over the ground all the way through.
+import { catches, doorAt, lampsAt, SWING } from '../src/scripts/city3d/rowstage';
+import { alongRow, inRow, LAST, ROW_Y, WALL } from '../src/scripts/city3d/tallowrow';
 import { CANVAS, fightRun, stateAt, UNDER_SHED } from '../src/scripts/city3d/filmfight';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -138,6 +140,8 @@ test('every film is sound: its shots, short cards, inside the wall and over the 
       const sub = shotAt(f, t).shot.follow?.subject;
       if (sub?.kind === 'range') assert.ok(pos[1] >= groundUnder(pos[0], pos[2]) + RANGE_OVER - 1e-6, `${f.id} at ${t.toFixed(2)} s: in the street`);
       else if (sub?.kind === 'race') assert.ok(pos[1] > subjectPose(f, sub, t)!.y + 0.15, `${f.id} at ${t.toFixed(2)} s: in the track`);
+      // (down Tallow Row: inside its street, over its cobbles and under its vault)
+      else if (shotAt(f, t).shot.id === 'row') assert.ok(inRow(...pos) && Math.abs(alongRow(pos[0], pos[2]).u) < WALL - 0.4 && pos[1] > ROW_Y + 0.5, `${f.id} at ${t.toFixed(2)} s: in its walls`);
       else {
         // (a camera of its own in the shed, at ringside: as low as a ring camera, Phase 4f)
         const shed = pos[0] > UNDER_SHED.x0 && pos[0] < UNDER_SHED.x1 && pos[2] > UNDER_SHED.z0 && pos[2] < UNDER_SHED.z1 && pos[1] < UNDER_SHED.y;
@@ -287,7 +291,7 @@ test("the trailer cuts straight into the movement: nothing on screen waits to be
         const st = [stateAt(fight.degen, fightTime(f, t) * 60), stateAt(fight.foe, fightTime(f, t) * 60)];
         const busy = st.some((x) => x.move || x.moving > 0.05) || swings.some((x) => x >= at && x < at + 0.33);
         assert.ok(busy || cam > 0.15, `${what}: nobody's moving`);
-      } else if (['five', 'bump', 'line'].includes(s.id)) {
+      } else if (['way', 'row', 'five', 'bump', 'line'].includes(s.id)) {
         // (someone walking in, or all of them walking: Phase 4g)
         assert.ok(f.props!.some((p) => onScreen(f, p, t) && propAt(f, p, t).speed > 0.3), `${what}: they're standing there`);
       } else if (sub?.kind !== 'car') assert.ok(cam > (s.id === 'corner' ? 0.3 : 3), `${what}: the camera at ${cam}`);
@@ -352,16 +356,27 @@ test('the phone cut keeps what each of its own cameras is on inside the tall pic
   });
 });
 
-test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, the fight, the three of them after it, the finale, and its phone cut", () => {
+test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, the way down, the fight, the three of them after it, the finale, and its phone cut", () => {
   const f = filmById('trailer')!;
   const len = filmLength(f);
-  assert.ok(len > 80 && len < 95, `${len} s`);
+  const near2 = (a: number, b: number) => Math.abs(a - b) < 0.011;
+  assert.ok(len > 80 && len < 98, `${len} s`);
   // (the scenes one after another, none on screen at once, in that order)
   const range = actionSpan(f, 'range')!;
   const race = actionSpan(f, 'race')!;
   const fight = actionSpan(f, 'fight')!;
   assert.ok(range[0] > 25 && range[1] <= race[0] + 1e-9 && race[1] <= fight[0] + 1e-9 && fight[1] < len);
   // (the three of them after it: Phase 4g; each shot opening and ending on them already moving, their hands met in it)
+  // (Lot 9's way down between the race and the fight, the owner's picks of 2026-12-27: the boards swinging as it cuts in,
+  // his way in clear of them; the dark, then its lamps in turn, all in the shot; and its ending never given away)
+  const start = (id: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === id)).reduce((t, s) => t + s.dur, 0);
+  assert.deepEqual(f.shots.map((s) => s.id).slice(f.shots.findIndex((s) => s.id === 'flag')).slice(0, 4), ['flag', 'way', 'row', 'club']);
+  const row = f.row!;
+  assert.ok(doorAt(row, start('way') + 0.1) - doorAt(row, start('way')) > 0.1 && doorAt(row, start('way')) < SWING * 0.5 && doorAt(row, start('row')) > SWING * 0.9);
+  assert.ok(near2(row.way![0], start('way')) && near2(row.way![1], start('row')));
+  const caught = catches(row);
+  assert.ok(caught.length === LAST - 1 && caught[0] > start('row') && caught[0] < start('row') + 0.5 && caught[caught.length - 1] < start('club') - 0.5, `${caught}`);
+  assert.ok(row.last === undefined && row.home === undefined && row.up === undefined && lampsAt(row, start('club'))[LAST] === 0);
   assert.deepEqual(f.shots.slice(-5).map((s) => s.id), ['win', 'five', 'bump', 'line', 'finale']);
   const cut = (id: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === id)).reduce((t, s) => t + s.dur, 0);
   const who = (id: string) => f.props!.find((p) => p.id === id)!;
@@ -399,7 +414,7 @@ test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, th
     for (const s of g.shots) {
       const k = s.follow?.subject.kind;
       const t = g.shots.slice(0, g.shots.indexOf(s)).reduce((a, x) => a + x.dur, 0) + 0.01;
-      assert.equal(skyAt(g, t).time, k === 'range' || k === 'race' || ['corner', 'five', 'bump', 'line'].includes(s.id) ? 'sunset' : 'night', `${g.id}/${s.id}`);
+      assert.equal(skyAt(g, t).time, s.id === 'way' ? 'dusk' : k === 'range' || k === 'race' || ['corner', 'five', 'bump', 'line'].includes(s.id) ? 'sunset' : 'night', `${g.id}/${s.id}`);
     }
   // (the phone cut: the same shots, no bars, its lenses opened up and still a lens)
   const p = filmById('trailer-phone')!;

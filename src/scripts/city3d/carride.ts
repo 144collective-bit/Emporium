@@ -177,7 +177,7 @@ export function rideOn(car: Car, m: Moving) {
   const tune = SPRINGS[s.id];
   const sp = newSprings();
   const ground = [0, 0, 0, 0];
-  const rest = m.wheels.map((w) => w.position.y);
+  const rest = m.rest;
   const [rb, , fr, fb] = s.cabin;
   /** The body pitches and rolls about the axles' height; the cabin's middle (the rain's hole) */
   const pivot = new THREE.Vector3(0, s.r, 0);

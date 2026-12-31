@@ -28,7 +28,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLACKOUT, GLASS, bodyShape, build, cabinLine, cabinRoundOf, carGeometry, carMaterials, clip, extrude, glassTops, merge, roundSegs, sculpt, solids, topAt, wheelGeometry, wheelSpots, type Car } from './cars';
-import { IN_CAR as DRIVER_SCALE, INTERIORS, hollowFrom, hollowTo, type Interior } from './carinside';
+import { IN_CAR as DRIVER_SCALE, INTERIORS, type Interior } from './carinside';
+import { hollowFrom, hollowTo } from './carhollow';
 import type { CarSpec } from './carspec';
 import { CALIPER, brakes, caliperGeometry, inward, paintAll } from './carparts';
 import type { Degen } from './character';
@@ -37,6 +38,7 @@ import { rideOn } from './carride';
 import { bareOf, STOCK_PARTS } from './carlook';
 import { cleanLook, type PlayerCar } from './mycar';
 import { dress } from './carstyle';
+import { carShape, wear, type Worn } from './carmesh';
 import { ANKLE_H, HIP_HEIGHT, holdOn, reachArm, reachLeg, torsoFrame } from './skeleton';
 
 type V2 = [number, number];
@@ -596,6 +598,8 @@ export interface Moving {
   body: THREE.Group;
   /** The wheels' pivots (cars.ts `wheelSpots()`'s order) */
   wheels: THREE.Object3D[];
+  /** The height each wheel rests at (carmesh.ts sets its own model's) */
+  rest: number[];
   /** The front doors about their hinges (rotation.y), the driver's then the passenger's, if it has them */
   doors: THREE.Object3D[];
   /** The steering wheel (rotation.x), the gauges' needles (speed, revs; rotation.x), the wipers (rotation.y) */
@@ -626,15 +630,27 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
   const body = new THREE.Group();
   const wheels: THREE.Object3D[] = [];
   let paint: THREE.Material | null = null;
+  const worn = { heads: [], tails: [], turns: [], doors: [] } as unknown as Worn;
+  const lamps = [model.head.length, model.head.length + model.tail.length];
+  let lens = 0;
   for (const c of [...car.group.children]) {
     const m = c as THREE.Mesh;
+    // (the indicators' lenses, a hidden group a side till they flash: not wheels; the right's first)
+    if (c.type === 'Group' && !c.visible) {
+      worn.turns.unshift(c.children[0] as THREE.Mesh);
+      body.add(c);
+      continue;
+    }
     if (c.type === 'Group' && c.children[0]) {
       (c.children[0] as THREE.Mesh).geometry = sh.wheel;
       wheels.push(c);
       continue;
     }
-    if (m.geometry === model.paint) (m.geometry = sh.paint), (paint = m.material as THREE.Material);
-    else if (m.geometry === model.detail) m.geometry = sh.detail;
+    if (m.geometry === model.paint) (m.geometry = sh.paint), (paint = m.material as THREE.Material), (worn.paint = m);
+    else if (m.geometry === model.detail) (m.geometry = sh.detail), (worn.detail = m);
+    // (createCar's order after them: the headlamps, then the tail lamps)
+    else if (lens < lamps[0]) lens++, worn.heads.push(m);
+    else if (lens < lamps[1]) lens++, worn.tails.push(m);
     body.add(c);
   }
   car.group.add(body);
@@ -646,9 +662,13 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
     to.add(m);
     return m;
   };
-  const glass = (g: THREE.BufferGeometry, to: THREE.Object3D) => (fx(mesh(g, glassMat(), to, false)).renderOrder = 1);
-  glass(sh.glass, body);
-  mesh(sh.inside.all, detail);
+  const glass = (g: THREE.BufferGeometry, to: THREE.Object3D) => {
+    const m = fx(mesh(g, glassMat(), to, false));
+    m.renderOrder = 1;
+    return m;
+  };
+  worn.glass = glass(sh.glass, body);
+  worn.inside = mesh(sh.inside.all, detail);
   mesh(sh.inside.dash, dashMat(), body, false);
   // The steering wheel on its column, the needles in their gauges
   const pivot = (at: THREE.Vector3Tuple, tilt: number) => {
@@ -680,10 +700,7 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
       const door = new THREE.Object3D();
       door.position.set(n.door.hinge, 0, ((i ? 1 : -1) * s.W) / 2);
       body.add(door);
-      mesh(d.paint, paint, door);
-      mesh(d.detail, detail, door);
-      glass(d.glass, door);
-      if (d.inside) mesh(d.inside, detail, door);
+      worn.doors.push({ paint: mesh(d.paint, paint, door), detail: mesh(d.detail, detail, door), glass: glass(d.glass, door), inside: d.inside && mesh(d.inside, detail, door) });
       doors.push(door);
     }
 
@@ -731,8 +748,17 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
     toTorso.compose(g.position, g.quaternion, g.scale).multiply(torsoFrame(p, toTorso.clone())).invert();
     hands(0);
   };
-  rideOn(car, { body, wheels, doors, steer, needles, wipers, hands, driver: () => driver });
+  const rest = wheels.map((w) => w.position.y);
+  rideOn(car, { body, wheels, rest, doors, steer, needles, wipers, hands, driver: () => driver });
   // Dressed as the garage left it (vehicle plan Phase 5)
   if (paint && s.id in STOCK_PARTS) dress(car, look, { body, wheels, doors, paint, low: o.low });
+  // A car made from a model takes its shapes when its file is in (carmesh.ts); the code-built one till then
+  Object.assign(worn, { wheels, rest, wipers });
+  carShape(s, n)
+    ?.then((shape) => {
+      wear(worn, shape, s, look, [HEADLINER, CARD]);
+      o.ready(car.group);
+    })
+    .catch(() => {});
   o.ready(car.group);
 }

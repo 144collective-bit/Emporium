@@ -7,7 +7,8 @@
 // the driver's door between two of the body's seams, wide enough to get in.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { INTERIORS, IN_CAR_SITTER as SITTER, beltAt, hollowFrom, hollowTo, roofAt, type V3 } from '../src/scripts/city3d/carinside';
+import { INTERIORS, IN_CAR_SITTER as SITTER, beltAt, roofAt, type V3 } from '../src/scripts/city3d/carinside';
+import { hollowFrom, hollowTo } from '../src/scripts/city3d/carhollow';
 import { DRAWN as CARS } from '../src/scripts/city3d/carspec';
 
 const MODELS = Object.values(CARS);

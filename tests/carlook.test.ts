@@ -24,8 +24,7 @@ import {
   isStock,
   kitFit,
   sameLook,
-  topOf,
-} from '../src/scripts/city3d/carlook';
+  topOf, MADE } from '../src/scripts/city3d/carlook';
 import { CARS } from '../src/scripts/city3d/carspec';
 import { INTERIORS } from '../src/scripts/city3d/carinside';
 import { MARK_IDS } from '../src/scripts/net/profile-data';
@@ -89,7 +88,9 @@ test('every part of the kit fits every model', () => {
     const f = kitFit(s);
     const half = s.L / 2;
     // The splitter at the nose, under the bumper, no wider than the car and a bit
-    assert.ok(Math.abs(f.splitter.x - half) < 0.05 && f.splitter.y > 0.02 && f.splitter.y < s.clr + 0.02, `${id}: splitter`);
+    // (a car made from a model has its own nose and sills: tests/carmesh.test.ts measures the kit against them)
+    const made = MADE[id];
+    assert.ok((made || Math.abs(f.splitter.x - half) < 0.05) && f.splitter.y > 0.02 && f.splitter.y < s.clr + 0.02, `${id}: splitter`);
     assert.ok(f.splitter.w <= s.W, `${id}: splitter's width`);
     // The skirts between the arches (clear of the tyres), under the doors' bottom edge, over the ground
     const k = f.skirts;
@@ -98,7 +99,7 @@ test('every part of the kit fits every model', () => {
     assert.ok(k.y0 > 0.02 && k.y1 > k.y0 + 0.03, `${id}: skirts over the ground`);
     const door = INTERIORS[id].door;
     if (door) assert.ok(k.y1 < door.y0, `${id}: the door swings clear over the skirts`);
-    assert.ok(k.z > s.W / 2 && k.z < s.W / 2 + 0.06, `${id}: skirts just proud of the sides`);
+    assert.ok(made || (k.z > s.W / 2 && k.z < s.W / 2 + 0.06), `${id}: skirts just proud of the sides`);
     // The diffuser at the tail
     assert.ok(Math.abs(f.diffuser.x + half) < 0.08 && f.diffuser.w < s.W, `${id}: diffuser`);
     // The spoiler on the car's top at its back, inside its width

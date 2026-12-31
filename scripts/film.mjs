@@ -10,11 +10,15 @@
 //   FILM_SIZE=1920x1080      the picture's size (default 1280x720)
 //   FILM_FROM=6 FILM_TO=10.5 only these seconds (a cut to check)
 //   FILM_STILLS=0.5,7,12     only stills at these seconds, as PNGs in film/<id>-stills/ (the framing, quickly)
+//   FILM_MUSIC=0             without its music (filmscore.ts: the trailer's and its phone cut's; other films have none)
+//   FILM_MUSIC=only          its music alone, as a WAV (to hear it, or lay it under stretches joined up), in seconds
 //   CHROMIUM_PATH=...        the browser (default: Playwright's own, else /opt/pw-browsers/chromium)
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 
 const arg = process.argv[2] ?? 'trailer';
@@ -30,6 +34,33 @@ const log = (...a) => console.log('[film]', ...a);
 const fps = Number(process.env.FILM_FPS ?? 30);
 const [width, height] = (process.env.FILM_SIZE ?? '1280x720').split('x').map(Number);
 const stills = process.env.FILM_STILLS?.split(',').map(Number).filter(Number.isFinite);
+
+/* ---------- Its music ---------- */
+/** The film's music over these seconds of it, made here and written as a WAV (null: it has none, or none's wanted) */
+async function music(filmId, from, to) {
+  if (process.env.FILM_MUSIC === '0') return null;
+  // (the golf course's ground's maker first, as the tests have it: scripts/test.mjs)
+  const src = "import './golfbake'; import { filmById } from './films'; import { filmMusic } from './filmscore'; import { wavOf } from '../music/synth'; export const wav = (id, a, b) => { const f = filmById(id); const m = f && filmMusic(f, a, b); return m ? wavOf(m) : null; };";
+  const r = await build({ stdin: { contents: src, resolveDir: resolve('src/scripts/city3d'), loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', packages: 'external', loader: { '.glb': 'empty' }, logLevel: 'error' });
+  // (beside the project's own packages, so what's left as imports is found)
+  const file = resolve(`film/.music-${process.pid}.mjs`);
+  mkdirSync(resolve('film'), { recursive: true });
+  writeFileSync(file, r.outputFiles[0].text);
+  try {
+    const bytes = (await import(pathToFileURL(file).href)).wav(filmId, from, to);
+    if (!bytes) return null;
+    const wav = resolve(`film/${filmId}-music.wav`);
+    writeFileSync(wav, bytes);
+    return wav;
+  } finally {
+    rmSync(file, { force: true });
+  }
+}
+if (process.env.FILM_MUSIC === 'only') {
+  const wav = await music(id, process.env.FILM_FROM && Number(process.env.FILM_FROM), process.env.FILM_TO && Number(process.env.FILM_TO));
+  log(wav ? `its music: ${wav}` : 'it has no music');
+  process.exit(wav ? 0 : 1);
+}
 
 /* ---------- The built site, served ---------- */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.ktx2': 'image/ktx2', '.bin': 'application/octet-stream', '.woff2': 'font/woff2' };
@@ -116,6 +147,16 @@ try {
     }
     ff.stdin.end();
     await done;
+    const wav = fromFile ? null : await music(film.id, first / fps, last / fps);
+    if (wav) {
+      const silent = file.replace(/\.mp4$/, '-silent.mp4');
+      renameSync(file, silent);
+      const mux = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', file], { stdio: 'inherit' });
+      await new Promise((r, j) => mux.on('close', (c) => (c === 0 ? r() : j(new Error(`ffmpeg exited ${c}`)))));
+      rmSync(silent);
+      rmSync(wav);
+      log('its music laid under it');
+    }
     log(`done: ${file}`);
   }
   if (errors.length) log(`page errors:\n  ${errors.join('\n  ')}`);

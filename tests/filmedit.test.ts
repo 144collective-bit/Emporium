@@ -133,6 +133,10 @@ test("what's kept in the browser reads back sound, whatever was stored", () => {
   assert.equal(films.length, FILMS.length);
   for (const f of films) assert.deepEqual(filmProblems(f), []);
   assert.deepEqual(films[0], FILMS[0]);
+  // (the way down's: anything wrong in it left out, and nobody under the street but down there)
+  const down = { ...FILMS[0], row: { open: 'x', way: [9, 2], lamps: { at: 5, each: NaN } }, props: [{ id: 'd', name: 'D', kind: 'degen', keys: [{ at: 1, x: 0, z: 0, lift: -5 }, { at: 3, x: 1, z: 0 }] }] };
+  const up = cleanFilm(down)!;
+  assert.ok(up.row === undefined && !up.props![0].keys[0].lift);
   // (a broken key or card left out, a number out of range brought in)
   const bad = cleanFilm({ id: 'b', shots: [{ dur: 999, keys: [{ at: 0, pos: [0, 5, 0], target: [9, 5, 0], fov: 400 }, { at: 1, pos: 'x' }], speed: 50, cards: [{ kind: 'title', from: 0, to: 1, text: 'Hi' }, { from: 'x' }] }] })!;
   assert.equal(bad.shots[0].dur, 60);

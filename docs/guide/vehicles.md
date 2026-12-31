@@ -98,7 +98,7 @@ keep it up to date when what it describes changes.
   repeaters, the diamond badge, windscreen highlights, brake discs and
   calipers, and Phase 10's wipers at rest, the brake lamp over the rear window, the doors' bottom edges, reflectors, reversing lamps and an aerial fin; desktops also sidewall rings, projectors, fog lamps, running lights and lamp dividers), and
   fits your car out (`fitOut()`: hollow where you see in, `hollowFrom()` /
-  `hollowTo()` in carinside.ts; its glass see-through in the FX layer; the
+  `hollowTo()` in carhollow.ts; its glass see-through in the FX layer; the
   inside from `INTERIORS`; Degen at the wheel through `car.seat()`, which
   drive.ts calls on getting in). Phase 2 (moving parts and the driver's
   eye view) is built, in the same chunk: the springs' rules are
@@ -175,6 +175,21 @@ keep it up to date when what it describes changes.
 
 ## The garage and your car (3D walk mode)
 
+- **The Hyper Comet is a model** (`docs/car-models-plan.md`): your own one's
+  body is the owner's Meshy mesh, `src/assets/models/hyper-comet.glb`, made
+  by `scripts/car-model.mjs` and worn by `carmesh.ts` (`wear()`) on the
+  meshes `fitOut()` makes, once its file's in; the code-built car shows till
+  then. The traffic's and the parked ones wear a far lighter cut of the same
+  mesh, `hyper-comet-street.glb` (about 9,200 triangles, solid glass, the
+  driver cut into it), put into the fleets' own geometries by
+  `carstreet.ts` (`street()`, `dress()`; its lamps' spots are `LAMPS`);
+  its far form (about 1,750 triangles) goes into the far cars' one mesh the
+  same way (`refar()`: each with a twin for what its paint doesn't colour).
+  Where the mesh isn't the
+  box its numbers draw, `MODELS` (the wheels) and carlook.ts `MADE` (the
+  kit, the door number) say so; its seat and seams are in `SEATS` and
+  carspec.ts. Its rims in their stock style are the mesh's, in any colour;
+  the garage's other styles are `rimWheel()`'s, sized up to its arches.
 - `drive.ts` drives one vehicle at a time, your car or your kart (both can
   be out: "Get in" takes the nearest; `carState` / `inCar` are the car's
   own; `recallKart()` sends the kart to the pits).

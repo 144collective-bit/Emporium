@@ -162,16 +162,22 @@ function caravan(scene: THREE.Scene) {
 export function makeRow(scene: THREE.Scene, film: Film) {
   const s = film.row!;
   const way = s.open === undefined ? null : caravan(scene);
-  const row: Row | null = way ? null : tallowRow(scene);
+  // (the caravan's own scene never goes down there; the trailer has them both)
+  const row: Row | null = way && !s.lamps ? null : tallowRow(scene);
+  const by = (t: number) => !s.way || (t >= s.way[0] && t < s.way[1]);
   const wick: Wick | null = s.up ? makeWick(false) : null;
-  if (way) power.fill = FILL;
+  if (way && by(0)) power.fill = FILL;
   if (wick) {
     scene.add(wick.g);
     quiet.rect = EMPTY;
   }
   return {
     pose(t: number) {
-      way?.set(doorAt(s, t), stairLight(s, t));
+      if (way) {
+        way.set(doorAt(s, t), stairLight(s, t));
+        way.g.visible = by(t);
+        power.fill = by(t) ? FILL : 0;
+      }
       if (!row) return;
       row.light(lampsAt(s, t));
       row.home(homeAt(s, t));

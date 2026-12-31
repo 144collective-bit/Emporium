@@ -28,6 +28,8 @@ import { RANGE_GUNS, RANGE_MARK, RANGE_WHO, rangeFraming, type FilmRange, type R
 import type { WeaponId } from './combat-sim';
 import { RACE_COURSES, RACE_MOST, RACE_WHO, raceFraming, raceRun, trackside, type FilmRace, type RaceWho } from './filmrace';
 import type { Course2Id } from './kartcircuit2';
+import type { RowStage } from './rowstage';
+import { inRow, ROW_Y } from './tallowrow';
 
 /** A framing to ride with a thing from (Follow it): where the camera is and what it looks at, in the thing's own frame
  * (forward, up, right) */
@@ -511,10 +513,12 @@ function putProp(f: Film, id: string, fn: (p: Prop) => Prop | null): Film {
   props[i] = next;
   return { ...f, props };
 }
+/** How far down a thing can be there: under the street only down Tallow Row (the trailer's), else on the ground */
+const lowest = (x: number, z: number) => (inRow(x, ROW_Y + 1, z) ? ROW_Y : 0);
 const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act; ride?: Ride; car?: string; moment?: FilmMoment; on?: V3; over?: FilmOver; lookAt?: string; with?: PropKey['with']; along?: true }, stop?: boolean): PropKey => {
   const k: PropKey = { at: r2(at), x: r2(pt.x), z: r2(pt.z) };
-  const lift = r2(clamp(pt.lift ?? 0, 0, MAX_LIFT));
-  if (lift >= 0.05) k.lift = lift;
+  const lift = r2(clamp(pt.lift ?? 0, lowest(pt.x, pt.z), MAX_LIFT));
+  if (Math.abs(lift) >= 0.05) k.lift = lift;
   if (stop || pt.ride) k.stop = true;
   // (one of a ride, an act or a moment)
   if (pt.ride) k.ride = pt.ride;
@@ -1052,6 +1056,25 @@ function cleanRace(v: unknown, len: number): FilmRace | undefined {
   return g;
 }
 
+/** The way down's as stored (the trailer's: the caravan's boards, Tallow Row's lamps), in the film; anything wrong, none */
+function cleanRow(v: unknown, len: number): RowStage | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  const r: RowStage = {};
+  const open = num(o.open, 0, len);
+  if (open !== undefined) r.open = open;
+  if (Array.isArray(o.way)) {
+    const [a, b] = [num(o.way[0], 0, len), num(o.way[1], 0, len)];
+    if (a !== undefined && b !== undefined && b > a) r.way = [a, b];
+  }
+  if (o.lamps && typeof o.lamps === 'object') {
+    const l = o.lamps as Record<string, unknown>;
+    const [at, each] = [num(l.at, 0, len), num(l.each, 0.05, 10)];
+    if (at !== undefined && each !== undefined) r.lamps = { at, each };
+  }
+  return r.open === undefined && !r.lamps ? undefined : r;
+}
+
 /** A film's range scene as stored (Phase 6): a gun of the Armoury's, a mark in the world, a whole seed, in the film;
  * anything wrong, none */
 function cleanRange(v: unknown, len: number): FilmRange | undefined {
@@ -1103,7 +1126,7 @@ function cleanProp(v: unknown, len: number): Prop | null {
     if (at === undefined || x === undefined || z === undefined) continue;
     if (keys.length && at - keys[keys.length - 1].at < SAME_KEY) continue;
     const key: PropKey = { at, x, z };
-    const lift = num(kk.lift, 0, MAX_LIFT);
+    const lift = num(kk.lift, lowest(key.x, key.z), MAX_LIFT);
     if (lift) key.lift = lift;
     if (kk.stop === true) key.stop = true;
     if (kind === 'degen' && RIDES.includes(kk.ride as Ride)) {
@@ -1253,6 +1276,8 @@ export function cleanFilm(v: unknown): Film | null {
   if (fight) f.fight = fight;
   if (range) f.range = range;
   if (race) f.race = race;
+  const row = cleanRow(o.row, len);
+  if (row) f.row = row;
   const clock = num(o.clock, 0, 1e11);
   if (clock !== undefined) f.clock = clock;
   // (a shot setting the clock in a film without one: the film is given one)

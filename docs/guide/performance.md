@@ -9,7 +9,8 @@ keep it up to date when what it describes changes.
   once a second (`builtShows()`). Sound is always off until the visitor
   turns it on. Its ticks run on the first frame, with the time held at 0,
   and again once the sky has settled somewhere a step on (`stillticks.ts`, DOM-free,
-  `tests/stillticks.test.ts`; the owner's call, 2026-11-20): nothing moves,
+  `tests/stillticks.test.ts`; the owner's call, 2026-11-20; its people picked again for the view each frame, character.ts
+  `look()`, `tests/stillcrowd.test.ts`: drawn once and kept, all 850 of them were 29 million triangles a frame): nothing moves,
   but what follows the sky catches up when the time or weather changes
   later (the menu's, the live hour's, the review shots' night): the murk
   past the wall darkening, the districts' night lights. Before, they kept

@@ -81,15 +81,18 @@ jobs:
           retention-days: 30
 
       # The live site: the finished build, as one commit on the `deploy` branch (its whole history is
-      # this one build, replaced each time). Hostinger deploys that branch as it is, with no build of its
-      # own. Not when the textures weren't made: the live site keeps the last good build instead.
+      # this one build, replaced each time). Hostinger runs this site as a Node.js app and builds whatever
+      # branch it watches, so it needs a package.json: the finished site goes in dist/, beside a package.json
+      # with nothing to install, whose "build" only checks the site is there. Hostinger's settings (npm,
+      # "build", dist) are the same as for main, and only dist/ is put online.
+      # Not when the textures weren't made: the live site keeps the last good build instead.
       - name: Publish to the deploy branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.bake.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          grep -q 'id="city-tex"' dist/index.html || { echo "dist/index.html has no texture list: not published"; exit 1; }
-          cd dist
+          bash scripts/pack-deploy.sh dist "$RUNNER_TEMP/deploy"
+          cd "$RUNNER_TEMP/deploy"
           git init -q -b deploy
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

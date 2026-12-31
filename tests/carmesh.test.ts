@@ -1,0 +1,117 @@
+// The cars made from a model (carmesh.ts, docs/car-models-plan.md): the Hyper Comet's file read into the game's
+// pieces fits the car's own numbers (carspec.ts), stands on the road, has its two halves meet, its doors hang from
+// their hinges and its triangles stay within what the plan allows.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, statSync } from 'node:fs';
+import * as THREE from 'three';
+import { shapeOf, without } from '../src/scripts/city3d/carmesh';
+import { DRAWN } from '../src/scripts/city3d/carspec';
+import { doorPanel, kitFit } from '../src/scripts/city3d/carlook';
+import { INTERIORS } from '../src/scripts/city3d/carinside';
+
+const FILE = 'src/assets/models/hyper-comet.glb';
+const s = DRAWN.super;
+const n = INTERIORS.super;
+const file = readFileSync(FILE);
+const shape = await shapeOf(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer, { url: '', front: 0.71, rear: -0.826, z: 0.475, r: 0.2185 }, s, n);
+const box = (g: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute);
+const tris = (g: THREE.BufferGeometry) => g.attributes.position.count / 3;
+const near = (a: number, b: number, by: number, what: string) => assert.ok(Math.abs(a - b) < by, `${what}: ${a.toFixed(3)} by ${b}`);
+
+test('the Hyper Comet is as long and as wide as its numbers, over the road and even about its middle', () => {
+  const b = shape.body(true);
+  const all = box(b.paint).union(box(b.detail));
+  near(all.max.x - all.min.x, s.L, 0.06, 'length');
+  assert.ok(all.max.z - all.min.z < s.W + 0.06 && all.max.z - all.min.z > s.W - 0.12, 'width');
+  near(all.max.z, -all.min.z, 1e-3, 'its two sides');
+  assert.ok(all.min.y > 0.02 && all.max.y < 0.8, `off the road, under the roofs' height (${all.min.y}, ${all.max.y})`);
+});
+
+test('its wheels are round, stand on the road and turn about their middle', () => {
+  const w = box(shape.wheel('#ffffff'));
+  for (const v of [w.max.x, -w.min.x, w.max.y, -w.min.y]) near(v, 0.2185, 0.004, 'radius');
+});
+
+test('its rims take the garage\'s colour', () => {
+  const has = (g: THREE.BufferGeometry, hex: string) => {
+    const c = new THREE.Color(hex);
+    const a = g.attributes.color;
+    return Array.from({ length: a.count }, (_, i) => Math.abs(a.getX(i) - c.r) + Math.abs(a.getY(i) - c.g) + Math.abs(a.getZ(i) - c.b) < 0.01).some(Boolean);
+  };
+  assert.ok(has(shape.wheel('#ff00aa'), '#ff00aa'));
+  assert.ok(!has(shape.wheel('#00ff11'), '#ff00aa'));
+});
+
+test('every triangle faces the way its normals say, on both sides', () => {
+  const [a, b, c, m, q] = Array.from({ length: 5 }, () => new THREE.Vector3());
+  for (const g of [shape.body(true).paint, shape.doors[0].paint, shape.doors[1].paint, shape.glass]) {
+    const { position: p, normal } = g.attributes;
+    let wrong = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i), b.fromBufferAttribute(p, i + 1), c.fromBufferAttribute(p, i + 2);
+      m.subVectors(b, a).cross(q.subVectors(c, a));
+      let dot = 0;
+      for (let k = 0; k < 3; k++) dot += m.dot(q.fromBufferAttribute(normal, i + k));
+      if (dot < 0) wrong++;
+    }
+    assert.ok(wrong / tris(g) < 0.03, `${wrong} of ${tris(g)} inside out`);
+  }
+});
+
+test('its doors hang from their hinges between the shut lines, one a side', () => {
+  const d = n.door!;
+  for (const [i, door] of shape.doors.entries()) {
+    const b = box(door.paint);
+    const side = i ? 1 : -1;
+    near(b.max.x, 0, 0.06, 'the front edge at the hinge');
+    near(b.min.x, d.back - d.hinge, 0.06, 'the back edge');
+    // (from its hinge on the outside of the skin, inward but for the mirror)
+    assert.ok(side * (side > 0 ? b.min.z : b.max.z) < 0, 'the skin is inside the hinge');
+  }
+});
+
+test('the garage can take its wing off, and its lamps are at its ends', () => {
+  assert.ok(tris(shape.body(false).paint) < tris(shape.body(true).paint));
+  assert.ok(box(shape.body(false).detail).max.y <= box(shape.body(true).detail).max.y);
+  assert.ok(box(shape.head).min.x > 0.9 && box(shape.tail).max.x < -1);
+  assert.ok(box(shape.turn[0]).max.z < 0 && box(shape.turn[1]).min.z > 0, 'an indicator a side, the left first');
+});
+
+test('it stays light: its triangles and its file', () => {
+  const b = shape.body(true);
+  const total = tris(b.paint) + tris(b.detail) + tris(shape.glass) + tris(shape.head) + tris(shape.tail) + shape.doors.reduce((t, d) => t + tris(d.paint) + tris(d.detail) + tris(d.glass), 0) + 4 * tris(shape.wheel('#ffffff'));
+  assert.ok(total > 25000 && total < 55000, `${total} triangles`);
+  assert.ok(statSync(FILE).size < 220 * 1024);
+});
+
+test('what this body has of its own is left out of the inside', () => {
+  const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+  const c = new THREE.Color('#c8c3d6');
+  const col = new Float32Array(36 * 3);
+  for (let i = 0; i < 18; i++) c.toArray(col, i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  assert.equal(tris(without(g, ['#c8c3d6'])), 6);
+});
+
+test('the garage\'s kit meets its real nose and sills, and the number fits its door', () => {
+  const b = shape.body(false);
+  const f = kitFit(s);
+  const most = (keep: (x: number, y: number, z: number) => boolean, of: 0 | 2) => {
+    let out = -9;
+    for (const g of [b.paint, b.detail]) {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) if (keep(p.getX(i), p.getY(i), p.getZ(i))) out = Math.max(out, p.array[i * 3 + of]);
+    }
+    return out;
+  };
+  // The splitter's blade (0.15 long from 0.08 behind its x) starts under the lip at its corner and comes out past it
+  const lip = most((_, y, z) => y < 0.14 && Math.abs(Math.abs(z) - f.splitter.w / 2) < 0.04, 0);
+  assert.ok(f.splitter.x - 0.08 < lip, `the splitter's back (${(f.splitter.x - 0.08).toFixed(3)}) is under the lip (${lip.toFixed(3)})`);
+  const sill = most((x, y) => x > -0.2 && x < f.skirts.x1 && y < f.skirts.y1 + 0.03, 2);
+  assert.ok(f.skirts.x1 < 0.71 - 0.2185 && f.skirts.x0 > -0.826 + 0.2185, 'the skirts are clear of the tyres');
+  assert.ok(f.skirts.z > sill && f.skirts.z < sill + 0.05, `the skirts (${f.skirts.z}) are on the sills (${sill.toFixed(3)})`);
+  const p = doorPanel(s);
+  const d = box(shape.doors[1].paint);
+  assert.ok(p.x > n.door!.back + 0.1 && p.x < n.door!.hinge - 0.1 && p.y - p.h / 2 > d.min.y - 0.05, 'the panel is on the door');
+});
