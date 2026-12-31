@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BLAST, NADE, blastDamage, blastDir, blastGore, exposed, flyGrenade, grenadeWorld, newGrenade, toss, type GrenadeWorld } from '../src/scripts/city3d/grenade';
-import { carBoxes, inCar } from '../src/scripts/city3d/cover';
+import { carBoxes, inParked } from '../src/scripts/city3d/cover';
+import { PLAYER_BIKES, PLAYER_KARTS } from '../src/scripts/city3d/vehicleids';
 import { rayBoxes } from '../src/scripts/city3d/solids';
 import { createSim } from '../src/scripts/city3d/combat-sim';
 import { GORE, PVP, createPvp, type V } from '../src/scripts/city3d/pvp-sim';
@@ -65,10 +66,10 @@ test('a parked car sends it back too, and it can lie on the roof; one left on to
       assert.ok(fly({ x: 0, y: 0.6, z: 40 }, v, w).p.z > 46, 'past where it stood');
       w.cars = [car];
       const g = fly({ x: 0, y: 0.6, z: 40 }, v, w);
-      assert.ok(g.p.z < 44 && g.bounces > 0 && !inCar(car, g.p), `${id} ${yaw}: ${g.p.z}`);
+      assert.ok(g.p.z < 44 && g.bounces > 0 && !inParked(car, g.p), `${id} ${yaw}: ${g.p.z}`);
       // (dropped on the roof: it stays up there or rolls off, never into it)
       const top = fly({ x: 0, y: 3, z: 44 }, { x: 0.2, y: 0, z: 0 }, w);
-      assert.ok(!inCar(car, top.p), `${id} from above`);
+      assert.ok(!inParked(car, top.p), `${id} from above`);
       assert.ok(top.p.y > 0.15 + carBoxes(id)[0][4] || Math.hypot(top.p.x, top.p.z - 44) > 0.4, `${id}: on it or off it`);
     }
   w.cars = [{ k: 'car', id: 'van', at: [0, 0.15, 44, 0] }];
@@ -78,6 +79,26 @@ test('a parked car sends it back too, and it can lie on the roof; one left on to
   const a = fly(toss(at, ahead).p, toss(at, ahead).v, w);
   const b = fly(toss(at, ahead).p, toss(at, ahead).v, w, 1 / 25);
   assert.ok(Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z) < 1e-6);
+});
+
+test('a parked bike or kart sends it back as well, over it it goes by, and it never ends up in one', () => {
+  const w = grenadeWorld();
+  w.ground = () => 0.15;
+  for (const [k, ids] of [['bike', PLAYER_BIKES], ['kart', PLAYER_KARTS]] as const)
+    for (const id of ids) {
+      for (const yaw of [0, 0.6, Math.PI / 2]) {
+        const it = { k, id, at: [0, 0.15, 44, yaw] as const };
+        w.cars = [it];
+        // (rolled at its back end, or at a kart's seat, low and hard)
+        const x = yaw ? 0 : -0.25;
+        const g = fly({ x, y: 0.3, z: 42 }, { x: 0, y: 0.4, z: 12 }, w);
+        assert.ok(g.p.z < 44 && g.bounces > 0 && !inParked(it, g.p), `${id} ${yaw}: ${g.p.z}`);
+        assert.ok(!inParked(it, fly({ x: 0, y: 3, z: 44 }, { x: 0.2, y: 0, z: 0 }, w).p), `${id} ${yaw}: from above`);
+        assert.ok(fly({ x, y: 1.2, z: 42 }, { x: 0, y: 2, z: 13 }, w).p.z > 45, `${id} ${yaw}: over it`);
+      }
+      w.cars = [{ k, id, at: [0, 0.15, 44, 0] }];
+      assert.ok(fly({ x: -0.25, y: 0.25, z: 44 }, { x: 0, y: 0, z: 9 }, w).p.z > 45, `${id}: let out`);
+    }
 });
 
 test('on the city itself: it never ends up in a wall, under the ground or out of the world', () => {

@@ -2,7 +2,7 @@
 // behind the shooter never stops theirs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BIKE_BOXES, carBoxes, clearOf, coverFrom, inCar, KART_BOXES, rayParked, type Left } from '../src/scripts/city3d/cover';
+import { BIKE_BOXES, carBoxes, clearOf, coverFrom, KART_BOXES, rayParked, type Left } from '../src/scripts/city3d/cover';
 import { CARS } from '../src/scripts/city3d/carspec';
 import { KART_SIZE } from '../src/scripts/city3d/mykart';
 import { PLAYER_BIKES, PLAYER_CARS, PLAYER_KARTS } from '../src/scripts/city3d/vehicleids';
@@ -119,8 +119,6 @@ test('a shot stops on a parked bike or kart as it is drawn: not over it, not pas
   const aim = (y: number) => coverFrom(feet, { x: -0.3, y, z: -2 }, Z, 40, [{ k: 'bike', id: 'streetbike', at: [0, 0, 5, 0] }]);
   assert.ok(aim(0.3) < 8);
   assert.equal(aim(CHEST), 40);
-  // A grenade does not bounce off one
-  assert.ok(!inCar({ k: 'bike', id: 'atv', at: [0, 0, 0, 0] }, { x: 0, y: 0.2, z: 0 }));
 });
 
 test("a bike's boxes are its drawn outline, from the side", async () => {
