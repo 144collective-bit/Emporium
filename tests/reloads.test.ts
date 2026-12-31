@@ -7,7 +7,7 @@ import { withRetry } from '../scripts/retry-load.mjs';
 const code = /<script is:inline>([\s\S]*?)<\/script>/.exec(readFileSync('src/layouts/Base.astro', 'utf8'))![1];
 
 /** One load of the page: `store` is the tab's, kept from one load to the next */
-type At = { joining?: boolean; up?: boolean; start?: boolean; gone?: (url: string) => boolean };
+type At = { joining?: boolean; up?: boolean; start?: boolean; gone?: (url: string) => boolean; v?: string; health?: () => string; page?: () => string; sw?: boolean };
 const PAGE = '<link rel="modulepreload" href="/_astro/city3d.a-1.js"><link rel="stylesheet" href="/_astro/x.css"><link href="/_astro/baked.b_2.json"><img src="/_astro/a.png">';
 const settle = () => new Promise((r) => setImmediate(r));
 function load(store: Map<string, string>, now: number, at: At = {}) {
@@ -21,11 +21,14 @@ function load(store: Map<string, string>, now: number, at: At = {}) {
     removeEventListener: (t: string, f: (e: unknown) => void) => (on[t] = (on[t] ?? []).filter((g) => g !== f)),
     sessionStorage: { removeItem: (k: string) => store.delete(k), getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) },
     document: { querySelector: (q: string) => {
+        if (q === 'meta[name="game-server"]') return at.v ? { content: 'https://x', dataset: { v: at.v } } : null;
         if (q === '[data-start-status]') return status;
         if (q.includes('is-joining')) return at.joining ? {} : null;
         return at.up && !(q.includes(':not(.has-start)') && at.start) ? {} : null;
       } },
-    fetch: async (url: string) => (out.asked.push(url), { ok: !at.gone?.(url), text: async () => PAGE, arrayBuffer: async () => null }),
+    fetch: async (url: string) => (out.asked.push(url), { ok: !at.gone?.(url), text: async () => (url.includes('/health') ? (at.health?.() ?? 'ok') : (at.page?.() ?? PAGE)), arrayBuffer: async () => null }),
+    AbortSignal,
+    navigator: at.sw ? { serviceWorker: { controller: {} } } : at.sw === false ? { serviceWorker: { register: () => undefined, addEventListener: () => {} } } : undefined,
     location: { href: 'https://x/', reload: () => out.reloads++ },
     setTimeout: (f: () => void, ms: number) => (out.waits.push(ms), out.hold ? (out.held = f) : f()),
     Date: { now: () => now },
@@ -89,7 +92,7 @@ test('it reloads only once the page and all it names are there, saying so till t
   p.fire('error', script);
   await settle();
   assert.equal(p.reloads, 1);
-  assert.deepEqual(p.waits, [0, 2000, 2000, 2000]);
+  assert.deepEqual(p.waits, [0, 500, 500, 500]);
   assert.match(p.status.textContent, /opens by itself/);
   assert.deepEqual(p.asked.slice(-4), ['https://x/', '/_astro/city3d.a-1.js', '/_astro/x.css', '/_astro/baked.b_2.json']);
   // (the page itself not answering counts as not ready)
@@ -98,6 +101,57 @@ test('it reloads only once the page and all it names are there, saying so till t
   q.fire('error', script);
   await settle();
   assert.deepEqual([q.reloads, q.waits.length], [1, 2]);
+});
+
+const paged = (v: string) => `<meta name="game-server" content="https://x" data-v="${v}">` + PAGE;
+/** Long enough for a few rounds of asking */
+const rounds = async () => {
+  for (let i = 0; i < 12; i++) await settle();
+};
+
+test("a page older than its server goes as it opens, once the page to be had is the server's version, each file asked for till it's come once", async () => {
+  let asks = 0;
+  let left = 2;
+  const p = load(new Map(), 1e6, { v: '11', sw: true, health: () => 'ok 12', page: () => paged(asks++ < 2 ? '11' : '12'), gone: (url) => url.includes('city3d') && left-- > 0 });
+  await rounds();
+  assert.equal(p.reloads, 1);
+  // (two old pages, then two rounds short of a file: the others weren't asked for again)
+  assert.equal(p.asked.filter((u) => u.includes('city3d')).length, 3);
+  assert.equal(p.asked.filter((u) => u.includes('x.css')).length, 1);
+  assert.equal(p.asked.filter((u) => u.includes('/health?city')).length, 6);
+  assert.match(p.status.textContent, /opens by itself/);
+  // (nowhere to keep them: a browser that won't have the site's store still goes, every file asked for again)
+  const q = load(new Map(), 1e6, { v: '11', sw: false, health: () => 'ok 12', page: () => paged('12') });
+  await rounds();
+  assert.equal(q.reloads, 1);
+});
+
+test('the same version, one behind the page, or one the server does not say: the page stays', async () => {
+  for (const said of ['ok 11', 'ok 10', 'ok']) {
+    const p = load(new Map(), 1e6, { v: '11', health: () => said, page: () => paged('11') });
+    await rounds();
+    assert.deepEqual([p.reloads, p.again(true)], [0, false], said);
+  }
+});
+
+test('landing on the old page again and again, it keeps trying, slower in the end, and never spends the tries a missing file has', async () => {
+  const store = new Map<string, string>();
+  const waits: number[] = [];
+  for (let i = 0; i < 22; i++) {
+    const p = load(store, 1e6 + i * 1000, { v: '11', sw: true, health: () => 'ok 12', page: () => paged('12') });
+    await rounds();
+    assert.equal(p.reloads, 1);
+    waits.push(p.waits.filter((w) => w !== 30_000)[0]);
+  }
+  assert.deepEqual([waits[0], waits[19], waits[20]], [300, 300, 10000]);
+  const p = load(store, 1e6 + 23_000);
+  p.fire('error', script);
+  assert.equal(p.waits[0], 0);
+});
+
+test("the server says its version, the city's own", () => {
+  assert.match(readFileSync('server/src/door.ts', 'utf8'), /version\(\) {\s+return PROTOCOL;/);
+  assert.match(readFileSync('src/layouts/Base.astro', 'utf8'), /<meta name="game-server" content=\{server\} data-v=\{PROTOCOL\}/);
 });
 
 test('other things failing, and asking, reload nothing', () => {
@@ -140,10 +194,15 @@ test('a part missing once the city is up is asked for again; in the city for lon
   assert.equal(gone.tries(), 6);
   const start = missing(99);
   await assert.rejects(load(new Map(), 1e6, { up: true, start: true }).get(start, new Error('first')), /missing 4/);
-  // (still loading: straight on to the reload)
+  // (still loading: three times, then on to the reload; with the page on its way out already, not at all)
   const boot = missing(99);
-  await assert.rejects(load(new Map(), 1e6, { start: true }).get(boot, new Error('first')), /first/);
-  assert.equal(boot.tries(), 0);
+  await assert.rejects(load(new Map(), 1e6, { start: true }).get(boot, new Error('first')), /missing 3/);
+  const out = load(new Map(), 1e6, { start: true });
+  out.hold = true;
+  out.again();
+  const none = missing(99);
+  await assert.rejects(out.get(none, new Error('first')), /first/);
+  assert.equal(none.tries(), 0);
 });
 
 test("Vite's helper, as installed, takes the second chance", () => {

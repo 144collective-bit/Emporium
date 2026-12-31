@@ -11,6 +11,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from './index';
+import { PROTOCOL } from '../../src/scripts/net/protocol';
 import { opening } from './opening';
 import type { City } from './room';
 
@@ -28,6 +29,10 @@ export class Room extends DurableObject<Env> {
   /** Opened before anyone's at the door (index.ts `/health?city`) */
   async ready() {
     await this.city.get();
+  }
+  /** The version of the game this city's on (index.ts `/health?city`) */
+  version() {
+    return PROTOCOL;
   }
   /** From accounts.ts (room.ts `poke()`); a city nobody has opened has nobody in it to tell */
   async poke(key: string, what: 'name' | 'out') {

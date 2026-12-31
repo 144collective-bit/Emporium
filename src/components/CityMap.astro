@@ -1641,8 +1641,6 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
 
     /* ---------- Connect wallet (made with the page; the 3D city plugs in when it starts) ---------- */
     const server = import.meta.env.PUBLIC_GAME_SERVER as string | undefined;
-    // (the server asked awake, and a city on it opened, while the city's code comes: joinscreen.ts takes the answer)
-    if (server) (window as { __cityUp?: Promise<boolean> }).__cityUp = fetch(server.replace(/^ws/, 'http').replace(/\/$/, '') + '/health?city', { cache: 'no-store', signal: AbortSignal.timeout(30_000) }).then((r) => r.ok, () => false);
     const wallet = server ? import('../scripts/city3d/walletstart').then((m) => m.startWallet(root, server)) : Promise.resolve(null);
 
     /* ---------- The 3D city ---------- */
@@ -1672,6 +1670,8 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
       // (never behind the maintenance cover: the page reloads when it lifts)
       await liveFirst;
       if (live.now.maintenance) return;
+      // (the page is an old one, on its way out: it leaves the city alone)
+      if (again(true)) return new Promise<void>(() => {});
       booting = true;
       try {
         const { bootCity } = await code;
