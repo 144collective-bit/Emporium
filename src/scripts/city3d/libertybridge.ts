@@ -22,16 +22,18 @@
  * - The tall ship (`shipAt()`): a three-masted ship with square sails,
  *   anchored west of the bridge and east of it in turn, sailing through.
  *
- * The bridge is the spot's group (it lifts on hover); the leaves and the
+ * Its place (its group, its pin, its pools of light) is at the boot
+ * (bridges.ts); this is a chunk of its own, drawn into that group once the
+ * city's tiles are made (index.ts). The leaves and the
  * gates move in it (`userData.keep`), the ship sails on its own.
  */
 import * as THREE from 'three';
 import { nearGate } from './nearby';
-import { Batch, FONT_DISPLAY, PAL, canvasTex, fx, glowMat, glowTex, lit, moving, neon, roundRect, toon } from './kit';
-import { addPool, type Tick } from './world';
+import { Batch, FONT_DISPLAY, canvasTex, fx, glowTex, lit, moving, neon, roundRect, toon } from './kit';
+import type { Tick } from './world';
 import {
   ABUTMENTS,
-  APPROACH,
+  APPROACHES,
   BX,
   CHAIN,
   DECK_DEPTH,
@@ -49,13 +51,14 @@ import {
   TO_MIDDLE,
   WALK_HALF,
   chainY,
+  deckLanterns,
   leavesAt,
   lowY,
   shipAt,
+  walkwayLamps,
   ANCHOR_X,
 } from './liberty';
-import { WATER_Y } from './river';
-import type { Spot } from './landmarks';
+import { WATER_Y, cuts } from './river';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -123,11 +126,6 @@ function ring(cu: number, half: number, spring: number, band: number) {
 function rod(b: Batch, a: THREE.Vector3, c: THREE.Vector3, w: number, mat: THREE.Material) {
   const d = c.clone().sub(a);
   b.add(new THREE.BoxGeometry(w, w, d.length()).lookAt(d).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2), mat);
-}
-/** Cuts from a to c, none longer than `step` */
-function cuts(a: number, c: number, step: number) {
-  const n = Math.max(1, Math.ceil(Math.abs(c - a) / step));
-  return Array.from({ length: n + 1 }, (_, i) => a + ((c - a) * i) / n);
 }
 /** A box across the deck from x0 to x1 (offsets from the centre line) and along it from za to zb, its bottom `dy0` and top `dy1` over the walk (so it follows the approaches' rise) */
 function onWalk(b: Batch, x0: number, x1: number, dy0: number, dy1: number, za: number, zb: number, mat: THREE.Material, y: (z: number) => number = lowY) {
@@ -448,10 +446,7 @@ function lattice(b: Batch, x0: number, x1: number, za: number, zb: number, h: nu
 /** The approaches, the walk through the towers, the chains and the abutments; returns where its lanterns are */
 function lowerDeck(b: Batch, low: boolean) {
   const lanterns: THREE.Vector3[] = [];
-  for (const [za, zb] of [
-    [APPROACH[0], OUTER[0]],
-    [OUTER[1], APPROACH[1]],
-  ]) {
+  for (const [za, zb] of APPROACHES) {
     const zs = cuts(za, zb, 1);
     for (let k = 1; k < zs.length; k++) {
       onWalk(b, -DECK_HALF, DECK_HALF, -DECK_DEPTH, -0.012, zs[k - 1], zs[k], BLUE);
@@ -463,8 +458,8 @@ function lowerDeck(b: Batch, low: boolean) {
       for (let z = Math.min(za, zb) + 1.2; z < Math.max(za, zb) - 0.3; z += 1.2) onWalk(b, -WALK_HALF + 0.05, WALK_HALF - 0.05, 0.01, 0.014, z - 0.015, z + 0.015, JOINT);
     });
     for (const [x0, x1] of sides(WALK_HALF, DECK_HALF)) lattice(b, x0, x1, za, zb, PARAPET_H, low);
-    // Lanterns on the parapets, both sides
-    for (const zz of cuts(za + 1.2, zb - 1.2, 4))
+    // Lanterns on the parapets, both sides (their pools of light: bridges.ts)
+    for (const zz of deckLanterns([za, zb]))
       for (const e of [-1, 1]) {
         const x = BX + e * (WALK_HALF + DECK_HALF) / 2;
         const y = lowY(zz) + PARAPET_H;
@@ -472,7 +467,6 @@ function lowerDeck(b: Batch, low: boolean) {
         box(b, x - 0.11, y + 0.7, zz - 0.11, x + 0.11, y + 0.95, zz + 0.11, BULB);
         box(b, x - 0.14, y + 0.95, zz - 0.14, x + 0.14, y + 1.02, zz + 0.14, IRON);
         lanterns.push(V(x, y + 0.82, zz));
-        addPool(BX + e * 0.7, zz, 2.2, lowY(zz) + 0.02);
       }
   }
   // Through the towers: the walk under the arches
@@ -552,12 +546,11 @@ function highLevel(b: Batch, low: boolean) {
     lattice(b, e < 0 ? -w0 : w0 - 0.1, e < 0 ? -w0 + 0.1 : w0, f0 + g, f1 - g, HIGH.h, low, flat);
     const [x0, x1] = e < 0 ? [-w1 - 0.16, -w0 + 0.04] : [w0 - 0.04, w1 + 0.16];
     for (const [za, zb] of pieces(f0, f1)) onWalk(b, x0, x1, HIGH.h, HIGH.h + 0.08, za, zb, BLUE, flat);
-    // Lamps under the roof down the middle of the walkway, their light pooled on the floor
-    for (const zz of cuts(f0 + 1.5, f1 - 1.5, 3)) {
+    // Lamps under the roof down the middle of the walkway (their light on the floor: bridges.ts)
+    for (const zz of walkwayLamps()) {
       const x = BX + (e * (w0 + w1)) / 2;
       box(b, x - 0.12, HIGH_Y + HIGH.h - 0.08, zz - 0.12, x + 0.12, HIGH_Y + HIGH.h, zz + 0.12, BULB);
       lanterns.push(V(x, HIGH_Y + HIGH.h - 0.12, zz));
-      addPool(x, zz, 1.6, HIGH_Y + 0.02);
     }
   }
   // The galleries' railings over the middle, between the walkways
@@ -677,11 +670,8 @@ function tallShip(low: boolean) {
 
 /* ---------- Building it ---------- */
 
-export function buildLibertyBridge(scene: THREE.Scene, opts: { flame: HTMLImageElement | null; tick: (f: Tick) => void; reduced: boolean; low: boolean }): { spot: Spot } {
-  const group = new THREE.Group();
-  group.name = 'liberty';
-  scene.add(group);
-
+/** The bridge into its place's group (bridges.ts), its ship into the scene */
+export function drawLibertyBridge(group: THREE.Group, scene: THREE.Scene, opts: { flame: HTMLImageElement | null; tick: (f: Tick) => void; reduced: boolean; low: boolean }) {
   const b = new Batch();
   const plaques = new Batch();
   const crest = lit(new THREE.MeshBasicMaterial({ map: crestTex(opts.flame), toneMapped: true }), 0.95, 1.2);
@@ -708,6 +698,7 @@ export function buildLibertyBridge(scene: THREE.Scene, opts: { flame: HTMLImageE
   });
   // The tall ship, on the water on its own (not part of the bridge's hover)
   const ship = tallShip(opts.low);
+  ship.name = 'tallship';
   scene.add(ship);
 
   // The Liberty flame on each tower, turning slowly (still under reduced motion); its colours are its own light
@@ -726,8 +717,7 @@ export function buildLibertyBridge(scene: THREE.Scene, opts: { flame: HTMLImageE
     group.add(m);
     return m;
   });
-  // A warm light on each flame's drum at night
-  for (const z of TOWERS) addPool(BX, z, 2.0, TOWER.cornice + 0.02);
+  // (the warm light on each flame's drum at night: bridges.ts, with the street lamps')
 
   /** Where the leaves, the gates and the ship are now (the timetable's, liberty.ts; still under reduced motion) */
   const place = () => {
@@ -756,12 +746,4 @@ export function buildLibertyBridge(scene: THREE.Scene, opts: { flame: HTMLImageE
       m.scale.set(FLAME_SCALE, FLAME_SCALE * (1 + Math.sin(t * 2.3 + i * 1.7) * 0.025), FLAME_SCALE);
     });
   });
-
-  // The hover ring on the water round the north tower's pier, and the pin over its flame
-  const hover = new THREE.Mesh(new THREE.RingGeometry(6.4, 6.54, 72), glowMat(PAL.cyan, 0, null));
-  hover.rotation.x = -Math.PI / 2;
-  hover.position.set(BX, WATER_Y + 0.06, TOWERS[0]);
-  group.add(fx(hover));
-  const spot: Spot = { id: 'liberty', group, focus: V(BX, 4, (TOWERS[0] + TOWERS[1]) / 2), size: 30, pin: V(BX, TOWER.flame.base + TOWER.flame.h + 1.0, TOWERS[0]), ring: hover };
-  return { spot };
 }
