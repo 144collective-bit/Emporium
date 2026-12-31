@@ -216,7 +216,7 @@ slow, and the pedals were on or off.
 Top speeds, pick-up, grip and the tightest turns are as they were, and so are
 the karts, the bikes and the traffic.
 
-## Phase 3: the Street GT, your own (built 2026-12-31, waits on the owner's word)
+## Phase 3: the Street GT, your own (built 2026-12-31, put live on the owner's word)
 
 The owner uploaded a mesh for the Street GT and chose: made our own, its big
 engine kept but lower, white with red stripes.
