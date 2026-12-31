@@ -126,6 +126,8 @@ with a desk can come later.
   colours are each player's own (nobody else sees them change); it says "Every home has this layout. Colours differ", and no prices. A
   home's page in the menu has **See inside**: from the office or the show home it's painted in that home's colours; anywhere else it says
   where the show home is. As safe as the office, and the same place to the server: the only way out is back through it.
+  Measured on a phone's screen: 144 to 146 draws a frame in it, 138 in the office, 149 on the street outside. Looked at 320, 390, 768
+  and 1440 wide and on a phone on its side. Not tried: a real phone, a gamepad.
 - [ ] **3. Linking all sixteen** (instead of the deeds desk's one at a time): one setting, the collection's address. The numbers are
   settled, so that ties every home at once. The server checks each NFT is there and named as its home before it counts.
 - [ ] **4. Real prices and links:** the server reads the listings, keeps the answers a minute or two, and makes the links. Tried on
