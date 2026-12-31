@@ -176,7 +176,9 @@ keep it up to date when what it describes changes.
     behind character.ts `loadGuns()`, the Armoury's counter rifle and its
     soldiers built as they come in, 2026-12-02: 7.3 KB, the boot from 773.4
     to 766.1, and the game-server build's, which had gone over at 775.5,
-    to 767.7; and the Night Market's drawing, its own district since
+    to 767.7; and the pool cue's stance, `cuestance.ts`, fetched by walk.ts
+    with the first game of it, 2026-12-31: 1.4 KB, the game-server build's
+    boot from 774.98 to 773.6; and the Night Market's drawing, its own district since
     2026-12-05, `nightmarket3d.ts`, its pools, crowd, pick boxes and spot
     left at the boot in index.ts, its stall's look handed over through
     nightmarket.ts `NIGHT_VIEW`: 2.6 KB, the boot from 774.98 to 772.39;

@@ -37,7 +37,7 @@ import type { DeathCam } from './deathcam';
 import type { SpotId } from '../../lib/city';
 import { PLAYER, RELAXED, createDegen, type Outfit } from './character';
 import { playerDegen } from './playerfig';
-import { CUE_TP, cueRoute, cueSpot, type CueStance, type TableRect } from './cuestance';
+import type { CueStance, TableRect } from './cuestance';
 import type { DartStance } from './dartstance';
 import type { BowlStance } from './bowlstance';
 import { LAND_CROUCH, LAND_ROLL, copyPose, createLocomotion, placeRoot, type Root } from './locomotion';
@@ -1793,6 +1793,9 @@ export function createWalk(d: WalkDeps) {
   let showFrom: 'garage' | 'hangar' | 'cabinet' = 'garage';
   /** An arcade cabinet's screen the camera eases onto while its game's open (arcade-ui.ts, `frameAt()`) */
   let cabinetView: { eye: THREE.Vector3; at: THREE.Vector3; hero: boolean; cue: CueStance | null; table: TableRect | null; dart: DartStance | null; bowl: BowlStance | null } | null = null;
+  /** Where he stands for a pool shot (cuestance.ts): in with the first game of it, not the boot's */
+  let cueMod: typeof import('./cuestance') | null = null;
+  const loadCue = lazy(() => import('./cuestance').then((m) => (cueMod = m)), 'the cue');
   /** His arms down a pool shot in first person (cuehands.ts, docs/table-fp-plan.md), loaded the first time */
   let cueHands: import('./cuehands').CueHands | null = null;
   const loadCueHands = lazy(
@@ -2463,8 +2466,8 @@ export function createWalk(d: WalkDeps) {
     const mk = moments.mark;
     const mine = moments.active && mk?.kind === 'cue';
     // (a shot out of his reach over the rail: he stands, the cue on its own)
-    const spot = st && v?.table ? cueSpot(st, v.table) : null;
-    if (!st || !v?.table || !spot?.reach) {
+    const spot = st && v?.table && cueMod ? cueMod.cueSpot(st, v.table) : null;
+    if (!cueMod || !st || !v?.table || !spot?.reach) {
       if (mine && moments.phase !== 'back') moments.release();
       return;
     }
@@ -2472,11 +2475,11 @@ export function createWalk(d: WalkDeps) {
     const w = st.hand.wrist;
     const hands = [st.grip, { x: w.x + st.hand.fwd.x * 0.05 * st.scale, y: w.y, z: w.z + st.hand.fwd.z * 0.05 * st.scale }];
     if (!mine) {
-      if (!moments.active) moments.start({ kind: 'cue', x: spot.x, z: spot.z, y: pos.y, face: spot.face, hands, via: cueRoute(v.table, pos, spot) }, undefined, pos.x, pos.z);
+      if (!moments.active) moments.start({ kind: 'cue', x: spot.x, z: spot.z, y: pos.y, face: spot.face, hands, via: cueMod.cueRoute(v.table, pos, spot) }, undefined, pos.x, pos.z);
       return;
     }
     if (moments.phase === 'back') return;
-    if (moments.phase !== 'approach' && Math.hypot(spot.x - mk.x, spot.z - mk.z) > CUE_TP.drift * SCALE) {
+    if (moments.phase !== 'approach' && Math.hypot(spot.x - mk.x, spot.z - mk.z) > cueMod.CUE_TP.drift * SCALE) {
       moments.release();
       return;
     }
@@ -4240,6 +4243,7 @@ export function createWalk(d: WalkDeps) {
         setAim(false);
       }
       cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z), hero, cue: view.cue ?? null, table: view.table ?? null, dart: view.dart ?? null, bowl: view.bowl ?? null } : null;
+      if (view?.cue && !cueMod) void loadCue();
       if (view?.cue && firstPerson && !cueHands) void loadCueHands();
       if (view?.dart && !dartHands) void loadDartHands();
       if (view?.bowl && !bowlHands) void loadBowlHands();
