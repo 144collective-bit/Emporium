@@ -168,7 +168,7 @@ file may be 270 KB, it was 220).
    its own proud of the mesh's lumpy recess (`LAMP`, `HOUSING`, `slate()`),
    and no paint is left in the dark band between them.
 7. **His hats** stay under the roof (the owner's "Fix the hat, send both"):
-   four came through it, the cap back to front by about 3 cm. In a car made
+   five came through it, the cap back to front by about 3 cm. In a car made
    from a model he's let into the cushion and sat 7% smaller (`carcabin.ts`
    `car.seat()`); the seat, the wheel and the driver's view are as they were.
 
