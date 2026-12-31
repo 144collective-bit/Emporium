@@ -138,7 +138,7 @@ import type { PartnerId } from './fight-moves';
 import type { FightStart } from './fight-types';
 import type { Hub } from './hub';
 import type { GameDeps } from './ui';
-import type { Mode, Vehicle as NetVehicle } from '../net/protocol';
+import type { Mode } from '../net/protocol';
 import { live } from './live-client';
 import type { FeatureId } from './live';
 import type { BotLevel } from './catalog';
@@ -875,6 +875,8 @@ export function createWalk(d: WalkDeps) {
   /** Scratch for the collision grid's answers */
   const nearBoxes: Box[] = [];
   const onBridge = (x: number, z: number) => onHarbour(x, z, 0.15) || onSwingDeck(x, z, 0.15);
+  /** The other players' parked vehicles (multiplayer.ts) */
+  let theirs = (_x: number, _z: number, _pad: number, _from: { x: number; y: number; z: number }) => false;
   /** `y`: how high Degen is (up on Liberty Bridge only its parapets stop you; under it, its pillars and stairs do) */
   function blocked(x: number, z: number, y = 0, skip?: (b: Box) => boolean) {
     if (x < BOUNDS[0] || x > BOUNDS[2] || z < BOUNDS[1] || z > BOUNDS[3]) return true;
@@ -928,7 +930,7 @@ export function createWalk(d: WalkDeps) {
     // (in the complex, not what's under his feet: up on the side podiums' floors he stood over their solid bodies,
     // `solidStops()`)
     if (SOLID_GRID.near(x, z, RADIUS, nearBoxes).some((b) => inBox(b, x, z, RADIUS) && !skip?.(b) && solidStops(b, x, z, y))) return true;
-    if (drive.blocks(x, z, RADIUS) || fly.blocks(x, z, RADIUS)) return true;
+    if (drive.blocks(x, z, RADIUS) || fly.blocks(x, z, RADIUS) || theirs(x, z, RADIUS, pos)) return true;
     return d.placedSolids().some((b) => inBox(b, x, z, RADIUS));
   }
   /** Where he can't step at his own height (contact.ts asks, for a rail: an edge nothing solid explains) */
@@ -1331,6 +1333,7 @@ export function createWalk(d: WalkDeps) {
       kartAway: false,
       bikeAway: false,
       vehicle: null,
+      left: [],
       frozen: false,
       get model() {
         return driveDeps.myCar().model;
@@ -4068,22 +4071,13 @@ export function createWalk(d: WalkDeps) {
       netPos.set(pos.x, y, pos.z);
       return { pos: netPos, face: v.yaw + Math.PI / 2 /* protocol.ts `vehFace()`, written out: the boot's code needn't hold the protocol */, pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear };
     },
-    /** What he's in, for everyone else to draw: your car, bike or kart, your aircraft or the hire boat (null on foot or riding) */
-    netVehicle(): NetVehicle | null {
-      if (fly.active) {
-        const p = loadPlane();
-        return { k: 'plane', id: p.model, p: p.paint };
-      }
-      if (boating()) return { k: 'boat', id: 'hire', p: 'magenta' };
-      if (karts.active) {
-        const k = d.game.save().karts;
-        return { k: 'kart', id: k.model, p: k.paint };
-      }
-      const v = drive.vehicle;
-      if (!v) return null;
-      if (v.kind === 'kart') return { k: 'kart', id: v.model, p: d.game.save().karts.paint };
-      if (v.kind === 'bike') return { k: 'bike', id: v.model, p: loadBike().paint };
-      return { k: 'car', id: v.model, p: loadCar().paint };
+    /** His own vehicles, for everyone else to draw: the one he's in, and those left parked (multiplayer.ts `vehicleOf()`) */
+    own: drive,
+    /** Your kart, its model and paint */
+    myKart: () => d.game.save().karts,
+    /** Something of the other players' in his way (their parked cars) */
+    set others(f: typeof theirs) {
+      theirs = f;
     },
     /** The server put us back (we moved somewhere impossible); only on foot (a car, a kart, an aircraft or a ride says where Degen is) */
     fix(x: number, y: number, z: number) {

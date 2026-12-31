@@ -160,8 +160,10 @@ export const stoppers: { x: number; z: number; y?: number; r: number; on: boolea
 export const bodies = {
   /** (`y`: the ground under it, or up on the raised ring highway's deck: nothing at street level meets those) */
   cars: [] as { x: number; z: number; y: number; yaw: number; len: number; w: number; model: string; v: number; bike: boolean }[],
-  /** Other players' vehicles in the road (remote.ts, each frame): the traffic stops short of them, as of `stoppers` */
+  /** Other players' vehicles in the road, driven or left parked (remote.ts, each frame): the traffic stops short of them, as of `stoppers` */
   others: [] as { x: number; z: number; y: number; yaw: number; len: number; w: number; r: number; on: boolean; parked: boolean }[],
+  /** Other players on foot (remote.ts): the traffic stops short of them, as it does of you */
+  afoot: [] as { x: number; z: number; y: number; r: number; on: boolean; parked?: boolean }[],
   /** (`act`: what an idle person is doing, 'sit' on a bench: walk.ts leaves their bench alone) */
   people: [] as { x: number; z: number; act?: string }[],
   /** The traffic's boats in the lanes (your hire boat bumps softly off them, boat.ts) */
@@ -751,12 +753,9 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
   const up = new THREE.Vector3(0, 1, 0);
   const carBall = new THREE.Sphere();
 
-  /** How fast a car may go to stop short of someone (or something) in the road ahead of it */
-  const shortOf = (v: { x: number; z: number; fx: number; fz: number; len: number }, w: { x: number; z: number; r: number }) => {
-    const ahead = (w.x - v.x) * v.fx + (w.z - v.z) * v.fz - v.len / 2 - w.r;
-    const side = Math.abs((w.x - v.x) * v.fz - (w.z - v.z) * v.fx);
-    return ahead > -0.2 - w.r && ahead < 4 && side < 1.0 + w.r * 0.6 ? Math.max(0, (ahead - 0.8) * 1.8) : Infinity;
-  };
+  /** How fast a car may go to stop short of someone (or something) in its road (roadahead.ts, fetched after the start: nobody's in the road before that) */
+  let shortOf: typeof import('./roadahead').shortOf = () => Infinity;
+  void import('./roadahead').then((m) => (shortOf = m.shortOf));
 
   /** How far a car is from the camera (for how loud it is) */
   const offEye = (v: { x: number; z: number }) => Math.hypot(v.x - CROWD_VIEW.eye.x, v.z - CROWD_VIEW.eye.z);
@@ -774,8 +773,8 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
     });
     if (arrowLamps.length) arrowMesh.instanceColor!.needsUpdate = true;
 
-    // (everything it stops short of: the parked, the taxis, the other players' cars)
-    const stops = [...stoppers, ...bodies.others];
+    // (everything it stops short of: the parked, the taxis, the other players and their vehicles)
+    const stops = [...stoppers, ...bodies.others, ...bodies.afoot];
     // Junctions with a vehicle still inside them, by the phase it came in on; and each vehicle's own junction this
     // frame (the one it's inside, else the one it's coming up to), how it crosses it and how long it has stood at its
     // line, for the left turns (traffic.ts `yieldsLeft()`)

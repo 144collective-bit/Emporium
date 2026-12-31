@@ -75,7 +75,15 @@ The server was parked while the city grew. Getting it fit for today's city:
      and karts out on the road are now in `bodies.others` (life.ts, filled by
      remote.ts each frame through `inRoad()`): the traffic stops short of
      them, your own car bumps them softly, and "Bring my car" picks a spot
-     clear of them. Not a car somebody has left parked: others don't see it.
+     clear of them. The traffic stops for players **on foot** too
+     (`bodies.afoot`), and brakes for anything round a corner it's coming to
+     (`aheadOnRoute()`, roadahead.ts; looking only straight ahead it saw it too
+     late).
+   - **Left parked** *(2026-12-31)*: a car, bike or kart you get out of stays
+     in the city for everyone (`parked` message, `cleanParked()`,
+     `PlayerInfo.parked`; `PROTOCOL` 10), where you left it, until you take
+     it, send it home or leave. Others walk round it, their traffic queues
+     behind it. Drawn within 140 tiles (`parkedVehicle()`). Shots go through it.
    - The server's type check passes again (the vehicles' saves are read
      through `readSaved()`, typed without the DOM).
 3. **The owner's test** on workers.dev: two browsers (one private, since

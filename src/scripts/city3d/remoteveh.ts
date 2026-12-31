@@ -17,13 +17,13 @@ import * as THREE from 'three';
 import { CAR_SCALE, createCar } from './cars';
 import { createFleet, type Fleet } from './aircraft';
 import { paintHex, type PlayerCar } from './mycar';
-import { BIKES, type BikeId } from './mybike';
+import { BIKES, QUAD, type BikeId } from './mybike';
 import { KART_SIZE, type KartId } from './mykart';
 import { CARS } from './carspec';
 import type { bodies } from './life';
 import type { PlaneId } from './myplane';
 import type { Degen } from './character';
-import { FLAG, faceYaw, type Vehicle } from '../net/protocol';
+import { FLAG, faceYaw, type Parked, type Vehicle } from '../net/protocol';
 
 /** Gravity in tiles a second squared, as bike-sim.ts `G` (written here, not imported: the multiplayer's chunk importing
  * bike-sim.ts split it from the boot's code into a file of its own, about 0.4 KB more to download) */
@@ -60,6 +60,44 @@ export function inRoad(tag: Vehicle, x: number, y: number, z: number, face: numb
   const s = tag.k === 'car' ? CARS[tag.id as PlayerCar] : tag.k === 'bike' ? BIKES[tag.id as BikeId] : tag.k === 'kart' ? KART_SIZE : null;
   return s && { x, y, z, yaw: faceYaw(face), len: s.L, w: s.W, r: Math.min(1, s.L / 2), on: true, parked: Math.abs(speed) < 0.3 };
 }
+
+/**
+ * A car, bike or kart another player has left parked, standing where they left it: the bike over on its stand, as
+ * your own rests. Returns how to take it away.
+ */
+export function parkedVehicle(scene: THREE.Scene, v: Parked): () => void {
+  const hex = paintHex(v.p);
+  const [x, y, z, yaw] = v.at;
+  let gone = false;
+  let drop = () => {};
+  const stand = (m: { group: THREE.Group; dispose(): void }, lean = 0) => {
+    m.group.position.set(x, y, z);
+    m.group.rotation.set(lean, yaw, 0, 'YXZ');
+    scene.add(m.group);
+    drop = () => {
+      m.group.removeFromParent();
+      m.dispose();
+    };
+  };
+  if (v.k === 'car') stand(createCar(v.id as PlayerCar, hex));
+  else if (v.k === 'bike') void import('./bikes').then(({ createBike }) => gone || stand(createBike(v.id as BikeId, hex), QUAD[v.id as BikeId] ? 0 : STAND));
+  else void import('./karts').then(({ createKart }) => gone || stand(createKart(v.id as KartId, hex, { detail: 1 })));
+  return () => {
+    gone = true;
+    drop();
+  };
+}
+/** Does a vehicle stood still (another player's) stop somebody walking to x, z, from `from`? Not if they're already in it: it was put down on them, and they walk out */
+export const parkedBy = (list: typeof bodies.others, x: number, z: number, pad: number, from: { x: number; y: number; z: number }) =>
+  list.some((o) => {
+    if (!o.parked || Math.abs(o.y - from.y) > 1.5) return false;
+    const c = Math.cos(o.yaw);
+    const s = Math.sin(o.yaw);
+    const on = (px: number, pz: number) => Math.abs((px - o.x) * c - (pz - o.z) * s) < o.len / 2 + pad && Math.abs((px - o.x) * s + (pz - o.z) * c) < o.w / 2 + pad;
+    return on(x, z) && !on(from.x, from.z);
+  });
+/** How far over a parked bike rests: bike-sim.ts `REST.lean` (written here for the reason `G` is; tests/inroad.test.ts holds them the same) */
+export const STAND = -0.12;
 
 export function remoteVehicle(scene: THREE.Scene, tag: Vehicle, fig: Degen): RemoteVehicle {
   const hex = paintHex(tag.p);

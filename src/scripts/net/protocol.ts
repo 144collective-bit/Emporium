@@ -12,7 +12,7 @@ import type { Look, PublicProfile, SkinId } from './profile-data';
 import type { EmoteId } from './chat';
 import type { Board, BoardId } from './boards';
 
-export const PROTOCOL = 9;
+export const PROTOCOL = 10;
 export const ROOM_SIZE = 16;
 /** How often a browser sends its controls, and how often the room sends positions */
 export const INPUT_HZ = 20;
@@ -83,6 +83,25 @@ export function cleanVehicle(raw: unknown): Vehicle | null {
   const p = CAR_PAINTS.find((c) => c.id === o.p)?.id;
   return p ? { k, id: o.id, p } : null;
 }
+/** A car, bike or kart they've left parked, for everyone else to see: where it stands, x, y, z and its heading (its sim's `yaw`) */
+export interface Parked extends Vehicle {
+  at: [number, number, number, number];
+}
+/** What a browser says it has left parked, made safe: at most one of each, in the world, each where a number says */
+export function cleanParked(raw: unknown): Parked[] {
+  const out: Parked[] = [];
+  if (!Array.isArray(raw)) return out;
+  for (const o of raw.slice(0, 3)) {
+    const v = cleanVehicle(o);
+    const at = (o as Parked | null)?.at;
+    if (!v || v.k === 'plane' || v.k === 'boat' || out.some((q) => q.k === v.k)) continue;
+    if (!Array.isArray(at) || at.length !== 4 || !at.every((n) => Number.isFinite(n)) || !inWorld(at[0], at[1], at[2]) || Math.abs(at[3]) > 1e3) continue;
+    out.push({ ...v, at: at.map(cm) as Parked['at'] });
+  }
+  return out;
+}
+/** To the centimetre, as everything's sent */
+export const cm = (n: number) => Math.round(n * 100) / 100;
 export const sameVehicle = (a: Vehicle | null | undefined, b: Vehicle | null | undefined) => (a?.k ?? '') === (b?.k ?? '') && (a?.id ?? '') === (b?.id ?? '') && (a?.p ?? '') === (b?.p ?? '');
 /**
  * A vehicle's heading (its sim's `yaw`: forward (cos, -sin)) as the facing a snapshot carries (a walker's: forward
@@ -166,6 +185,8 @@ export type ClientMsg =
   | { t: 'look'; look: Look }
   /** What you're in now (null: on foot): your car, bike, kart, aircraft or the hire boat */
   | { t: 'veh'; v: Vehicle | null }
+  /** What you've left parked in the city: your car, bike and kart */
+  | { t: 'parked'; v: Parked[] }
   | { t: 'skin'; skin: SkinId }
   /** Pick a new guest name */
   | { t: 'rename' }
@@ -189,6 +210,8 @@ export interface PlayerInfo {
   weapon: WeaponId;
   /** What they're in (their car, bike, kart, aircraft or the hire boat), if anything */
   veh?: Vehicle | null;
+  /** What they've left parked, if anything */
+  parked?: Parked[];
   /** Kills and deaths in this city since they joined */
   kd?: [number, number];
 }

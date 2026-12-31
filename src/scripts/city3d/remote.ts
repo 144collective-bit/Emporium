@@ -38,19 +38,22 @@ import { WEAPONS } from './combat-sim';
 import { homeInside } from './deeddoors';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
-import { FLAG, INTERP_DELAY, jumped as leapt, modeOf, sameVehicle, type PlayerInfo, type SnapRow } from '../net/protocol';
+import { FLAG, INTERP_DELAY, jumped as leapt, modeOf, sameVehicle, vehFace, type Parked, type PlayerInfo, type SnapRow } from '../net/protocol';
 import { THROW_TIME, throwArm } from './nadeview';
 import { heardHere } from './enginesound';
 import { BIKE_VOICE } from './mybike';
 import { VOICE } from './mycar';
 import type { BikeId, CarId, PlaneId } from './vehicleids';
 import { bodies } from './life';
-import { inRoad, remoteVehicle, type RemoteVehicle } from './remoteveh';
+import { inRoad, parkedVehicle, remoteVehicle, type RemoteVehicle } from './remoteveh';
 import { CHEST, hitBody, type BodyHit, type Stood } from './pvp-sim';
 
 /** Same size as the walker */
 const SCALE = FIGURE_SCALE;
 const TAG_RANGE = 30;
+/** How near a vehicle somebody left parked is drawn (tiles), and how long one just taken stands on until its driver's seen in it (seconds) */
+const PARKED_FAR = 130;
+const TAKEN = 1.5;
 /** The motion capture and its animator module, once walk mode has them */
 export interface Motion {
   anim: typeof import('./animator');
@@ -110,6 +113,8 @@ interface Remote {
   muted: boolean;
   /** What they're in, drawn (null on foot) */
   veh: RemoteVehicle | null;
+  /** What they've left parked, by what it is and where: drawn once it's near enough (`drop` takes it away), `gone` seconds after they've taken it */
+  parked: Map<string, { v: Parked; drop: (() => void) | null; gone: number }>;
   /** Where they were drawn last frame, if they were, and whether a shot can hurt them there (pvp-sim.ts) */
   drawn: Stood | null;
   open: boolean;
@@ -208,6 +213,35 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     }
   }
 
+  /** What they've left parked: drawn, and in the road for the traffic, your own car and your feet */
+  function parkedOf(r: Remote, dt: number, myHome: ReturnType<typeof homeInside>) {
+    const now = r.info.parked ?? [];
+    for (const v of now) {
+      const key = JSON.stringify(v);
+      if (!r.parked.has(key)) r.parked.set(key, { v, drop: null, gone: 0 });
+    }
+    for (const [key, q] of r.parked) {
+      const [x, y, z, yaw] = q.v.at;
+      // (taken: it stands until they're seen driving it, or a moment, so it's never missing between the two)
+      const still = now.some((v) => JSON.stringify(v) === key);
+      if (still) q.gone = 0;
+      else if ((q.gone += dt) > TAKEN || now.some((v) => v.k === q.v.k) || r.veh?.tag.k === q.v.k) {
+        q.drop?.();
+        r.parked.delete(key);
+        continue;
+      }
+      const far = Math.hypot(x - camera.position.x, z - camera.position.z);
+      const seen = far < (q.drop ? PARKED_FAR + 10 : PARKED_FAR) && homeInside(x, z, y) === myHome;
+      if (seen && !q.drop) q.drop = parkedVehicle(scene, q.v);
+      else if (!seen && q.drop) {
+        q.drop();
+        q.drop = null;
+      }
+      const body = seen && inRoad(q.v, x, y, z, vehFace(yaw), 0);
+      if (body) bodies.others.push(body);
+    }
+  }
+
   return {
     get count() {
       return players.size;
@@ -246,6 +280,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         bubbleT: 0,
         muted: false,
         veh: null,
+        parked: new Map(),
         drawn: null,
         open: false,
         dead: false,
@@ -260,6 +295,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       const r = players.get(id);
       if (!r) return;
       unride(r);
+      for (const q of r.parked.values()) q.drop?.();
       r.gun.dispose();
       dropFigure(r);
       r.tag.remove();
@@ -267,7 +303,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     },
     clear() {
       for (const id of [...players.keys()]) this.remove(id);
-      bodies.others.length = 0;
+      bodies.others.length = bodies.afoot.length = 0;
       offset = null;
       drawnAt = undefined;
     },
@@ -395,8 +431,9 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       const h = layer.clientHeight;
       ear.copy(me ?? camera.position);
       const myHome = homeInside(camera.position.x, camera.position.z, camera.position.y);
-      bodies.others.length = 0;
+      bodies.others.length = bodies.afoot.length = 0;
       for (const r of players.values()) {
+        parkedOf(r, dt, myHome);
         const s = r.samples;
         const away = now() - r.seenAt > 0.6 || !s.length || r.dead || (s[s.length - 1].flags & FLAG.dead) !== 0;
         r.fig.g.visible = !away;
@@ -461,6 +498,8 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
           if (apart) r.drawn = null;
           continue;
         }
+        // (on foot in the road: the traffic stops for them as it does for you)
+        bodies.afoot.push({ x, y, z, r: 0, on: true });
 
         // Pose: their walk or run with planted feet (locomotion.ts, from how they're moving as drawn), the gun, an emote
         const P = r.fig.pose;

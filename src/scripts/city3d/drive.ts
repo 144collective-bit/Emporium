@@ -502,6 +502,10 @@ export function createDrive(d: DriveDeps) {
     get model() {
       return (car?.model as PlayerCar | undefined) ?? d.myCar().model;
     },
+    /** What's left parked (not the one you're in): for the other players to see (multiplayer.ts) */
+    get left() {
+      return outs().filter((v) => v !== out);
+    },
     /** What you're driving (and how far it leans with the road's banking, radians: the headless checks') */
     get vehicle() {
       return out ? { kind: out.kind, name: out.name, model: out.model, lean: out.bank } : null;

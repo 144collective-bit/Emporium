@@ -25,7 +25,13 @@ import type { Heard } from './finish';
 import { FULL_AGAIN, lostNote, SOLO } from '../net/solo';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
-import { FLAG, INPUT_HZ, modeBits, moveOk, sameVehicle, v3, type Mode, type ServerMsg, type Vehicle } from '../net/protocol';
+import { bodies } from './life';
+import { loadBike } from './mybike';
+import { loadCar } from './mycar';
+import { loadPlane } from './myplane';
+import { parkedBy } from './remoteveh';
+import type { PaintId } from './vehicleids';
+import { FLAG, INPUT_HZ, cm, modeBits, moveOk, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
 import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
@@ -41,6 +47,12 @@ import type { AccountHooks, AccountUI } from './account-ui';
 
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
+/** One of our own on the road (drive.ts) */
+interface Own {
+  kind: 'car' | 'bike' | 'kart';
+  model: string;
+}
+
 interface Walker {
   readonly active: boolean;
   /** The motion capture and its animator, once walking has them (the animation revamp's Phase 5: other players move on it too) */
@@ -48,7 +60,11 @@ interface Walker {
   /** In a vehicle: its place (an aircraft's height too), its heading as a facing (protocol.ts `vehFace()`), an aircraft's gear */
   netState(): { pos: THREE.Vector3; face: number; pitch: number; speed: number; air: boolean; run: boolean; aim: boolean; mode: Mode; gear: boolean };
   /** What he's in, for the others to draw (null on foot) */
-  netVehicle(): Vehicle | null;
+  /** Our own vehicles (drive.ts): the one we're in, and those left parked in the city */
+  own: { readonly vehicle: Own | null; readonly left: (Own & { y: number; state: { x: number; z: number; yaw: number } })[] };
+  myKart(): { model: string; paint: PaintId };
+  /** Something of the other players' in our way on foot */
+  others: (x: number, z: number, pad: number, from: { x: number; y: number; z: number }) => boolean;
   fix(x: number, y: number, z: number): void;
   playEmote(id: string): void;
   readonly position: THREE.Vector3;
@@ -132,7 +148,24 @@ export function createMultiplayer(d: MultiplayerDeps) {
   /** Where we were last sent from, and when (ms): a move further than the way we're going allows is a jump */
   const sent = { x: 0, z: 0, at: 0 };
   /** What we last told the room we're in (undefined: not told yet in this city) */
+  /** One of our own as the room hears of it: its model and the paint on it */
+  const owned = (v: Own) => ({ k: v.kind, id: v.model, p: (v.kind === 'car' ? loadCar() : v.kind === 'bike' ? loadBike() : walk.myKart()).paint });
+  /** What we're in, for everyone else to draw */
+  function vehicleOf(mode: Mode): Vehicle | null {
+    if (mode === 'fly' || mode === 'kart') {
+      const m = mode === 'fly' ? loadPlane() : walk.myKart();
+      return { k: mode === 'fly' ? 'plane' : 'kart', id: m.model, p: m.paint };
+    }
+    if (mode !== 'drive') return null;
+    // (driving nothing of ours: at the hire boat's wheel)
+    const v = walk.own.vehicle;
+    return v ? owned(v) : { k: 'boat', id: 'hire', p: 'magenta' };
+  }
+  walk.others = (x, z, pad, from) => parkedBy(bodies.others, x, z, pad, from);
   let sentVeh: Vehicle | null | undefined;
+  /** What the room last heard we've left parked, and when we last looked */
+  let sentParked = '';
+  let parkedAt = 0;
   const online = () => net.state === 'online' && myId > 0;
   const changed = () => d.online.status({ state: net.state, room: online() ? room : '', players: online() ? remotes.list().length + 1 : 0 });
 
@@ -245,6 +278,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
       case 'welcome':
         myId = m.you;
         sentVeh = undefined;
+        sentParked = '[]';
         room = m.room;
         remotes.clear();
         pvp.join(m.you, m.profile.look);
@@ -464,8 +498,19 @@ export function createMultiplayer(d: MultiplayerDeps) {
       // (nothing thrown in a home a deed opens: the server has it safe)
       pvp.onFoot = s.mode === 'walk' && !homeInside(s.pos.x, s.pos.z, s.pos.y);
       // Got in or out of something: the room tells everyone what to draw us in
-      const veh = walk.netVehicle();
-      if (sentVeh === undefined || !sameVehicle(veh, sentVeh)) {
+      const veh = vehicleOf(s.mode);
+      const swapped = sentVeh === undefined || !sameVehicle(veh, sentVeh);
+      // Left something parked, moved it (Bring my car) or had it taken home: the same (looked at twice a second)
+      if (swapped || performance.now() - parkedAt > 500) {
+        parkedAt = performance.now();
+        const v = walk.own.left.map((q): Parked => ({ ...owned(q), at: [q.state.x, q.y, q.state.z, q.state.yaw].map(cm) as Parked['at'] }));
+        const is = JSON.stringify(v);
+        if (is !== sentParked) {
+          sentParked = is;
+          net.send({ t: 'parked', v });
+        }
+      }
+      if (swapped) {
         sentVeh = veh;
         net.send({ t: 'veh', v: veh });
       }

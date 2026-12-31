@@ -3,7 +3,7 @@
 import { ROW_Y } from '../src/scripts/city3d/tallowrow';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FLAG, MODES, SPEEDS, VEH_KINDS, cleanMods, cleanVehicle, faceYaw, inWorld, jumped, modeBits, modeOf, moveOk, sameVehicle, vehFace } from '../src/scripts/net/protocol';
+import { FLAG, MODES, SPEEDS, VEH_KINDS, cleanMods, cleanParked, cleanVehicle, faceYaw, inWorld, jumped, modeBits, modeOf, moveOk, sameVehicle, vehFace } from '../src/scripts/net/protocol';
 import { CEILING } from '../src/scripts/city3d/flight-sim';
 import { CAR_PAINTS, PLAYER_AIRCRAFT, PLAYER_BIKES, PLAYER_CARS, PLAYER_KARTS } from '../src/scripts/city3d/vehicleids';
 import { EXT, WORLD_BOUNDS } from '../src/scripts/city3d/layout';
@@ -97,4 +97,13 @@ test('a jump between snapshots is told from a fast move', () => {
   assert.ok(jumped(a, { x: 60, z: 0 }, 1 / 15, modeBits('fly')));
   // A car's speed on foot between two snapshots is a jump (fast travel out of a car lands on foot)
   assert.ok(jumped(a, { x: 3, z: 0 }, 1 / 15, modeBits('walk')));
+});
+
+test('what a player has left parked: one car, bike and kart at most, somewhere in the world', () => {
+  const car = { k: 'car', id: 'hatch', p: 'red', at: [1.234, 0, 40, 1.5] };
+  assert.deepEqual(cleanParked([car]), [{ k: 'car', id: 'hatch', p: 'red', at: [1.23, 0, 40, 1.5] }]);
+  assert.equal(cleanParked([car, { ...car, id: 'suv' }]).length, 1, 'one car');
+  assert.equal(cleanParked([car, { k: 'bike', id: 'scooter', p: 'red', at: [0, 0, 0, 0] }, { k: 'kart', id: 'zip', p: 'red', at: [0, 0, 0, 0] }]).length, 3);
+  for (const bad of [null, {}, 'x', [null], [{ ...car, at: null }], [{ ...car, at: [1, 2, 3] }], [{ ...car, at: [1, 0, 'x', 0] }], [{ ...car, at: [1e6, 0, 0, 0] }], [{ ...car, at: [0, 0, 0, Infinity] }], [{ k: 'plane', id: 'prop', p: 'red', at: [0, 0, 0, 0] }], [{ ...car, id: 'bus' }]])
+    assert.deepEqual(cleanParked(bad), [], JSON.stringify(bad));
 });

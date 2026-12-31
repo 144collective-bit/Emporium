@@ -2,7 +2,8 @@
 // of and your own car bumps. (The traffic drove straight through them: each player's traffic is their own.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inRoad } from '../src/scripts/city3d/remoteveh';
+import { STAND, inRoad, parkedBy } from '../src/scripts/city3d/remoteveh';
+import { REST } from '../src/scripts/city3d/bike-sim';
 import { vehFace } from '../src/scripts/net/protocol';
 import { CARS } from '../src/scripts/city3d/carspec';
 import { BIKES } from '../src/scripts/city3d/mybike';
@@ -22,4 +23,17 @@ test("another player's car, bike or kart takes up its own length and width where
 
 test('an aircraft or a boat is never in the road', () => {
   for (const k of ['plane', 'boat']) assert.equal(inRoad({ k, id: 'prop', p: 'white' } as never, 0, 0, 0, 0, 0), null);
+});
+
+test('a parked bike rests as your own does', () => assert.equal(STAND, REST.lean));
+
+test("somebody's parked car stops your feet, but never holds you if it was put down on you", () => {
+  const car = inRoad({ k: 'car', id: 'hatch', p: 'white' } as never, 10, 0, 10, vehFace(Math.PI / 2), 0)!;
+  const out = { x: 12, y: 0.1, z: 10 };
+  assert.ok(parkedBy([car], 10.3, 10, 0.17, out), 'into its side');
+  assert.ok(parkedBy([car], 10, 10 + car.len / 2, 0.17, out), 'its length lies along its heading');
+  assert.ok(!parkedBy([car], 10 + car.len / 2, 10, 0.17, out), 'and its width across');
+  assert.ok(!parkedBy([car], 10.3, 10, 0.17, { x: 10, y: 0.1, z: 10 }), 'already in it: out he walks');
+  assert.ok(!parkedBy([car], 10.3, 10, 0.17, { x: 12, y: 6, z: 10 }), 'not from a deck over it');
+  assert.ok(!parkedBy([{ ...car, parked: false }], 10.3, 10, 0.17, out), 'nor one going by');
 });
