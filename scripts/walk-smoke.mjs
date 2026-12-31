@@ -66,6 +66,9 @@ async function scene(name, spawn, play, init, device, query = '') {
       const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
       return m ? [Number(m[1]), Number(m[2])] : null;
     });
+  /** The same this moment: the readout's a second of the city's clock old (six of ours in a slowed scene), so a reading
+   * just after he stops walking can be from before it */
+  const spot = () => page.evaluate(() => { const p = globalThis.__city.walk.position; return [p.x, p.z].map((v) => Math.round(v * 10) / 10); });
   const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
   /** Wait for something in the page, or fail saying what */
   const until = async (what, fn, arg, timeout = 180000) => {
@@ -77,6 +80,7 @@ async function scene(name, spawn, play, init, device, query = '') {
     page,
     step,
     where,
+    spot,
     until,
     has: (sel) => page.evaluate((s) => !!document.querySelector(s), sel),
     click: (sel) => page.evaluate((s) => document.querySelector(s).click(), sel),
@@ -826,7 +830,7 @@ await scene(
     const film = () => !!document.querySelector('.film.is-scene');
     await t.page.keyboard.down('w');
     await t.until("the Emporium's scene at its doors", film, null, 90000).finally(() => t.page.keyboard.up('w'));
-    const from = await t.where();
+    const from = await t.spot();
     await t.step(`the scene at the doors, from ${from.join(', ')}`);
     await t.until('it to come in, or be left out', () => !document.querySelector('.film') || !!window.__film?.ready, null, 90000);
     // (its Sound button: on at a press, off at M, and neither skips it. Left out if the scene was)
@@ -844,7 +848,7 @@ await scene(
     await t.page.waitForTimeout(500);
     await t.page.keyboard.press('Escape');
     await t.until('it skipped', () => !document.querySelector('.film'));
-    const to = await t.where();
+    const to = await t.spot();
     if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 0.6) throw new Error(`moved by the scene, to ${to.join(', ')}`);
     if (!(await t.page.evaluate(() => (localStorage.getItem('degen-city-scenes-v1') ?? '').includes('emporium')))) throw new Error('the scene not marked seen');
     await t.step('skipped, back where he was, marked seen');
@@ -863,10 +867,10 @@ await scene(
     const film = () => !!document.querySelector('.film.is-scene');
     await t.page.keyboard.down('w');
     await t.until("Lot 9's scene at its gate", film, null, 90000).finally(() => t.page.keyboard.up('w'));
-    const from = await t.where();
+    const from = await t.spot();
     await t.step(`the scene at the gate, from ${from.join(', ')}`);
     await t.until('it over, back in the game', () => !document.querySelector('.film'), null, 120000);
-    const to = await t.where();
+    const to = await t.spot();
     if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 0.6) throw new Error(`moved by the scene, to ${to.join(', ')}`);
     if (!(await t.page.evaluate(() => (localStorage.getItem('degen-city-scenes-v1') ?? '').includes('lot9')))) throw new Error('the scene not marked seen');
     await t.step('played through, back where he was, marked seen');
