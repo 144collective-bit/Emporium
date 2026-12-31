@@ -28,6 +28,7 @@ import * as THREE from 'three';
 import { POINTS, WEAPON_IDS, createSim, weaponUnlocked, type SimEvent, type WeaponId } from '../../src/scripts/city3d/combat-sim';
 import { RACK } from '../../src/scripts/city3d/layout';
 import { rayBoxes } from '../../src/scripts/city3d/solids';
+import { coverFrom, rayParked } from '../../src/scripts/city3d/cover';
 import { homeInside } from '../../src/scripts/city3d/deeddoors';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
 import { ARMS } from '../../src/scripts/city3d/avenue';
@@ -120,6 +121,8 @@ interface Player {
   veh: Vehicle | null;
   /** What they've left parked, for everyone else to see: gone when they are */
   parked: Parked[];
+  /** When they last changed (ms) */
+  parkedAt: number;
   /** Their last second of snapshots, as everyone else was sent them */
   track: Track[];
   /** The server time their screen had the others at, with their last controls */
@@ -137,6 +140,8 @@ const send = (ws: WebSocket, msg: ServerMsg) => {
 
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const finite = (...n: unknown[]) => n.every((x) => typeof x === 'number' && Number.isFinite(x));
+/** How long a car has stood before it's cover (ms) */
+const COVER_AFTER = 1000;
 const triple = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && finite(...v);
 
 /** One city's game, opened by its Durable Object (door.ts) */
@@ -147,6 +152,10 @@ export class City {
   private sim = createSim({
     ground: GROUND,
     rayWorld: (from, dir, max) => rayBoxes(from, dir, max),
+    cover: (id, from, dir, max) => {
+      const me = this.players.get(Number(id));
+      return me ? coverFrom(me.pos, from, dir, max, this.cover()) : max;
+    },
     foe: (id, from, dir, max) => this.foe(id, from, dir, max),
     foeAims: (id) => this.others(Number(id)).map(({ stood }) => ({ x: stood.x, y: stood.y + CHEST, z: stood.z })),
   });
@@ -251,6 +260,7 @@ export class City {
       warpAt: 0,
       veh: null,
       parked: [],
+      parkedAt: 0,
       track: [],
       view: 0,
     };
@@ -343,6 +353,11 @@ export class City {
     }
     return out;
   }
+  /** The cars left parked, for shots to stop on (cover.ts): not one put down this second, so nobody drops a wall in front of a shot */
+  private cover(): Parked[] {
+    const since = Date.now() - COVER_AFTER;
+    return [...this.players.values()].flatMap((p) => (p.parkedAt < since ? p.parked : []));
+  }
   /** The first player a shot meets: past the shooter themselves (the camera's behind them), and one they could see */
   private foe(id: string, from: THREE.Vector3, dir: THREE.Vector3, max: number) {
     const me = this.players.get(Number(id));
@@ -355,7 +370,8 @@ export class City {
     }
     if (!best) return null;
     const at = { x: from.x + dir.x * best.dist, y: from.y + dir.y * best.dist, z: from.z + dir.z * best.dist };
-    if (!clearShot(me.pos, at, (f, d, m) => rayBoxes(f, d, m))) return null;
+    const cover = this.cover();
+    if (!clearShot(me.pos, at, (f, d, m) => rayParked(f, d, rayBoxes(f, d, m), cover))) return null;
     const gun = this.sim.players.get(id)?.weapon;
     // (from where they stand, not from the camera behind them)
     return gun ? { ...best, mult: landed(gun, best.zone, best.mult, best.dist - past) } : best;
@@ -629,6 +645,7 @@ export class City {
         this.soon(p, 'parked', 250, () => {
           if (JSON.stringify(v) === JSON.stringify(p.parked)) return;
           p.parked = v;
+          p.parkedAt = Date.now();
           this.broadcast({ t: 'info', p: this.info(p) }, p.id);
         });
         break;

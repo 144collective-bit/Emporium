@@ -315,6 +315,10 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       const r = players.get(id);
       return r ? { name: r.info.name, look: r.info.look, at: r.drawn } : null;
     },
+    /** What everybody's left parked, for a shot to stop on */
+    *parked() {
+      for (const r of players.values()) yield* r.info.parked ?? [];
+    },
     /** They've thrown a grenade */
     toss(id: number) {
       const r = players.get(id);

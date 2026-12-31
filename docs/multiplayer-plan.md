@@ -83,7 +83,12 @@ The server was parked while the city grew. Getting it fit for today's city:
      in the city for everyone (`parked` message, `cleanParked()`,
      `PlayerInfo.parked`; `PROTOCOL` 10), where you left it, until you take
      it, send it home or leave. Others walk round it, their traffic queues
-     behind it. Drawn within 140 tiles (`parkedVehicle()`). Shots go through it.
+     behind it. Drawn within 140 tiles (`parkedVehicle()`).
+   - **Cover** *(2026-12-31, the owner's pick)*: shots stop on parked cars,
+     anybody's (cover.ts: a body and a cabin box for each model, shared by
+     the server and the browser). You can shoot over the bonnet, not through
+     the windows; standing behind a low one your head shows over its roof. Not bikes or karts, not the traffic, and a blast still
+     reaches round them.
    - The server's type check passes again (the vehicles' saves are read
      through `readSaved()`, typed without the DOM).
 3. **The owner's test** on workers.dev: two browsers (one private, since

@@ -25,6 +25,7 @@ import type { Heard } from './finish';
 import { FULL_AGAIN, lostNote, SOLO } from '../net/solo';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
+import { coverFrom } from './cover';
 import { bodies } from './life';
 import { loadBike } from './mybike';
 import { loadCar } from './mycar';
@@ -138,6 +139,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
     // (the camera's behind him: nobody nearer to it than he is)
     hit: (from: THREE.Vector3, dir: THREE.Vector3, max: number) => remotes.hit(from, dir, max, Math.max(0, (walk.position.x - from.x) * dir.x + (walk.position.y + 0.55 - from.y) * dir.y + (walk.position.z - from.z) * dir.z)),
     aims: () => remotes.aims(),
+    // (everybody's parked cars, and his own)
+    cover: (from: THREE.Vector3, dir: THREE.Vector3, max: number) => coverFrom(walk.position, from, dir, max, [...remotes.parked(), ...walk.own.left.map(leftAt)]),
   };
   let myId = 0;
   let room = '';
@@ -148,6 +151,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   /** Where we were last sent from, and when (ms): a move further than the way we're going allows is a jump */
   const sent = { x: 0, z: 0, at: 0 };
   /** What we last told the room we're in (undefined: not told yet in this city) */
+  /** Where one of our own stands, to the centimetre, as the room hears of it */
+  const leftAt = (q: (typeof walk.own.left)[number]) => ({ k: q.kind, id: q.model, at: [q.state.x, q.y, q.state.z, q.state.yaw].map(cm) as Parked['at'] });
   /** One of our own as the room hears of it: its model and the paint on it */
   const owned = (v: Own) => ({ k: v.kind, id: v.model, p: (v.kind === 'car' ? loadCar() : v.kind === 'bike' ? loadBike() : walk.myKart()).paint });
   /** What we're in, for everyone else to draw */
@@ -503,7 +508,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
       // Left something parked, moved it (Bring my car) or had it taken home: the same (looked at twice a second)
       if (swapped || performance.now() - parkedAt > 500) {
         parkedAt = performance.now();
-        const v = walk.own.left.map((q): Parked => ({ ...owned(q), at: [q.state.x, q.y, q.state.z, q.state.yaw].map(cm) as Parked['at'] }));
+        const v = walk.own.left.map((q): Parked => ({ ...owned(q), at: leftAt(q).at }));
         const is = JSON.stringify(v);
         if (is !== sentParked) {
           sentParked = is;

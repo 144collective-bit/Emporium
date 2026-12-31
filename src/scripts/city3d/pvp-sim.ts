@@ -82,7 +82,7 @@ export interface BodyHit {
 }
 
 /** Distance along a ray (in the box's space) to a box, or null */
-function rayBox(o: readonly number[], d: readonly number[], b: readonly number[], max: number) {
+export function rayBox(o: readonly number[], d: readonly number[], b: readonly number[], max: number) {
   let t0 = 0;
   let t1 = max;
   for (let k = 0; k < 3; k++) {

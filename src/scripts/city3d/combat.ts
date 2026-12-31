@@ -100,6 +100,8 @@ export interface CombatDeps {
 export interface Foes {
   hit(from: THREE.Vector3, dir: THREE.Vector3, max: number): (BodyHit & { id: string }) | null;
   aims(): Iterable<Point>;
+  /** How far a shot gets before a parked car stops it (cover.ts) */
+  cover(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
 }
 
 const ME = 'me';
@@ -1162,7 +1164,7 @@ export function createCombat(d: CombatDeps) {
       held = null;
       serverPose = null;
       requestSkin = onSkin;
-      sim = createSim({ ground: d.ground, rayWorld: d.rayWorld, authority: !link, ...(foes ? { foe: (_, from, dir, max) => foes.hit(from, dir, max), foeAims: () => foes.aims() } : {}) });
+      sim = createSim({ ground: d.ground, rayWorld: d.rayWorld, authority: !link, ...(foes ? { foe: (_, from, dir, max) => foes.hit(from, dir, max), foeAims: () => foes.aims(), cover: (_, from, dir, max) => foes.cover(from, dir, max) } : {}) });
       me = sim.addPlayer(ME);
       me.weapon = profile.weapon;
       // A fresh sim knows no mods: the save's are read again on the next frame

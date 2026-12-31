@@ -192,6 +192,8 @@ export interface SimOptions {
   /** Distance along a ray to the first building or the ground */
   rayWorld(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
   seed?: number;
+  /** Online: how far a shot of theirs gets before a parked car stops it, at most `max` (cover.ts) */
+  cover?(shooter: string, from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
   /** Online: the first other player a ray meets within `max` */
   foe?(shooter: string, from: THREE.Vector3, dir: THREE.Vector3, max: number): (BodyHit & { id: string }) | null;
   /** Online: where aim assist may pull a touch screen's shot (the other players' chests) */
@@ -359,6 +361,7 @@ export function createSim(o: SimOptions) {
       dir.normalize();
       ray.set(inp.origin, dir);
       let dist = o.rayWorld(inp.origin, dir, W.range);
+      if (o.cover) dist = o.cover(p.id, inp.origin, dir, dist);
       let hit: SimTarget | null = null;
       for (const t of targets) {
         const d = hitTarget(t, ray, inp.view);
