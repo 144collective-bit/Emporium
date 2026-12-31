@@ -604,7 +604,6 @@ let theGlass: THREE.MeshToonMaterial | null = null;
 const dashMat = () => (theDash ??= lit(new THREE.MeshBasicMaterial({ vertexColors: true, name: 'car-dash' }), 0.8, 1));
 let theDash: THREE.MeshBasicMaterial | null = null;
 
-const X = new THREE.Vector3(1, 0, 0);
 const seated = new THREE.Vector3();
 const ankle = new THREE.Vector3();
 
