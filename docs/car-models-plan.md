@@ -106,7 +106,7 @@ ones on phones however near, the Hyper Comet was a plain box.
    a twin beside it for what isn't painted: its glass is blue and its rims
    silver whatever its paint (the other models' far glass still takes it).
 
-## Phase 2c: its dashboard (built 2026-12-31, waiting on the owner's look)
+## Phase 2c: its dashboard (built 2026-12-31, put live on the owner's word the same day)
 
 The owner's pick: "Sculpted dashboard". With the door open, and from the
 driver's seat, the Hyper Comet had the code-built cars' two boxes.
@@ -121,7 +121,7 @@ driver's seat, the Hyper Comet had the code-built cars' two boxes.
 3. The seats and the steering wheel are still the code-built ones, and the
    doors' linings are Phase 2d's.
 
-## Phase 2d: its doors' lines (built 2026-12-31, waiting on the owner's look)
+## Phase 2d: its doors' lines (built 2026-12-31, put live on the owner's word the same day)
 
 The owner's ask: "clean up the lines around the door. they're jagged". The
 lines came from the mesh's own texture and torn edges; the converter draws
