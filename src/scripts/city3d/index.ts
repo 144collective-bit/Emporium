@@ -281,6 +281,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Textures made at build time (kit.ts): the atlases made as the modules loaded start downloading now,
   // the rest once the builders below have asked for theirs; the boot waits for them before it's ready
   void loadBuiltTextures(renderer);
+  // The Armoury's and the two landmark bridges' drawing (landmarks-draw.ts): asked for now, with the art, drawn once
+  // the city's tiles are made (below), in by the reveal
+  const landmarksDraw = lazy(() => import('./landmarks-draw'), 'the landmarks')();
+  landmarksDraw.catch(() => {});
   // The crowd's captured moves (crowdclips.ts, the animation revamp's Phase 5): a small pack, swapped into
   // every crowd's rows as it comes in (the recorded walk and the formula idle stand in until then)
   // (it usually lands while the boot is still building: it's applied once the city draws, below)
@@ -776,15 +780,19 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       dirty = true;
     })
     .catch(() => {});
-  // The river's two landmark bridges' (bridges-draw.ts), the same way, each into its own place's group (then its far form)
-  void lazy(() => import('./bridges-draw'), 'the bridges')()
+  // The Armoury's and the river's two landmark bridges' (landmarks-draw.ts), the same way, each into its own place's
+  // group (then its far form). The Armoury's by the opening view: the reveal waits for it with the textures, below
+  const armoury = spots.find((sp) => sp.id === 'plan')!;
+  const drawnLater = [armoury, liberty, harbour];
+  const landmarksIn = landmarksDraw
     .then((m) => {
+      m.drawArmoury(armoury.group, scene, { degen, logo, tick, low: tier === 'low' });
       m.drawLibertyBridge(liberty.group, scene, { flame, tick, reduced, low: tier === 'low' });
       m.drawHarbourBridge(harbour.group, { low: tier === 'low' });
-      consolidate([liberty.group, harbour.group]);
-      for (const g of [liberty.group, harbour.group]) {
-        compileFor(g);
-        FAR_LATER.add(g);
+      consolidate(drawnLater.map((sp) => sp.group));
+      for (const sp of drawnLater) {
+        compileFor(sp.group);
+        FAR_LATER.add(sp.group);
       }
       compileFor(scene.getObjectByName('tallship')!);
       dirty = true;
@@ -793,8 +801,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Each place's far form (growth plan Phase 2): a couple of draws far away instead of one per material.
   // Made after the boot, a place at a time in spare moments (each stays near until it has one)
   // (and the places drawn after the boot, as their districts come in: the garage's building, lod.ts `FAR_LATER`)
-  // (not the bridges', drawn above: they ask for theirs once they're in)
-  const farQueue = [...spots.filter((sp) => sp !== liberty && sp !== harbour).map((sp) => sp.group), ...['market'].flatMap((n) => scene.getObjectByName(n) ?? []), ...FAR_LATER.waiting.splice(0)];
+  // (not `drawnLater`: they ask for theirs once they're in)
+  const farQueue = [...spots.filter((sp) => !drawnLater.includes(sp)).map((sp) => sp.group), ...['market'].flatMap((n) => scene.getObjectByName(n) ?? []), ...FAR_LATER.waiting.splice(0)];
   const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 400 }) : setTimeout(f, 60));
   let farBusy = false;
   FAR_LATER.add = (g) => {
@@ -821,7 +829,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   await compileFor(scene, (o) => renderer.compileAsync(o, camera));
   bootAt.compiled = performance.now();
   // (on a very slow connection the boot goes on without them: they appear as they come in)
-  await waited(Promise.race([loadBuiltTextures(renderer), new Promise((r) => setTimeout(r, 8000))]));
+  await waited(Promise.race([landmarksIn.then(() => loadBuiltTextures(renderer)), new Promise((r) => setTimeout(r, 8000))]));
   builtTexturesDone();
   // The crowd's captured moves, if they're in (else as they come)
   applyCrowdPack();

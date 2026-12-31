@@ -1,6 +1,6 @@
 /*
  * Liberty Bridge and Harbour Bridge at the boot: their places. Their drawing
- * (libertybridge.ts, harbour3d.ts) is a chunk of its own, bridges-draw.ts,
+ * (libertybridge.ts, harbour3d.ts) is a chunk of its own, landmarks-draw.ts,
  * fetched while the boot goes on and drawn into the groups made here once the
  * city's tiles are made (index.ts), as the metro's is. What stays is what the
  * boot needs before that: each one's spot (its group, where the camera looks,

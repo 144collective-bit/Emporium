@@ -7,7 +7,7 @@ keep it up to date when what it describes changes.
 
 - Solo shooting practice. Only the player's Degen carries a gun: his
   loadout (the inventory, above), picked at the gun store counter in the Armoury (`RACK` in `solids.ts`, the
-  counter itself in `armoury()`) or at Trench Arms' hatch in The Trenches
+  counter itself in `drawArmoury()`) or at Trench Arms' hatch in The Trenches
   (`ARMS.counter` in `avenue.ts`, the same store). Targets are the cardboard dummies (`DUMMIES`) and the patrol
   drones; never make pedestrians, soldiers or other characters targets.
 - **Rules and view are split, ready for multiplayer.** `combat-sim.ts` owns
