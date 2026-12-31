@@ -8,14 +8,15 @@
  * in, `street()` puts its shapes into what's there, in place, so the fleets'
  * and the lots' two draws a model carry on as they are, and dresses each one
  * built after it too (a district loaded as you come near). Your own car's
- * isn't touched, nor the plain far form. If the file never comes, the
- * code-built car stays.
+ * isn't touched. `farShape()` and `refar()` do the same for the far cars' one
+ * mesh (cars.ts `initFarCars()`), from the same file. If the file never
+ * comes, the code-built car and the plain box stay.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import cometUrl from '../../assets/models/hyper-comet-street.glb?url';
 import { MODELS, part, type Model } from './carmesh';
-import { GLASS, cache, sized, type CarGeometry, type Spot } from './cars';
+import { CARS, CAR_SCALE, GLASS, cache, sized, type CarGeometry, type Spot } from './cars';
 import { FIGURE, REST, STREAK } from './carparts';
 import type { CarId, CarSpec } from './carspec';
 import { readGlb, type Glb } from './glb';
@@ -31,6 +32,11 @@ export interface StreetShape {
   paint: THREE.BufferGeometry;
   /** Everything else, with a driver behind the glass or nobody */
   detail(crew: boolean): THREE.BufferGeometry;
+}
+/** The far form in two: what's painted, and what isn't (its glass, trim, lamps and wheels) */
+export interface FarShape {
+  paint: THREE.BufferGeometry;
+  trim: THREE.BufferGeometry;
 }
 
 /** The glass's marks (car-model.mjs): the glass, the driver, a headrest, a highlight */
@@ -100,8 +106,67 @@ export function dress(key: string, g: CarGeometry, shape: StreetShape) {
   if (was) sized(g);
 }
 
+/** A street file's far form, at its size in the world */
+export function farShape({ parts }: Glb): FarShape {
+  const both = (name: string, paint: boolean) => {
+    const p = parts.find((q) => q.name === name);
+    if (!p) throw new Error(`no ${name}`);
+    return mergeGeometries([part(p.geo, p.matrix, 1, paint), part(p.geo, p.matrix, -1, paint)])!.scale(CAR_SCALE, CAR_SCALE, CAR_SCALE);
+  };
+  return { paint: both('far-paint', true), trim: both('far-trim', false) };
+}
+
+/**
+ * Give a model its far form in the far cars' mesh (still one draw call): its cars take the new painted shape, and each
+ * gets a twin beside it in the mesh for what isn't painted (a car's paint colours the whole of its instance), which
+ * goes where it goes. The ones added from now on too.
+ */
+export function refar(bm: THREE.BatchedMesh, id: CarId, shape: FarShape) {
+  // (cars.ts adds the models' boxes in this order)
+  const box = Object.keys(CARS).indexOf(id);
+  const { count } = bm.geometry.attributes.position;
+  bm.setGeometrySize(count + shape.paint.attributes.position.count + shape.trim.attributes.position.count, 0);
+  const paint = bm.addGeometry(shape.paint);
+  const trim = bm.addGeometry(shape.trim);
+  const add = bm.addInstance.bind(bm);
+  const place = bm.setMatrixAt.bind(bm);
+  const show = bm.setVisibleAt.bind(bm);
+  const twins = new Map<number, number>();
+  const white = new THREE.Color('#ffffff');
+  const twin = (i: number) => {
+    if (bm.instanceCount >= bm.maxInstanceCount) bm.setInstanceCount(bm.maxInstanceCount + 64);
+    const t = add(trim);
+    bm.setColorAt(t, white);
+    twins.set(i, t);
+    return t;
+  };
+  const M = new THREE.Matrix4();
+  for (let i = 0, n = bm.instanceCount; i < n; i++) {
+    if (bm.getGeometryIdAt(i) !== box) continue;
+    bm.setGeometryIdAt(i, paint);
+    const t = twin(i);
+    place(t, bm.getMatrixAt(i, M));
+    show(t, bm.getVisibleAt(i));
+  }
+  bm.addInstance = (g) => {
+    const i = add(g === box ? paint : g);
+    if (g === box) twin(i);
+    return i;
+  };
+  bm.setMatrixAt = (i, m) => {
+    const t = twins.get(i);
+    if (t !== undefined) place(t, m);
+    return place(i, m);
+  };
+  bm.setVisibleAt = (i, on) => {
+    const t = twins.get(i);
+    if (t !== undefined) show(t, on);
+    return show(i, on);
+  };
+}
+
 /** Fetch the street's shapes and put them on (carfine.ts, once its own detail's on); `done` when the city's have changed */
-export function street(done: () => void) {
+export function street(scene: THREE.Object3D, done: () => void) {
   for (const [id, url] of Object.entries(FILES) as [CarId, string][])
     void fetch(url)
       .then(async (r) => {
@@ -117,6 +182,8 @@ export function street(done: () => void) {
           if (mine(key)) put(key, g);
           return keep(key, g);
         };
+        const far = scene.getObjectByName('far-cars') as THREE.BatchedMesh | undefined;
+        if (far) refar(far, id, farShape(glb));
         done();
       })
       .catch(() => {});

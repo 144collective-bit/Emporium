@@ -88,8 +88,19 @@ The owner's pick: "Lighter traffic version".
    the boot isn't touched. The lamps' spots moved onto its own nose and tail.
    The code-built car shows until the file's in.
 
-**Still the plain box:** its far form, and so the parked ones on phones
-(always the far form there).
+## Phase 2b: its far form (built 2026-12-31, waiting on the owner's look)
+
+The owner's pick: "better distant shape". From far away, and for the parked
+ones on phones however near, the Hyper Comet was a plain box.
+
+1. **A third shape in the street's file** (now 54 KB): a skin shrunk onto
+   the mesh and brought down, with the wing, the lamps and round wheels.
+   About 1,750 triangles.
+2. **Still one draw call for every far car**: `refar()` in `carstreet.ts`
+   puts it into the far cars' one mesh once the file's in; nothing in the
+   boot. A car's paint colours the whole of its instance there, so each has
+   a twin beside it for what isn't painted: its glass is blue and its rims
+   silver whatever its paint (the other models' far glass still takes it).
 
 ## Phase 3: the other cars (only on the owner's word)
 

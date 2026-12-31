@@ -933,6 +933,7 @@ write(OUT);
 /* ---------- The street's: the same shapes in one piece and far fewer triangles ---------- */
 
 const STREET = { body: 1700, glass: { screen: 100, deck: 16, side: 100 }, wheel: 260 };
+const FAR = { body: 520, wing: 60 };
 /** Who's drawn in the glass, seen from the side [x, y] and from the front [z, y] (carinside.ts's seat): the driver's head, shoulders and headrest */
 const SEEN = {
   side: { head: [-0.055, 0.6, 0.06, 0.07], rest: [-0.17, 0.585, 0.045, 0.055], torso: [-0.075, 0.44, 0.1, 0.105] },
@@ -1000,5 +1001,129 @@ const SEEN = {
     emit(`glass-${name}`, m, Uint8Array.from({ length: m.tag.length * 4 }, (_, i) => (i % 4 ? 255 : m.tag[i >> 2])));
   }
   wheelOf(STREET.wheel, 16, true);
+
+  // From far away (and the phones' parked ones): a skin shrunk onto it, seen along its length: at each step (NX) the
+  // outermost point round its middle (NA), from under the floor up over the roof; then the wing, and plain round wheels.
+  // In two: what takes the car's paint, and what doesn't
+  const [NX, NA] = [132, 72];
+  const [X0, X1] = [-1.3, 1.31];
+  const bodyOnly = (i) => !(parts.tag[i] & WING);
+  const pts = [];
+  const add = (m, of, use) => {
+    for (let t = 0; t < m.f.length / 3; t++) {
+      if (!use(t)) continue;
+      const c = [0, 1, 2].map((k) => [0, 1, 2].reduce((q, e) => q + m.p[m.f[t * 3 + e] * 3 + k] / 3, 0));
+      // (the door mirrors left off)
+      if (c[2] > 0.445 && c[0] > 0.14 && c[0] < 0.4 && c[1] > 0.4) continue;
+      pts.push([...c, of(t)]);
+    }
+  };
+  add(parts.m, (t) => (kind[t] === 1 || kind[t] === 2 ? 1 : kind[t] === 4 ? 4 : 0), bodyOnly);
+  for (const g of Object.values(glass)) add(g, () => 3, () => true);
+  const low = new Float32Array(NX).fill(9);
+  const high = new Float32Array(NX).fill(-9);
+  const step = (x) => Math.max(0, Math.min(NX - 1, Math.floor(((x - X0) / (X1 - X0)) * NX)));
+  for (const [x, y] of pts) (low[step(x)] = Math.min(low[step(x)], y)), (high[step(x)] = Math.max(high[step(x)], y));
+  let mid = Array.from(low, (l, i) => l + (high[i] - l) * 0.42);
+  for (let k = 0; k < 6; k++) mid = mid.map((v, i) => (mid[Math.max(0, i - 1)] + v + mid[Math.min(NX - 1, i + 1)]) / 3);
+  const R = new Float32Array(NX * NA);
+  const T = new Uint8Array(NX * NA);
+  for (const [x, y, z, k] of pts) {
+    const i = step(x);
+    const j = Math.min(NA - 1, Math.floor(((Math.atan2(y - mid[i], z) + Math.PI / 2) / Math.PI) * NA));
+    const r = Math.hypot(y - mid[i], z);
+    if (r > R[i * NA + j]) (R[i * NA + j] = r), (T[i * NA + j] = k);
+  }
+  // (an empty step takes its neighbours'; one that stands out from all round it, or falls in, is brought back)
+  for (let pass = 0; pass < 3; pass++) {
+    const [r0, t0] = [R.slice(), T.slice()];
+    for (let i = 0; i < NX; i++)
+      for (let j = 0; j < NA; j++) {
+        const near = [];
+        const votes = [0, 0, 0, 0, 0, 0];
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+          const q = Math.max(0, Math.min(NX - 1, i + a)) * NA + Math.max(0, Math.min(NA - 1, j + b));
+          if (r0[q]) near.push(r0[q]), votes[t0[q]]++;
+        }
+        if (!near.length) continue;
+        near.sort((a, b) => a - b);
+        R[i * NA + j] = near[near.length >> 1];
+        // (the lamps' thin lines are kept as they are)
+        if (t0[i * NA + j] < 4 || !r0[i * NA + j]) T[i * NA + j] = votes.indexOf(Math.max(...votes));
+      }
+  }
+  const skin = { p: [], f: [] };
+  const tags = [];
+  for (let i = 0; i < NX; i++)
+    for (let j = 0; j <= NA; j++) {
+      const an = (j / NA) * Math.PI - Math.PI / 2;
+      const r = (R[i * NA + Math.max(0, j - 1)] + R[i * NA + Math.min(NA - 1, j)]) / 2;
+      skin.p.push(X0 + ((i + 0.5) / NX) * (X1 - X0), Math.max(0.05, mid[i] + Math.sin(an) * r), j % NA ? Math.cos(an) * r : 0);
+    }
+  for (let i = 0; i < NX - 1; i++)
+    for (let j = 0; j < NA; j++) {
+      const a = i * (NA + 1) + j;
+      const b = a + NA + 1;
+      skin.f.push(a, b, a + 1, b, b + 1, a + 1);
+      tags.push(T[i * NA + j], T[i * NA + j]);
+    }
+  // Its ends closed
+  for (const i of [0, NX - 1]) {
+    const c = skin.p.push(X0 + ((i + 0.5) / NX) * (X1 - X0), mid[i], 0) / 3 - 1;
+    for (let j = 0; j < NA; j++) {
+      const a = i * (NA + 1) + j;
+      skin.f.push(...(i ? [c, a + 1, a] : [c, a, a + 1]));
+      tags.push(T[i * NA + j]);
+    }
+  }
+  const whole = { p: Float32Array.from(skin.p), f: Uint32Array.from(skin.f) };
+  whole.n = normals(whole);
+  const far = [lift(reduce(seamed(whole, tags, () => true), FAR.body, 0.02, 0.15, true))];
+  const wing = reduce(noScraps(seamed(parts.m, parts.tag.map((t) => (t & WING ? (t & PAINT ? 1 : 0) : 9)), (k) => k < 9), 1200), FAR.wing, 0.2, 0.1, true);
+  far.push(lift(wing));
+  // The tail lamps' blades, stood out of the skin
+  far.push({ p: tail.p.map((v, i) => (i % 3 ? v : v - 0.03)), n: tail.n, f: Uint32Array.from(tail.f), tag: new Float32Array(tail.p.length / 3).fill(5) });
+  // The wheels: a tyre with a silver face and five dark gaps
+  const round = { p: [], n: [], tag: [], f: [] };
+  const disc = (cx, r, z, side, k, from = 0, to = Math.PI * 2, r0 = 0) => {
+    const o = round.p.length / 3;
+    const steps = Math.max(1, Math.round(((to - from) / (Math.PI * 2)) * 14));
+    for (let q = 0; q <= steps; q++)
+      for (const rr of [r0, r]) {
+        const an = from + ((to - from) * q) / steps;
+        round.p.push(cx + Math.cos(an) * rr, REAR[1] + Math.sin(an) * rr, z);
+        round.n.push(0, 0, side);
+        round.tag.push(k);
+      }
+    for (let q = 0; q < steps; q++) round.f.push(o + q * 2, o + q * 2 + 1, o + q * 2 + 3, o + q * 2, o + q * 2 + 3, o + q * 2 + 2);
+  };
+  for (const cx of [REAR[0], FRONT[0]]) {
+    const o = round.p.length / 3;
+    for (let q = 0; q <= 14; q++)
+      for (const z of [0.38, 0.565]) {
+        const an = (q / 14) * Math.PI * 2;
+        round.p.push(cx + Math.cos(an) * 0.2185, REAR[1] + Math.sin(an) * 0.2185, z);
+        round.n.push(Math.cos(an), Math.sin(an), 0);
+        round.tag.push(6);
+      }
+    for (let q = 0; q < 14; q++) round.f.push(o + q * 2, o + q * 2 + 2, o + q * 2 + 1, o + q * 2 + 1, o + q * 2 + 2, o + q * 2 + 3);
+    disc(cx, 0.2185, 0.565, 1, 6);
+    disc(cx, 0.17, 0.572, 1, 7);
+    for (let k = 0; k < 5; k++) disc(cx, 0.148, 0.579, 1, 6, k * 1.2566 + 0.3, k * 1.2566 + 0.98, 0.05);
+  }
+  far.push({ p: Float32Array.from(round.p), n: Float32Array.from(round.n), tag: Float32Array.from(round.tag), f: Uint32Array.from(round.f) });
+  const FAR_COLOURS = { 0: COLOURS.trim, 3: hex('#5cc8e8'), 4: COLOURS.head, 5: COLOURS.tail, 6: hex('#17151f'), 7: hex('#b9bfd2') };
+  for (const [name, use] of [['far-paint', (k) => k === 1], ['far-trim', (k) => k !== 1]]) {
+    const some = far.map((m) => sub(m, (_, a) => use(m.tag[a])));
+    const o = { p: [], n: [], f: [], c: [] };
+    for (const m of some) {
+      const at = o.p.length / 3;
+      o.p.push(...m.p);
+      o.n.push(...unit(m.n));
+      for (const v of m.f) o.f.push(v + at);
+      for (const k of m.tag) o.c.push(...(FAR_COLOURS[k] ?? [255, 255, 255]), 255);
+    }
+    emit(name, { p: Float32Array.from(o.p), n: Float32Array.from(o.n), f: Uint32Array.from(o.f) }, Uint8Array.from(o.c));
+  }
   write(OUT.replace('.glb', '-street.glb'));
 }

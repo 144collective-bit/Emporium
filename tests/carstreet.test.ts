@@ -6,15 +6,16 @@ import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { MODELS } from '../src/scripts/city3d/carmesh';
 import { FIGURE } from '../src/scripts/city3d/carparts';
-import { CAR_SCALE, carGeometry } from '../src/scripts/city3d/cars';
+import { CAR_SCALE, carGeometry, initFarCars } from '../src/scripts/city3d/cars';
 import { DRAWN } from '../src/scripts/city3d/carspec';
-import { LAMPS, dress, streetShape } from '../src/scripts/city3d/carstreet';
+import { LAMPS, dress, farShape, refar, streetShape } from '../src/scripts/city3d/carstreet';
 import { readGlb } from '../src/scripts/city3d/glb';
 
 const FILE = 'src/assets/models/hyper-comet-street.glb';
 const file = readFileSync(FILE);
 const s = DRAWN.super;
-const shape = streetShape(await readGlb(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer), MODELS.super!, s);
+const glb = await readGlb(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+const shape = streetShape(glb, MODELS.super!, s);
 const box = (g: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute);
 const has = (g: THREE.BufferGeometry, hex: string) => {
   const c = new THREE.Color(hex);
@@ -64,4 +65,43 @@ test('it goes onto the fleet\'s model in place, at its size in the world, and le
   const n = mine.paint.attributes.position.count;
   dress('super:false:false:true', mine, shape);
   assert.equal(mine.paint.attributes.position.count, n);
+});
+
+test('its far form is its size, on the road and lighter still', () => {
+  const far = farShape(glb);
+  const b = box(far.paint).union(box(far.trim));
+  assert.ok(Math.abs(b.max.x - b.min.x - s.L * CAR_SCALE) < 0.12, `length ${b.max.x - b.min.x}`);
+  assert.ok(Math.abs(b.min.y) < 0.006, `on the road (${b.min.y})`);
+  const n = (far.paint.attributes.position.count + far.trim.attributes.position.count) / 3;
+  assert.ok(n > 800 && n < 2000, `${n} triangles`);
+});
+
+test('the far cars take it: those there and those added later, each with its unpainted twin beside it, the others as they were', () => {
+  const scene = new THREE.Scene();
+  const fleet = initFarCars(scene, 4);
+  const bm = scene.getObjectByName('far-cars') as THREE.BatchedMesh;
+  const at = (x: number) => new THREE.Matrix4().setPosition(x, 0, 0);
+  const early = fleet.add('super', '#ff0000', at(5));
+  const other = fleet.add('sedan', '#00ff00', at(9));
+  fleet.show(early, true);
+  const was = bm.getGeometryIdAt(other);
+  refar(bm, 'super', farShape(glb));
+  // (past the room it was made with)
+  const later = [1, 2, 3].map((x) => fleet.add('super', '#0000ff', at(x)));
+  assert.equal(bm.getGeometryIdAt(other), was);
+  assert.equal(bm.instanceCount, 5 + 4, 'a twin each');
+  const paint = bm.getGeometryIdAt(early);
+  const M = new THREE.Matrix4();
+  const c = new THREE.Color();
+  const twins = () => Array.from({ length: bm.instanceCount }, (_, i) => i).filter((i) => ![paint, was].includes(bm.getGeometryIdAt(i)));
+  const xOf = (i: number) => bm.getMatrixAt(i, M).elements[12];
+  assert.deepEqual(twins().map(xOf).sort(), [1, 2, 3, 5]);
+  for (const i of twins()) assert.equal((bm.getColorAt(i, c) as THREE.Color).getHexString(), 'ffffff');
+  assert.equal((bm.getColorAt(early, c) as THREE.Color).getHexString(), 'ff0000');
+  fleet.place(later[0], at(7));
+  fleet.show(later[0], true);
+  fleet.show(early, false);
+  for (const i of twins()) assert.equal(bm.getVisibleAt(i), xOf(i) === 7, `the twin at ${xOf(i)}`);
+  // (what stands at an instance's place is still the car asked for)
+  for (const i of later) assert.equal(bm.getGeometryIdAt(i), paint);
 });

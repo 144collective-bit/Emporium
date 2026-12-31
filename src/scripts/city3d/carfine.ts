@@ -326,5 +326,5 @@ export function fitCars(low: boolean, compile: (o: THREE.Object3D) => unknown, s
   scene.traverse((g) => void (g.userData.car && fitOut(g.userData.car as Car, o)));
   sky.invalidateShadows();
   // (the ones made from a model, once their file's in: carstreet.ts)
-  street(() => sky.invalidateShadows());
+  street(scene, () => sky.invalidateShadows());
 }

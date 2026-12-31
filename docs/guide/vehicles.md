@@ -183,7 +183,9 @@ keep it up to date when what it describes changes.
   mesh, `hyper-comet-street.glb` (about 9,200 triangles, solid glass, the
   driver cut into it), put into the fleets' own geometries by
   `carstreet.ts` (`street()`, `dress()`; its lamps' spots are `LAMPS`);
-  the far form is still the plain box. Where the mesh isn't the
+  its far form (about 1,750 triangles) goes into the far cars' one mesh the
+  same way (`refar()`: each with a twin for what its paint doesn't colour).
+  Where the mesh isn't the
   box its numbers draw, `MODELS` (the wheels) and carlook.ts `MADE` (the
   kit, the door number) say so; its seat and seams are in `SEATS` and
   carspec.ts. Its rims in their stock style are the mesh's, in any colour;
