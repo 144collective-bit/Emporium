@@ -86,7 +86,7 @@ const ITEMS: { block: string; from: Pt; items: Item[] }[] = [
       { kind: 'gap', name: '' },
       { kind: 'row', name: 'Aldwyn Greens', colour: '#2f6a3c' },
       { kind: 'row', name: 'Hilltop Hardware', colour: '#a3804f' },
-      { kind: 'row', name: 'Page Turners', colour: '#55697f' },
+      { kind: 'row', name: 'Endswood Homes', colour: '#27456f' },
       { kind: 'row', name: "Mo's Corner Store", colour: '#e23b3b' },
     ],
   },

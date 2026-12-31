@@ -2489,10 +2489,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     );
   const statsEl = query.has('fps') || query.has('bench') ? document.createElement('pre') : null;
   // (the readout's text and the memory measures are chunks of their own too, loaded only with it: readout.ts, perf.ts)
-  let perf: typeof import('./perf') | null = null;
   let readout: typeof import('./readout') | null = null;
   if (statsEl) {
-    void import('./perf').then((m) => (perf = m));
+    // (where the memory is and what a frame draws, for the console: __mem(), __draws())
+    void import('./perf').then((m) =>
+      m.consoleTools(scene, camera, renderer, post, Q, () => ({ freedNear: freedNear(), works: works.stats(), tier, tiles: tiled.bytesBy(), clamped: PACKED.clamped, textureSources: texSources() }))
+    );
     void import('./readout').then((m) => (readout = m));
   }
   const stat = { frames: 0, draws: 0, tris: 0, shadowDraws: 0, shadowTris: 0, worst: 0, last: 0, since: performance.now(), memAt: 0, mem: '' };
@@ -2513,26 +2515,6 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     statsEl.className = 'city-stats';
     statsEl.setAttribute('aria-hidden', 'true');
     host.append(statsEl);
-    // (where the geometry memory is, for the console: perf.ts)
-    // (the texture breakdown is its own chunk: only ?fps and ?bench load it, texrows.ts)
-    let texRows: ((s: THREE.Object3D) => unknown) | null = null;
-    void import('./texrows').then((m) => (texRows = m.textureRows));
-    // (what one frame draws, draw by draw: its own chunk too, drawrows.ts, docs/phone-far-plan.md)
-    // (`aim` turns the camera just before the frame's drawn, after anything the loop did to it)
-    (window as unknown as { __draws?: (aim?: (c: THREE.Camera) => void) => Promise<unknown> }).__draws = (aim) =>
-      import('./drawrows').then((m) =>
-        m.captureDraws(
-          renderer as never,
-          scene,
-          camera,
-          () => {
-            aim?.(camera);
-            post.render();
-          },
-          Q.far
-        )
-      );
-    (window as unknown as { __mem?: () => unknown }).__mem = () => perf && (({ sceneMemory, targetMemory, memoryRows }) => ({ total: sceneMemory(scene), targets: targetMemory(post.targets(), scene), freedNear: freedNear(), rows: memoryRows(scene), works: works.stats(), tier, tiles: tiled.bytesBy(), clamped: PACKED.clamped, gl: { ...renderer.info.memory }, textureRows: texRows?.(scene) ?? null, textureSources: texSources() }))(perf);
     renderer.info.autoReset = false;
   }
   // Nothing to draw while the city is scrolled out of view

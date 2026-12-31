@@ -2,8 +2,8 @@
 
 > The deeds experiment's branch only ([deeds-plan](deeds-plan.md)): Phases 4 and 5 of it, in more detail. Asked for by the owner,
 > 2026-12-28: a menu "where players can view the homes available and their prices", a Buy button that opens the home's own page on
-> Mintra, and an estate agent's in the city. **Step 1, the menu, is built (the owner's "Build the menu", 2026-12-31), a preview:
-> not deployed. The rest waits for the owner.**
+> Mintra, and an estate agent's in the city. **Steps 1 and 2, the menu and the office, are built (the owner's "Build the menu" and
+> "Use Page Turners", 2026-12-31), a preview: the menu is on `emporium-estate`, the office isn't yet. The rest waits for the owner.**
 
 ## In four lines
 
@@ -96,23 +96,33 @@ with a desk can come later.
 
 ## The steps, each stopping for the owner
 
-- [x] **1. The menu** (built 2026-12-31), with made-up owners, noughts for prices and no links: the list, a home's page, Yours, How it
+- [x] **1. The menu** (built 2026-12-31), with made-up owners, no prices ("Price to come"; noughts at first) and no links: the list, a home's page, Yours, How it
   works, phones first. **Endswood Homes** on the hub's Map tab, a page of the hub (`homes-ui.ts`, its own chunk; the rules
   `homesale.ts`; the pictures `src/assets/homes`, `npm run homethumbs`). The Mintra buttons only say what they'll do. *Take me there*
   is real.
-- [ ] **2. The office** on the High Road: its sign, its window, its door, its place on the map.
+- [x] **2. The office** (built 2026-12-31) at Page Turners on the High Road, which it replaces: the shop where it stood, its id kept.
+  Its sign is **Endswood Homes**; its window has a card for each of the sixteen homes, the picture and the address and never a price,
+  lit after dark; its door opens the menu; its own place on the world map, so a taxi, a waypoint and fast travel find it. No
+  inside yet. `homeoffice.ts` (its door, windows and place, DOM-free), `homewindow.ts` (the cards, a chunk of their own drawn
+  within 30 of it), both reached from `netparts.ts`: a build with no game server has the sign and a bare board, no door.
+- [x] **2b. Polish, round 1** (the owner's "Build round 1, then put it all live together", 2026-12-31): stood at the window, the card
+  he looks at is the prompt, by its address, and opens that home's page (`cardLookedAt()`); "Price to come" for the noughts; the A-board
+  moved off the window to the pillar, the office's name on it; and online the hub's top line says "Online: you can still be hit"
+  (or "safe in here", in a home), not "Paused". Later rounds, the owner's to ask for: 2, an inside, safe as the homes are; 3, a show
+  home anyone can look round. Safe at the office's door was offered: not taken, so PvP is everywhere still.
 - [ ] **3. Linking all sixteen** (instead of the deeds desk's one at a time): one setting, the collection's address. The numbers are
   settled, so that ties every home at once. The server checks each NFT is there and named as its home before it counts.
 - [ ] **4. Real prices and links:** the server reads the listings, keeps the answers a minute or two, and makes the links. Tried on
   one cheap NFT the owner holds before any home.
 - [ ] **5. The review** (the deeds plan's Phase 6): security, speed, the wording, and proper advice on selling. Then the owner's switch.
 
-The page and the boot are almost at their size limits (the boot 774.9 of 775 KB), so step 2 has to save a little elsewhere first.
-The limits aren't raised.
+The page and the boot are almost at their size limits (the boot 773.5 of 775 KB), so each step has to save a little elsewhere
+first: step 2 put nothing in the boot, and moved `?fps`'s console tools out of it (`perf.ts` `consoleTools()`). The limits aren't raised.
 
 ## Questions for the owner
 
-2026-12-31: "Build the menu", on 2 A and 3 A (its name can still change). The owner wants to change some of the others: open.
+2026-12-31: "Build the menu", on 2 A and 3 A (its name can still change); then "Use Page Turners": 1 A. The owner wants to change
+some of the others: open.
 
 | | Question | Picked | Or |
 |---|---|---|---|

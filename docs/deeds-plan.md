@@ -409,6 +409,11 @@ its holder; visitors by invitation.
   outside them). Fixed in CityMap.astro.
 - 2026-12-31: the joined game's checks: 3,658 tests pass in both worlds; the play-through's scenes foot, home, car, guns, wake and
   metro pass. Waiting to be brought into `multiplayer` and deployed from there.
+- 2026-12-31: the owner's "Deploy from here": `multiplayer` brought up to the homes' branch and `emporium-estate` deployed from it. Checked
+  live on a phone's screen: Play, the menu, a home, the way there, still online; a tap in the hub leaves it open.
 - 2026-12-31: the owner: "Bring the homes menu into multiplayer". Brought in, not deployed. The start sat 0.02 KB under its limit,
   so the pool cue's rules load with the first game of pool. The server's shot boxes (`server/walls.txt`, made by its build) had
   been kept in git by mistake: taken out. Checked online on a computer and a phone: the menu, a home's page, Take me there.
+- 2026-12-31: the owner: "Use Page Turners". The office built there ([estate-agent-plan](estate-agent-plan.md) step 2). Not deployed.
+- 2026-12-31: the owner: "Build round 1, then put it all live together". The office's first polish built ([estate-agent-plan](estate-agent-plan.md)
+  step 2b), for `multiplayer` and `emporium-estate` with the office.

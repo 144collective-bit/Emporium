@@ -6,12 +6,19 @@
 import type * as THREE from 'three';
 import type { Account } from './account';
 import type { AccountHooks, AccountUI } from './account-ui';
-import { createDeeds, type DeedDeps } from './deed-ui';
+import { createDeeds, type DeedDeps, type Deeds } from './deed-ui';
+import { BOARD, CARD_ID, cardHome, cardLookedAt, cardSpots, OFFICE, officeAt, OFFICE_DOOR, OFFICE_PLACE, OFFICE_TURN, STREET_UP } from './homeoffice';
+import { homesNow } from './homesale';
 import { hubHooks } from './hubhooks';
 import { lazy } from './lazy';
 import { stayedPut } from './moments';
 import { createMultiplayer, type MultiplayerDeps } from './multiplayer';
 import { createOnlineSwitch } from './online';
+import { PLACE_IDS, PLACES } from './places';
+
+// The homes' office on the world map (index.ts loads this before the save, which keeps only the places it knows as walked to)
+PLACES.push(OFFICE_PLACE);
+PLACE_IDS.push(OFFICE_PLACE.id);
 
 export interface NetPartsDeps {
   scene: THREE.Scene;
@@ -28,20 +35,74 @@ export interface NetPartsDeps {
   go: DeedDeps['go'];
 }
 
-/** The homes menu's button (homes-ui.ts), on the hub's Map tab under the world map's */
+/** The homes menu (homes-ui.ts): its button on the hub's Map tab, under the world map's, and what opens it from the office's door */
 function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast'>) {
   const hub = root.querySelector<HTMLElement>('[data-hub]')!;
   const load = lazy(() => import('./homes-ui').then((m) => m.createHomesMenu(hub, { waypoint: (at, name) => hubHooks.map?.pin(at, name) })), 'the homes');
   const b = document.createElement('button');
   Object.assign(b, { type: 'button', className: 'mk-btn hub-wide hub-3d', textContent: 'Endswood Homes' });
   b.dataset.homesOpen = '';
-  b.addEventListener('click', () => {
+  const ask = (then: (m: Awaited<ReturnType<typeof load>>) => void) => {
     const shut = d.shut();
     if (shut) return d.toast(shut, 3500);
-    // (it may have been closed while it loaded; what won't load, lazy() has said)
-    load().then((m) => !hub.hidden && m.open(), () => {});
-  });
+    // (what won't load, lazy() has said)
+    load().then(then, () => {});
+  };
+  // (the hub may have been closed while it loaded)
+  b.addEventListener('click', () => ask((m) => !hub.hidden && m.open()));
   hub.querySelector('[data-worldmap-open]')!.after(b);
+  /** At the office: the hub opened on it, or on one home (its number), if he's `still` there */
+  return (still: () => boolean, n?: number) =>
+    ask((m) => {
+      if (!hub.hidden || !still()) return;
+      root.querySelector<HTMLElement>('[data-hub-open]')!.click();
+      m.open(n);
+    });
+}
+
+/** How near the office its window's cards are drawn */
+const CARDS_FROM = 30;
+/** The cards in the office's window (homewindow.ts), drawn while he's near enough to make them out */
+function officeWindow(scene: THREE.Scene) {
+  let cards: THREE.Mesh | null = null;
+  let asked = false;
+  const [bx, bz] = officeAt(BOARD.x, BOARD.v);
+  return (p: { x: number; z: number }, about: boolean) => {
+    const near = about && Math.hypot(OFFICE.at[0] - p.x, OFFICE.at[1] - p.z) < CARDS_FROM;
+    if (cards) cards.visible = near;
+    else if (near && !asked && scene.getObjectByName(STREET_UP)) {
+      asked = true;
+      import('./homewindow').then(
+        (m) => scene.add((cards = m.createHomeWindow(cardSpots(), OFFICE_TURN, BOARD, { x: bx, y: OFFICE.base, z: bz }))),
+        () => {
+          // (a bare board this visit: the menu has them all)
+        }
+      );
+    }
+  };
+}
+
+/**
+ * The hub's top line, "Paused" in the solo city: online nothing's paused, so it says others can still get at him, or that
+ * he's safe, in a home a deed opens (the server's rule: `homeInside()`)
+ */
+function hubLine(root: HTMLElement) {
+  const line = root.querySelector<HTMLElement>('.mk-kind [data-hub-walk]')!;
+  const own = line.textContent!;
+  let said = own;
+  return (on: boolean, home: boolean) => {
+    const say = !on ? own : home ? 'Online: safe in here' : 'Online: you can still be hit';
+    if (say !== said) line.textContent = said = say;
+  };
+}
+
+/** The office's prompt: the card he's looking at in its window, by its address, or the door */
+function officePrompt(p: { x: number; y: number; z: number }, camera: THREE.Camera) {
+  const e = camera.matrixWorld.elements;
+  const i = cardLookedAt(p, { x: e[12], y: e[13], z: e[14] }, { x: -e[8], y: -e[9], z: -e[10] });
+  if (i < 0) return OFFICE_DOOR;
+  const h = homesNow({})[i];
+  return { id: CARD_ID + h.n, x: p.x, z: p.z, label: `${h.door.no} ${h.door.street}` };
 }
 
 export function createNetParts(server: string, root: HTMLElement, wallet: { account: Account; hooks: AccountHooks; ui: AccountUI }) {
@@ -62,8 +123,29 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         at: () => walk.position,
         still: (from) => walking() && walk.onFoot && stayedPut(from, walk.position),
       });
-      putHomes(root, door);
-      return { mp, deeds };
+      const openHomes = putHomes(root, door);
+      const cards = officeWindow(scene);
+      const line = hubLine(root);
+      return {
+        mp,
+        /** The homes' doors, and the office's with them */
+        deeds: {
+          prompts: () => [...deeds.prompts(), officePrompt(walk.position, camera)],
+          use(id: string) {
+            const n = cardHome(id);
+            if (id !== OFFICE_DOOR.id && !n) return deeds.use(id);
+            const from = { ...walk.position };
+            openHomes(() => walking() && walk.onFoot && stayedPut(from, walk.position), n);
+            return true;
+          },
+          frame(on: boolean) {
+            const inside = deeds.frame(on);
+            cards(walk.position, on && !inside);
+            line(mp.connected, inside);
+            return inside;
+          },
+        } satisfies Deeds,
+      };
     },
   };
 }

@@ -227,6 +227,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `tests/aldwyns.test.ts`.
   Bench view `village-church` (re-aimed by the loop's H37, 2026-12-20: from 14 over Church Road, -176, 438, as the
   roadside terraces now hide the church from the old 6).
+- **The homes' office** (this branch's experiment): Endswood Homes, on the High Road's south side where the Page Turners bookshop
+  was; see `multiplayer.md`.
 - **The High Road's places** (`highroad.ts`, DOM-free, tested in `tests/highroad.test.ts`, 3c): `SHOPS` (each its
   kind, name, front `at`, `face`, `w`, `d`, storeys, colour, base), `KINDS`, `HEIGHT`, `shopFoot()`, `topOf()`, `doorOf()`,
   `SHOP_SOLIDS`, `HIGHROAD_RECT` (the village's chunk covers it); laid before the terraces (southterraces.ts keeps out of

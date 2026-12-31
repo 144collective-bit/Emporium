@@ -30,7 +30,7 @@ Each shop's trade from its sign (`TRADE_OF`): the barbers' chairs and mirror (a 
 shops' and the chemist's shelves of goods (a green cross out over the chemist's fascia), the takeaways' counter
 and lit menu board, the chippy's fryers, the café's tables, the launderette's washers, the phones on stands, the
 cellar's bottles, the greengrocer's crates, the hardware's tools and buckets, the bookshop's shelves and books
-face out, the card shop's racks. Near only, not on phones.
+face out (on the deeds experiment's branch the homes' office, its window a board of cards), the card shop's racks. Near only, not on phones.
 
 ## Phase 3: upstairs and the roofs
 
