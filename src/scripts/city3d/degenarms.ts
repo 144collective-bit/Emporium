@@ -206,7 +206,7 @@ const has = new WeakSet<Skeleton>();
 const FIST_FROM = 0.85;
 
 /** The crowd's clips whose arms swing or wave free */
-const FREE = new Set(['walk', 'walk2', 'jog', 'march', 'hurry', 'phonewalk', 'idle', 'idle2', 'idle3', 'wait', 'phone', 'look', 'chat', 'cheer', 'sitcheer']);
+const FREE = new Set(['walk', 'walk2', 'jog', 'march', 'hurry', 'phonewalk', 'idle', 'idle2', 'idle3', 'wait', 'nod', 'phone', 'look', 'chat', 'cheer', 'sitcheer']);
 const cArm = new THREE.Matrix4();
 const cFore = new THREE.Matrix4();
 const cMove = new THREE.Vector3();

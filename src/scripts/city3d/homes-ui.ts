@@ -9,7 +9,8 @@
  *   they'll do. **Take me there** is real: a waypoint at the home's gate.
  */
 import { addressOf, type DeedDoor } from './deeddoors';
-import { lookOf, type LookId } from './deedlooks';
+import { LOOKS, lookOf, type LookId } from './deedlooks';
+import { OFFICE, OFFICE_PLACE } from './homeoffice';
 import { homesNow, MINTRA, PREVIEW, SAYS, TO_COME, type HomeForSale } from './homesale';
 import { esc } from './ui';
 
@@ -78,10 +79,14 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
         </div>
       </div>`;
   }
-  const shown = () =>
-    only
-      ? `<p class="homes-only"><span>In ${only[0].toUpperCase()}${only.slice(1)} colours</span><button type="button" class="mk-btn is-small" data-homes-all>All homes</button></p>${list(homes.filter((h) => lookOf(h.door.home) === only))}`
-      : list(homes);
+  /** The schemes' chips: pressed, the homes painted that way */
+  const chip = (id: LookId | null) => {
+    const l = id && LOOKS[id];
+    const dabs = l ? `<i aria-hidden="true">${[l.wall, l.feature, l.door].map((c) => `<s style="background:${c}"></s>`).join('')}</i>` : '';
+    return `<button type="button" data-homes-look="${id ?? ''}" aria-pressed="${id === only}">${dabs}${id ? `${id[0].toUpperCase()}${id.slice(1)}` : 'All'}</button>`;
+  };
+  const chips = () => `<div class="homes-looks" role="group" aria-label="Colours inside">${[null, ...(Object.keys(LOOKS) as LookId[])].map(chip).join('')}</div>`;
+  const shown = () => chips() + list(only ? homes.filter((h) => lookOf(h.door.home) === only) : homes);
   const yours = () => {
     const mine = homes.filter((h) => h.state === 'yours');
     return `${mine.length ? list(mine) : '<p class="hub-text">No homes yet</p>'}
@@ -143,10 +148,16 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     else if ('homesBack' in b.dataset) back();
     else if ('homesBought' in b.dataset) say('Preview: this will check your wallet again', '[data-homes-bought]');
     else if ('homesMintra' in b.dataset) say("Preview: this will open the home's own page on Mintra", '[data-homes-mintra]');
-    else if ('homesAll' in b.dataset) pick('homes');
+    else if (b.dataset.homesLook !== undefined) {
+      const to = b.dataset.homesLook;
+      pick('homes', (to as LookId) || null);
+      focus(`[data-homes-look="${to}"]`);
+    }
     else if ('homesInside' in b.dataset && h) {
-      if (d.seeInside(h.door.home)) hub.querySelector<HTMLElement>('[data-hub-close]')!.click();
-      else say('The show home is at our office on the High Road', '[data-homes-inside]');
+      // (anywhere but the office: the way to it, which keeps the home's colours for him)
+      const there = d.seeInside(h.door.home);
+      hub.querySelector<HTMLElement>('[data-hub-close]')!.click();
+      if (!there) d.waypoint(OFFICE_PLACE.at, OFFICE.name);
     } else if ('homesGo' in b.dataset && h) {
       hub.querySelector<HTMLElement>('[data-hub-close]')!.click();
       d.waypoint(gate(h.door), addressOf(h.door));

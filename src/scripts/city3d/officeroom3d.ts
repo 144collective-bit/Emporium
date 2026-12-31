@@ -2,7 +2,7 @@
  * The homes' office's inside, drawn (docs/estate-agent-plan.md step 2c; laid out by officeroom.ts, loaded the first time
  * its door's used). Everything solid is one mesh, painted on its corners (roompaint.ts), the pictures and signs one more on
  * one sheet (`npm run homethumbs`; phones get the half-size one), the lamps and their pools one each, the marker over the
- * home looked at on the model; and Marnie behind the desk, a crowd of one. The outlines are the city's own (post.ts).
+ * home looked at on the model or the frame round the picture; and Marnie behind the desk, a crowd of one. The outlines are the city's own (post.ts).
  */
 import * as THREE from 'three';
 import large from '../../assets/homes-room.webp?url';
@@ -13,9 +13,9 @@ import { LOOKS, lookOf } from './deedlooks';
 import { OFFICE } from './homeoffice';
 import { fx, glowMat, lit } from './kit';
 import { FIGURE_SCALE } from './figure';
-import { AGENT, DOOR, MODEL, onModel, PICS, pics, SHOW_DOOR, TABLE, THINGS, type ThingKind } from './officeroom';
+import { AGENT, agentFaces, DOOR, type lookedAt, MODEL, onModel, PICS, pics, SHOW_DOOR, TABLE, THINGS, type ThingKind } from './officeroom';
 import { OFFICE_MID, OFFICE_ROOM as ROOM } from './officerect';
-import { merged, paint, painter, shade, type Parts } from './roompaint';
+import { frameOf, merged, paint, painter, shade, type Parts } from './roompaint';
 import type { SealedRect } from './sealed';
 import { BROOK, LAID_STREETS } from './south';
 
@@ -61,6 +61,27 @@ function shapes(homes: readonly DeedDoor[]) {
   }
   box([-X, 0, Z - 0.015, SHOW_DOOR.x - SHOW_DOOR.half - 0.06, 0.16, Z], C.navy);
   box([SHOW_DOOR.x + SHOW_DOOR.half + 0.06, 0, Z - 0.015, X, 0.16, Z], C.navy);
+
+  /* A cornice round the top; behind the desk and the model, a shelf each of the homes' folders */
+  for (const [y, d, hex] of [[H - 0.018, 0.075, C.cream], [H - 0.036, 0.045, C.gold]] as const) {
+    for (const s of [-1, 1]) {
+      const [a, b] = [s * X, s * (X - d)].sort((m, n) => m - n);
+      box([a, y, -Z, b, y + 0.018, Z], hex);
+      const [e, f] = [s * Z, s * (Z - d)].sort((m, n) => m - n);
+      box([-X + d, y, e, X - d, y + 0.018, f], hex);
+    }
+  }
+  const spines = [C.gold, C.cream, C.teal, C.white, C.pink];
+  for (const [x0, x1, seed] of [[-2.5, -0.55, 0], [0.85, 2.55, 3]]) {
+    box([x0, 1.0, Z - 0.19, x1, 1.025, Z], C.wood);
+    for (const x of [x0 + 0.12, x1 - 0.15]) box([x, 0.92, Z - 0.13, x + 0.03, 1.0, Z], C.wood);
+    // (in runs, a gap between, no two beside each other alike)
+    for (let i = 0, x = x0 + 0.05; x < x1 - 0.12; i++, x += i % 7 === 6 ? 0.2 : 0.066) {
+      const h = 0.2 + ((i * 5 + seed) % 4) * 0.018;
+      box([x, 1.025, Z - 0.165, x + 0.056, 1.025 + h, Z - 0.02], spines[(i + seed) % 5]);
+      box([x + 0.012, 1.09, Z - 0.168, x + 0.044, 1.14, Z - 0.165], C.ink);
+    }
+  }
 
   /* The door from inside, the street's daylight through its glass; a mat */
   const D = DOOR.half;
@@ -201,7 +222,10 @@ export function createOfficeRoom(homes: readonly DeedDoor[], low: boolean, still
   const [parts, lamps, pools] = shapes(homes);
   const marker = new THREE.Mesh(paint(new THREE.ConeGeometry(0.03, 0.07, 6).rotateX(Math.PI), C.pink, shade), bulbs);
   marker.visible = false;
-  g.add(new THREE.Mesh(parts, solid), new THREE.Mesh(lamps, bulbs), new THREE.Mesh(pictures(), lit(new THREE.MeshBasicMaterial({ map }), 0.96, 0.9)), fx(new THREE.Mesh(pools, glowMat('#ffcf8a', 0.14))), marker);
+  // (round the picture he's looking at: standing out from the wall a little, so the same from both)
+  const frame = new THREE.Mesh(frameOf(PICS.w, PICS.h, 0.028, C.gold), bulbs);
+  frame.visible = false;
+  g.add(new THREE.Mesh(parts, solid), new THREE.Mesh(lamps, bulbs), new THREE.Mesh(pictures(), lit(new THREE.MeshBasicMaterial({ map }), 0.96, 0.9)), fx(new THREE.Mesh(pools, glowMat('#ffcf8a', 0.14))), marker, frame);
   g.position.set(OFFICE_MID[0], ROOM.floor, OFFICE_MID[1]);
   g.visible = false;
   g.traverse((o) => (o.castShadow = o.receiveShadow = false));
@@ -211,15 +235,29 @@ export function createOfficeRoom(homes: readonly DeedDoor[], low: boolean, still
   g.add(people);
   const marnie = createCrowd(people, [MARNIE_WEARS], { light: low, still });
   let t = 0;
+  /** The way Marnie's turned, and how long there's left of a nod */
+  let faces = Math.PI;
+  let nods = 0;
+  const all = pics();
   return {
     g,
-    /** Each frame he's in there: Marnie, and the marker over the home he's looking at on the model (its place in the list, or -1) */
-    frame(dt: number, on: number) {
-      t += still ? 0 : dt;
-      marnie.set(0, g.position.x + AGENT.x, ROOM.floor, g.position.z + AGENT.z, Math.PI, FIGURE_SCALE, 'idle2', t / 5);
+    /** Marnie nods to him */
+    nod: () => void (nods = 3),
+    /** Each frame he's in there, at `p`: Marnie, turned to him, and the marker over the home he's looking at on the model or the frame round its picture */
+    frame(dt: number, p: { x: number; z: number }, seen: ReturnType<typeof lookedAt>) {
+      if (!still) {
+        t += dt;
+        nods -= dt;
+        faces += (agentFaces(p) - faces) * Math.min(1, dt * 4);
+      }
+      marnie.set(0, g.position.x + AGENT.x, ROOM.floor, g.position.z + AGENT.z, faces, FIGURE_SCALE, nods > 0 ? 'nod' : 'idle2', t / 5);
       marnie.commit();
-      if ((marker.visible = on >= 0)) {
-        const [x, z] = onModel(homes[on].mid[0], homes[on].mid[1]);
+      if ((frame.visible = seen?.on === 'wall')) {
+        const q = all[seen!.i];
+        frame.position.set(q.side * (ROOM.x - 0.014), q.y, q.z);
+      }
+      if ((marker.visible = seen?.on === 'model')) {
+        const [x, z] = onModel(homes[seen!.i].mid[0], homes[seen!.i].mid[1]);
         marker.position.set(x, TABLE.h + 0.14 + Math.sin(t * 4) * 0.012, z);
       }
     },

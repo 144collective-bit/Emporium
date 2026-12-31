@@ -1543,14 +1543,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   /** Up or down in Sector 7 Tower's lift */
   const ride = (up: boolean) => rideTo(up ? LIFT.up : LIFT.down, 'tower', 'Sector 7 Tower', up ? 'Sector 7 Tower · Sky deck' : 'Sector 7 Tower · Lobby');
   /** Up or down in a lift: a fade, then you step out at the other end (unless the owner has closed the place for now) */
-  function rideTo(to: { x: number; z: number; y: number; yaw: number }, place: 'tower' | 'liberty' | 'mall' | 'home' | 'emporium' | null, name: string, arrived: string) {
+  function rideTo(to: { x: number; z: number; y: number; yaw: number }, place: 'tower' | 'liberty' | 'mall' | 'home' | 'emporium' | null, name: string, arrived: string, door: 'doors' | 'houseDoor' = 'doors') {
     const gate = place ? live.place(place) : null;
     if (gate && !gate.open) return tycoon?.toast(closedLine(name, gate), 3500);
     if (lifting) return;
     works.want(to.x, to.z, 40);
     lifting = true;
     root.classList.add('is-fading');
-    sound.sfx('doors');
+    sound.sfx(door);
     setTimeout(
       () => {
         walk.placeAt(to);
@@ -1895,7 +1895,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     shut: () => live.closed('deeds'),
     toast: game.toast,
     denied: () => sound.sfx('denied'),
-    go: (to, arrived) => rideTo(to, null, '', arrived),
+    go: (to, arrived) => rideTo(to, null, '', arrived, 'houseDoor'),
   });
   const mp = joined?.mp;
   deeds = joined?.deeds ?? null;
@@ -2870,6 +2870,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       amb = at ? ambienceAt(at.x, at.z, 0, undefined, at.y) : ambienceAt(controls.target.x, controls.target.z, camera.position.distanceTo(controls.target));
       // (up on his roof terrace he's out of doors: home.ts)
       if (at && amb.home && !inHouse(at.x, at.z, at.y)) amb = { ...amb, home: 0 };
+      // (in a deed's home or the homes' office: a small room with its door shut, as his own is)
+      if (amb && inDeed) amb = { ...amb, home: 1 };
     }
     // (the el rumbles where the train is: walking, by Degen; in the City view, where it looks, softened by height)
     const ear = walking ? walk.position : controls.target;

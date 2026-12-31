@@ -13,7 +13,7 @@ import type { Sealed } from './sealed';
 export const LOOK_IDS = Object.keys(LOOKS) as LookId[];
 export const colours = (id: LookId) => `${id[0].toUpperCase()}${id.slice(1)}`;
 /** What it says as he comes in */
-export const ABOUT = 'Every home has this layout. Colours differ';
+export const ABOUT = 'Same rooms in every home';
 
 /** The chart on the front wall between the window and the door: its middle along it and up, its size; a column a scheme, the first on the left */
 export const CHART = { z: 0.2, y: 0.86, w: 1, h: 0.5 } as const;

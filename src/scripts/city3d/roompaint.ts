@@ -43,3 +43,17 @@ export function merged(list: Parts) {
   for (const one of list) one.dispose();
   return m;
 }
+
+/** A frame round something `w` by `h` on a wall that faces along x, its bars `t` wide outside it and as deep */
+export function frameOf(w: number, h: number, t: number, hex: string) {
+  const parts: Parts = [];
+  const { box } = painter(parts);
+  const [y, z, d] = [h / 2, w / 2, t / 2];
+  for (const s of [-1, 1]) {
+    const [a, b] = [s * y, s * (y + t)].sort((m, n) => m - n);
+    box([-d, a, -z - t, d, b, z + t], hex);
+    const [e, f] = [s * z, s * (z + t)].sort((m, n) => m - n);
+    box([-d, -y, e, d, y, f], hex);
+  }
+  return merged(parts);
+}

@@ -252,6 +252,9 @@ function shapes(L: DeedLook) {
   return [parts, day, lamps, pools].map(merged);
 }
 
+/** How long the paint takes to change, in seconds */
+const PAINTING = 0.6;
+
 export function createDeedRoom(look: LookId) {
   const g = new THREE.Group();
   g.name = 'deed room';
@@ -263,20 +266,39 @@ export function createDeedRoom(look: LookId) {
   // (the day's windows and the lamps told apart: one goes dark at night, the other doesn't)
   const meshes = [new THREE.Mesh(parts, solid), new THREE.Mesh(day, glow), new THREE.Mesh(lamps, bulbs), fx(new THREE.Mesh(pools, glowMat('#ffcf8a', 0.16)))];
   g.add(...meshes);
+  let blend: { now: THREE.BufferAttribute; from: ArrayLike<number>; to: ArrayLike<number> }[] = [];
+  let done = 1;
+  function mix() {
+    const k = done * done * (3 - 2 * done);
+    for (const { now, from, to } of blend) {
+      for (let i = 0; i < now.array.length; i++) now.array[i] = from[i] + (to[i] - from[i]) * k;
+      now.needsUpdate = true;
+    }
+    if (done >= 1) blend = [];
+  }
   g.position.y = ROOM.floor;
   g.visible = false;
   // (it moves only when he goes into another home; nothing under the ground throws a shadow)
   g.traverse((o) => (o.castShadow = o.receiveShadow = false));
   return {
     g,
-    /** Painted for another home: the same meshes and materials, the old shapes let go of */
-    wear(next: LookId) {
+    /** Painted for another home: the same shapes, whatever the scheme, so only their colours change; `soft`, over the next frames (`frame()`) */
+    wear(next: LookId, soft = false) {
       if (next === painted) return;
       painted = next;
-      shapes(LOOKS[next]).forEach((geo, i) => {
-        meshes[i].geometry.dispose();
-        meshes[i].geometry = geo;
+      blend = shapes(LOOKS[next]).flatMap((geo, i) => {
+        const [now, to] = [meshes[i].geometry, geo].map((q) => q.getAttribute('color') as THREE.BufferAttribute | undefined);
+        geo.dispose();
+        return now && to ? [{ now, from: now.array.slice(), to: to.array }] : [];
       });
+      done = soft ? 0 : 1;
+      mix();
+    },
+    /** A frame of the paint going on */
+    frame(dt: number) {
+      if (!blend.length) return;
+      done = Math.min(1, done + dt / PAINTING);
+      mix();
     },
   };
 }

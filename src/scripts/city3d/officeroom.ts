@@ -44,13 +44,30 @@ export const onModel = (x: number, z: number): [number, number] => [tableMid[0] 
 
 export const DESK = { rect: [-2.1, 1.05, -0.7, 1.45] as SealedRect, h: 0.42 } as const;
 /** Who's behind it: made up */
-export const AGENT = { name: 'Marnie Lark', x: -1.4, z: 1.88 } as const;
-/** What Marnie says as he comes in, one a visit, and when a home's picked on the model */
+export const AGENT = { name: 'Marnie', x: -1.4, z: 1.88 } as const;
+/** What Marnie says: as he comes in, a different one each visit; then for what he's done, each once a visit. Short enough for one line on a phone */
 export const MARNIE = {
-  hello: ["Have a look round. They're all on the walls.", "Pick one on the table and I'll mark the way.", 'Same rooms in every one. It\'s the colours that change.', 'Take your time. Nobody can touch you in here.', 'The show home\'s through the back.'],
-  marked: "It's marked on your map.",
+  hello: ["Have a look round, they're on the walls", "Pick one on the table, I'll mark it", 'Take your time, nobody can hurt you here', "The show home's through the back"],
+  back: "Any others you'd like to see?",
+  looking: 'Use it to see more of that one',
+  marked: "It's marked on your map",
 } as const;
+/** Come to see inside a home he picked in the menu */
+export const readyFor = (home: string) => `Through the back for ${home}`;
 export const says = (line: string) => `${AGENT.name} · ${line}`;
+/** A visit's lines: each said the first time it's asked for, null after */
+export function visitLines() {
+  const said = new Set<string>();
+  return (what: 'back' | 'looking' | 'marked') => (said.has(what) ? null : (said.add(what), says(MARNIE[what])));
+}
+/** How near he has to be for Marnie to turn to him, and how far round */
+const TURNS = { near: 2.6, far: 0.85 } as const;
+/** The way Marnie faces (0 south): at whoever's near, no further round than a turn of the shoulders; down the room otherwise */
+export function agentFaces(p: { x: number; z: number }) {
+  const [x, z] = [p.x - MID[0] - AGENT.x, p.z - MID[1] - AGENT.z];
+  if (Math.hypot(x, z) > TURNS.near || z > -0.1) return Math.PI;
+  return Math.PI + Math.max(-TURNS.far, Math.min(TURNS.far, Math.atan2(-x, -z)));
+}
 
 export type ThingKind = 'desk' | 'agent' | 'model' | 'sofa' | 'plant';
 export interface Thing {

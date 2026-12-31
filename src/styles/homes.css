@@ -79,13 +79,37 @@
   color: var(--m-text);
 }
 
-.homes-only {
+.homes-looks {
   display: flex;
   flex-wrap: wrap;
+  gap: 6px;
+}
+.homes-looks button {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 2px solid var(--m-edge);
+  background: var(--m-bezel);
+  color: var(--m-text);
+  font: 700 12.5px/1 var(--font-body);
+  cursor: pointer;
+}
+.homes-looks button[aria-pressed="true"] {
+  border-color: var(--m-coin);
+  color: var(--m-coin);
+}
+.homes-looks button:focus-visible {
+  outline: 2px solid var(--m-coin);
+  outline-offset: 2px;
+}
+.homes-looks i {
+  display: flex;
+}
+.homes-looks s {
+  width: 8px;
+  height: 16px;
 }
 .homes-back {
   justify-self: start;
@@ -166,4 +190,24 @@
 }
 .homes-how span {
   color: var(--m-dim);
+}
+
+/* In a room under the ground (roomscreen.ts): the homes' office, the show home, a deed's home. Nobody can be hurt in one,
+   so what's for fighting goes till he's back in the street, and the prompt and the messages keep clear of the view */
+.city.in-room[data-mode="walk"][data-view="3d"] :is(.hotbar, .pvp-hp, .pvp-nade.tc, .combat-hud, .combat-cross, .walk-fire, .walk-aim, .walk-reload, .walk-swap) {
+  display: none;
+}
+.city.in-room[data-mode="walk"]:not(.is-driving):not(.is-fighting) .walk-prompt {
+  bottom: 40px;
+}
+@media (pointer: coarse) {
+  .city.in-room[data-mode="walk"]:not(.is-driving):not(.is-fighting) .walk-prompt {
+    bottom: calc(env(safe-area-inset-bottom) + var(--pr-low, 222px));
+  }
+}
+/* (under the missions' tick and the View button, where the health was) */
+@media (max-width: 640px) {
+  .city.in-room[data-mode="walk"] .econ-toast {
+    top: calc(var(--head-h) + 72px);
+  }
 }

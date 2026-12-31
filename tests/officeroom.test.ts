@@ -10,7 +10,7 @@ import { ROOM } from '../src/scripts/city3d/deedroom';
 import { createGroundHeight, SLAB } from '../src/scripts/city3d/groundheight';
 import { OFFICE, OFFICE_PLACE } from '../src/scripts/city3d/homeoffice';
 import { homesNow } from '../src/scripts/city3d/homesale';
-import { AGENT, comingIn, comingOut, DESK, DOOR, lookedAt, MARNIE, officePrompts, officeRoom, onModel, PICS, pics, SEATS, TABLE, THINGS } from '../src/scripts/city3d/officeroom';
+import { AGENT, agentFaces, comingIn, comingOut, DESK, DOOR, lookedAt, MARNIE, officePrompts, officeRoom, onModel, PICS, pics, readyFor, says, SEATS, TABLE, THINGS, visitLines } from '../src/scripts/city3d/officeroom';
 import { OFFICE_ID, OFFICE_MID, OFFICE_ROOM, officeHas } from '../src/scripts/city3d/officerect';
 import { createPvp, PVP } from '../src/scripts/city3d/pvp-sim';
 import { inSealed, sealedFloor, setSealed } from '../src/scripts/city3d/sealed';
@@ -149,8 +149,32 @@ test('nobody gets in out of a fight, and coming out is safe for a moment', () =>
 });
 
 test("Marnie's lines: short, and no price, number or talk of value", () => {
-  for (const s of [...MARNIE.hello, MARNIE.marked]) {
-    assert.ok(s.length < 60, s);
+  // (a line's 50 letters on a phone 390 wide)
+  for (const s of [...MARNIE.hello, MARNIE.back, MARNIE.looking, MARNIE.marked].map(says)) assert.ok(s.length <= 50, s);
+  for (const h of HOMES) assert.ok(says(readyFor(`${h.no} ${h.street}`)).length <= 50, h.street);
+  for (const s of [...MARNIE.hello, MARNIE.back, MARNIE.looking, MARNIE.marked, readyFor('')]) {
     assert.doesNotMatch(s, /\d|£|\$|PLS|price|worth|value|invest|cheap|bargain|profit|Dorra/i, s);
   }
+});
+
+test('each line for what he does is said once a visit', () => {
+  const line = visitLines();
+  assert.equal(line('back'), says(MARNIE.back));
+  assert.equal(line('back'), null);
+  assert.equal(line('marked'), says(MARNIE.marked));
+  assert.equal(visitLines()('back'), says(MARNIE.back), 'and again the next');
+});
+
+test('Marnie turns to him near the desk, no further than a turn of the shoulders, and faces the room when he is not', () => {
+  const at = (x: number, z: number) => agentFaces({ x: MX + AGENT.x + x, z: MZ + AGENT.z + z });
+  assert.ok(Math.abs(at(0, -1.2) - Math.PI) < 1e-9, 'straight ahead');
+  for (const x of [-0.6, 0.6]) {
+    const a = at(x, -1.2);
+    assert.ok(Math.sin(a) * x > 0 && Math.cos(a) < 0, 'to the side he is on');
+    const d = Math.hypot(x, 1.2);
+    assert.ok(Math.abs(Math.sin(a) - x / d) < 1e-9 && Math.abs(Math.cos(a) + 1.2 / d) < 1e-9, 'right at him');
+  }
+  assert.ok(Math.abs(at(2.2, -0.3) - Math.PI) < 0.86);
+  assert.equal(at(1, -3), Math.PI, 'away down the room');
+  assert.equal(at(0.2, 0.3), Math.PI, 'behind');
 });

@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import type * as THREE from 'three';
+import { createDeedRoom } from '../src/scripts/city3d/deedroom3d';
 import { homeInside, DEED_DOORS } from '../src/scripts/city3d/deeddoors';
 import { lookOf } from '../src/scripts/city3d/deedlooks';
 import { DOOR, ROOM, THINGS } from '../src/scripts/city3d/deedroom';
@@ -75,4 +77,25 @@ test('each scheme is four homes, and the cards the chart is made from say the sa
     assert.equal(card.attributes.find((a) => a.trait_type === 'Inside')!.value.toLowerCase(), lookOf(home), home);
   });
   for (const id of LOOK_IDS) assert.equal(HOME_NFTS.filter((h) => lookOf(h) === id).length, 4);
+});
+
+test("a scheme only changes the home's colours: its shapes are the same corner for corner, so the paint can go on a bit at a time", () => {
+  const rooms = LOOK_IDS.map((id) => createDeedRoom(id).g.children.map((m) => (m as THREE.Mesh).geometry));
+  for (const r of rooms.slice(1))
+    r.forEach((geo, i) => {
+      const [a, b] = [rooms[0][i], geo].map((q) => q.getAttribute('position').array);
+      assert.ok(a.length === b.length && a.every((v, k) => v === b[k]));
+    });
+  const home = createDeedRoom('harbour');
+  const colour = (g: THREE.Group) => Array.from(((g.children[0] as THREE.Mesh).geometry.getAttribute('color') as THREE.BufferAttribute).array);
+  const [from, to] = [colour(home.g), colour(createDeedRoom('midnight').g)];
+  home.wear('midnight', true);
+  assert.deepEqual(colour(home.g), from, 'softly: nothing yet');
+  home.frame(0.3);
+  const half = colour(home.g);
+  assert.ok(half.every((v, i) => v >= Math.min(from[i], to[i]) - 1e-6 && v <= Math.max(from[i], to[i]) + 1e-6) && half.some((v, i) => Math.abs(v - from[i]) > 0.05 && Math.abs(v - to[i]) > 0.05));
+  home.frame(1);
+  assert.deepEqual(colour(home.g), to);
+  home.wear('harbour');
+  assert.deepEqual(colour(home.g), from, 'at once, for a home gone into');
 });

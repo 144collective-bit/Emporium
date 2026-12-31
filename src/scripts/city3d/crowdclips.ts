@@ -52,6 +52,7 @@ export type CrowdClip =
   | 'idle2'
   | 'idle3'
   | 'wait'
+  | 'nod'
   | 'phone'
   | 'serve'
   | 'cook'
@@ -278,6 +279,11 @@ function phoneOver(sec: number, p: Pose, walking: boolean) {
   reachArm(p, 1, PHONE_AT);
   p.arms[1].wrist = { ...PHONE.wrist };
 }
+/** A nod's dip of the head, down and up twice, early in each half of a five second loop; nought either side */
+export function nodding(sec: number) {
+  const t = (sec % 2.5) - 0.4;
+  return t > 0 && t < 1.1 ? -0.24 * Math.sin((t / 1.1) * Math.PI * 2) ** 2 : 0;
+}
 export const CLIP_DEFS: Record<CrowdClip, ClipDef> = {
   walk: { frames: 30, loop: true, grip: RELAXED, sample: recorded(walk.poses), capture: { take: 'crowd-walk' } },
   walk2: { frames: 30, loop: true, grip: RELAXED, sample: recorded(walk.poses), capture: { take: 'crowd-walk-2' } },
@@ -303,6 +309,8 @@ export const CLIP_DEFS: Record<CrowdClip, ClipDef> = {
   idle3: { frames: 45, loop: true, grip: RELAXED, sample: looped((p, t) => idlePose(p, t + 16)), capture: { take: 'crowd-idle-3', tail: IDLE_TAIL } },
   // Waiting at a kerb: the second idle with a look both ways keyed over it (pedestrians.ts `kerbLook()`)
   wait: { frames: 60, loop: true, grip: RELAXED, sample: looped((p, t) => idlePose(p, t + 8)), capture: { take: 'crowd-idle-2', tail: IDLE_TAIL }, over: (sec, p) => (p.headYaw += kerbLook(sec)) },
+  // The second idle with a nod keyed over it, twice a loop: put on and taken off anybody standing in that idle without a jump (the homes' office)
+  nod: { frames: 60, loop: true, grip: RELAXED, sample: looped((p, t) => idlePose(p, t + 8)), capture: { take: 'crowd-idle-2', tail: IDLE_TAIL }, over: (sec, p) => (p.headPitch += nodding(sec)) },
   // Standing reading a phone: the third idle (its hands still) with the phone hand and the head keyed over it, a glance up once a loop
   phone: { frames: 45, loop: true, grip: [RELAXED, PHONE.grip], sample: looped((p, t) => idlePose(p, t + 16)), capture: { take: 'crowd-idle-3', tail: IDLE_TAIL }, over: (sec, p) => phoneOver(sec, p, false), arms: 'right', head: true },
   // The workers (acts.ts, the revamp's Phase 6 step 3): their arms and head keyed over a captured idle's weight shifts

@@ -7,7 +7,7 @@
  * away. That's the server's rule (pvp-sim.ts `mayHide()`); here it only says so.
  */
 import * as THREE from 'three';
-import { addressOf, homeInside } from './deeddoors';
+import { addressOf, DEED_DOORS, homeInside } from './deeddoors';
 import { lookOf, type LookId } from './deedlooks';
 import { ROOM } from './deedroom';
 import type { Deeds } from './deed-ui';
@@ -15,7 +15,7 @@ import { CARD_ID, OFFICE, OFFICE_DOOR } from './homeoffice';
 import { homesNow } from './homesale';
 import { hubHooks } from './hubhooks';
 import { lazy } from './lazy';
-import { comingBack, comingIn, comingOut, lookedAt, MARNIE, officePrompts, officeRoom, OUT_ID, PIN_ID, says, SHOW_IN } from './officeroom';
+import { comingBack, comingIn, comingOut, lookedAt, MARNIE, officePrompts, officeRoom, OUT_ID, PIN_ID, readyFor, says, SHOW_IN, visitLines } from './officeroom';
 import { OFFICE_ID, SHOW_ID, SHOW_MID } from './officerect';
 import { sealRoom } from './sealedroom';
 import { ABOUT, bothRooms, chartLookedAt, colours, PAINT_ID, SAME_ID, SHOW_OUT, showIn, showPrompts, showRoom } from './showhome';
@@ -31,6 +31,8 @@ export interface OfficeDeps {
   shut(): string | null;
   toast(text: string, ms?: number): void;
   denied(): void;
+  /** Paint going on (combat.ts `Sfx`) */
+  brush(): void;
   go(to: { x: number; z: number; y: number; yaw: number }, arrived: string): void;
   at(): P3;
   still(from: P3): boolean;
@@ -51,25 +53,45 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
   let look: LookId = 'harbour';
   let asking = false;
   let visits = 0;
-  /** The home he's looking at on the model (its place in the list), or -1 */
-  let on = -1;
+  let line = visitLines();
+  /** The picture or the home on the model he's looking at, how long it's been a picture, and the scheme on the chart */
+  let seen: ReturnType<typeof lookedAt> = null;
+  let gazed = 0;
+  let scheme: LookId | null = null;
+  /** The home he asked to see inside from the menu, till he's shown it */
+  let wanted: string | null = null;
   let last = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const street = (home: string) => {
+    const h = DEED_DOORS.find((q) => q.home === home)!;
+    return `${h.no} ${h.street}`;
+  };
+  /** Marnie says it, with a nod */
+  function marnie(text: string) {
+    room?.nod();
+    return says(text);
+  }
 
   const where = () => {
     const p = d.at();
     const is = homeInside(p.x, p.z, p.y);
     return is === OFFICE_ID || is === SHOW_ID ? is : null;
   };
-  /** Painted in a scheme, for him alone */
+  /** Painted in a scheme, for him alone: stood in it, he sees it change */
   function wear(next: LookId) {
+    const here = where() === SHOW_ID;
+    if (here && next !== look) d.brush();
     look = next;
-    show?.home.wear(next);
+    show?.home.wear(next, here && !still);
     show?.chart.now(next);
   }
-  /** Through to the show home, in these colours */
-  async function goShow(next: LookId) {
+  /** What it says in a home's colours, or anybody's */
+  const inHome = (home: string | null, next: LookId) => `${home ? `${street(home)}'s colours` : ABOUT} · ${colours(next)}`;
+  /** Through to the show home, in the colours of the home he asked to see, or as it was */
+  async function goShow() {
     if (asking) return;
     asking = true;
+    const next = wanted ? lookOf(wanted) : look;
     const from = { ...d.at() };
     try {
       const m = await loadShow();
@@ -81,7 +103,8 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
         both.add(show.home.g);
       }
       wear(next);
-      d.go(showIn(), `${ABOUT} · ${colours(next)}`);
+      d.go(showIn(), inHome(wanted, next));
+      wanted = null;
     } catch {
       // (what won't load, lazy() has said)
     } finally {
@@ -102,8 +125,9 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
     try {
       const m = await load();
       if (!d.still(from) || d.fighting() > 0) return;
-      if (!room) both.add((room = m.createOfficeRoom(homes, d.low, matchMedia('(prefers-reduced-motion: reduce)').matches)).g);
-      enter(both, bothRooms(sealRoom(officeRoom()), sealRoom(showRoom())), comingIn(), says(MARNIE.hello[visits++ % MARNIE.hello.length]));
+      if (!room) both.add((room = m.createOfficeRoom(homes, d.low, still)).g);
+      line = visitLines();
+      enter(both, bothRooms(sealRoom(officeRoom()), sealRoom(showRoom())), comingIn(), marnie(wanted ? readyFor(street(wanted)) : MARNIE.hello[visits++ % MARNIE.hello.length]));
     } catch {
       // (what won't load, lazy() has said)
     } finally {
@@ -113,11 +137,16 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
 
   return {
     inside: () => where() !== null,
-    /** From the menu: a home's colours to look round in, if he's in the office or the show home already. False anywhere else */
+    /** From the menu: a home's colours to look round in, if he's in the office or the show home already. False anywhere else: they're kept for when he gets there */
     seeInside(home: string) {
       const is = where();
-      if (is === OFFICE_ID) void goShow(lookOf(home));
-      else if (is === SHOW_ID) wear(lookOf(home));
+      if (is === SHOW_ID) {
+        wear(lookOf(home));
+        d.toast(inHome(home, look), 3000);
+        return true;
+      }
+      wanted = home;
+      if (is) void goShow();
       return is !== null;
     },
     /** What he can use in there: a picture or a home on the model as he looks at it, or the doors and the desk; in the show home, its chart */
@@ -125,9 +154,8 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
       const p = d.at();
       const e = d.camera.matrixWorld.elements;
       const [eye, to] = [{ x: e[12], y: e[13], z: e[14] }, { x: -e[8], y: -e[9], z: -e[10] }];
-      if (where() === SHOW_ID) return showPrompts(p, chartLookedAt(p, eye, to), look);
-      const seen = lookedAt(p, eye, to, homes);
-      on = seen?.on === 'model' ? seen.i : -1;
+      if (where() === SHOW_ID) return showPrompts(p, (scheme = chartLookedAt(p, eye, to)), look);
+      seen = lookedAt(p, eye, to, homes);
       if (!seen) return officePrompts();
       const h = homes[seen.i];
       const name = `${h.no} ${h.street}`;
@@ -137,14 +165,16 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
     use(id: string) {
       if (id === OFFICE_DOOR.id) void goIn();
       else if (id === OUT_ID) d.go(comingOut(), OFFICE.name);
-      else if (id === SHOW_IN) void goShow(look);
-      else if (id === SHOW_OUT) d.go(comingBack(), OFFICE.name);
+      else if (id === SHOW_IN) void goShow();
+      else if (id === SHOW_OUT) d.go(comingBack(), line('back') ?? OFFICE.name);
       else if (id.startsWith(PAINT_ID)) wear(id.slice(PAINT_ID.length) as LookId);
       else if (id.startsWith(SAME_ID)) d.inColours(id.slice(SAME_ID.length) as LookId);
       else if (id.startsWith(PIN_ID)) {
         const h = homes[+id.slice(PIN_ID.length)];
         hubHooks.map?.pin({ x: h.door[0] + h.out[0] * 1.3, z: h.door[1] + h.out[1] * 1.3 }, addressOf(h));
-        d.toast(says(MARNIE.marked), 3000);
+        const said = line('marked');
+        if (said) room?.nod();
+        d.toast(said ?? `Way marked · ${addressOf(h)}`, 3000);
       } else return false;
       return true;
     },
@@ -153,8 +183,21 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
       const at = is ? where() : null;
       if (room) room.g.visible = at === OFFICE_ID;
       if (show) show.home.g.visible = at === SHOW_ID;
-      if (at === OFFICE_ID) room?.frame(Math.min(0.1, (now - last) / 1000), on);
+      const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
+      if (at === SHOW_ID) {
+        show?.home.frame(dt);
+        show?.chart.seen(scheme);
+      } else if (at === OFFICE_ID) {
+        room?.frame(dt, d.at(), seen);
+        // (a picture looked at for a moment: a word about it, once a visit)
+        gazed = seen?.on === 'wall' ? gazed + dt : 0;
+        const said = gazed > 1.5 ? line('looking') : null;
+        if (said) {
+          room?.nod();
+          d.toast(said, 3000);
+        }
+      }
     },
   };
 }

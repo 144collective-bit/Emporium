@@ -1520,6 +1520,13 @@ export function createSound(given?: AudioContext) {
           crack(t, 'bandpass', 900, 1.2, 0.25, 0.05);
           tone(t + 0.03, 'square', 140, 90, 0.18, 0.08);
           break;
+        // A wall painted (the homes' office's show home): two strokes of a wide brush
+        case 'brush':
+          for (const [at, f] of [[0, 2300], [0.24, 1700]]) {
+            crack(t + at, 'bandpass', f, 0.6, 0.1, 0.22);
+            crack(t + at + 0.05, 'highpass', 5200, 0.5, 0.03, 0.14);
+          }
+          break;
         // A car's horn: two reeds a third apart, a short toot (quieter the further off)
         case 'horn':
           tone(t, 'sawtooth', 370, 362, 0.1, 0.42);

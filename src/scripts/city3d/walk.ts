@@ -1207,6 +1207,15 @@ export function createWalk(d: WalkDeps) {
     }
     if (d.hub?.open || hotbar?.open || shop.open || garageUI.open || hangarUI.open || kartUI.open || fightUI.open || moments.active) return;
     if (!cardMode && toastUp()) return;
+    // (nor in a sealed room, sealed.ts: nothing's to be learnt over the furniture. One up as he goes in is met again outside)
+    if ((!cardMode || cardLeft > 0) && inSealed(pos.x, pos.z, pos.y)) {
+      if (cardMode) {
+        settings.seen = settings.seen.filter((id) => id !== cardMode);
+        lastMode = null;
+        hideCard();
+      }
+      return;
+    }
     const m = modeNow();
     if (m !== lastMode) {
       lastMode = m;

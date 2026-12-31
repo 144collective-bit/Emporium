@@ -15,6 +15,7 @@ import { lazy } from './lazy';
 import { stayedPut } from './moments';
 import { createMultiplayer, type MultiplayerDeps } from './multiplayer';
 import { createOffice } from './office-ui';
+import { createRoomScreen } from './roomscreen';
 import { DESK_ID } from './officeroom';
 import { createOnlineSwitch } from './online';
 import { PLACE_IDS, PLACES } from './places';
@@ -130,7 +131,7 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         at: () => walk.position,
         still,
       });
-      const office = createOffice({ ...door, camera, low, at: () => walk.position, still, fighting: () => mp.fighting, inColours: (look) => menuHere(0, look) }, deeds.enter);
+      const office = createOffice({ ...door, brush: () => sfx('brush', 0.8), camera, low, at: () => walk.position, still, fighting: () => mp.fighting, inColours: (look) => menuHere(0, look) }, deeds.enter);
       const openHomes = putHomes(root, { ...door, seeInside: office.seeInside });
       /** The menu opened where he stands */
       const menuHere = (n: number, look?: LookId) => {
@@ -139,6 +140,7 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
       };
       const cards = officeWindow(scene);
       const line = hubLine(root);
+      const screen = createRoomScreen(root);
       return {
         mp,
         /** The homes' doors, and the office's with them */
@@ -155,6 +157,7 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
             office.frame(inside && office.inside());
             cards(walk.position, on && !inside);
             line(mp.connected, inside);
+            screen(inside);
             return inside;
           },
         } satisfies Doors,

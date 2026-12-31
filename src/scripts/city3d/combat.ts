@@ -55,7 +55,7 @@ export { DUMMIES };
 
 export type Sfx =
   | 'shot' | 'shotSmg' | 'shotShotgun' | 'shotDmr' | 'shotRevolver' | 'shotBurst' | 'shotLmg'
-  | 'empty' | ReloadCue | 'shell' | 'pump' | 'hit' | 'hitMetal' | 'down' | 'boom' | 'gear' | 'draw' | 'holster' | 'unlock' | 'bump' | 'door' | 'houseDoor'
+  | 'empty' | ReloadCue | 'shell' | 'pump' | 'hit' | 'hitMetal' | 'down' | 'boom' | 'gear' | 'draw' | 'holster' | 'unlock' | 'bump' | 'door' | 'houseDoor' | 'brush'
   /** The traffic's horn (a car held up by you: life.ts, traffic.ts); a bus's doors, a boat's horn and thunder (city life plan, Phase 4) */
   | 'horn' | 'doors' | 'boatHorn' | 'thunder' | 'rumble'
   /** The city's game: buying, upgrading, levelling up, missions, the kart park's countdown and finish */

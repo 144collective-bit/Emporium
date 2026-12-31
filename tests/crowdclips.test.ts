@@ -220,6 +220,19 @@ test('the scale rule: a person at any scale plays a walk at v / (stride · scale
   }
 });
 
+test('the nod stands as the second idle does, so somebody idling nods without a jump: the head alone goes down, twice', () => {
+  const [w, i2, n] = [CLIP_ROWS.nod, CLIP_ROWS.idle2, CLIP_DEFS.nod.frames];
+  assert.equal(n, CLIP_DEFS.idle2.frames);
+  assert.ok(Math.abs(secondsOf('nod') - secondsOf('idle2')) < 1e-9);
+  const down = Array.from({ length: n }, (_, f) => {
+    for (const b of ['hips', 'chest', 'handR'] as const) assert.ok(joint(w + f, BONE_INDEX[b]).distanceTo(joint(i2 + f, BONE_INDEX[b])) < 1e-6, b);
+    const [a, b] = [w, i2].map((row) => new THREE.Quaternion().setFromRotationMatrix(mat(row + f, BONE_INDEX.head)));
+    return a.angleTo(b);
+  });
+  assert.ok(Math.max(...down) > 0.15 && Math.max(...down) < 0.35);
+  assert.ok(down[0] < 1e-3 && down[n / 2] < 1e-3);
+});
+
 test('the kerb wait: the captured idle with a look both ways over it; the hurry: the walk with the head down and the arms in', () => {
   // The wait row stands like the idle it's keyed over (the same hips), the head turned left then right about the chest
   const w = CLIP_ROWS.wait;
