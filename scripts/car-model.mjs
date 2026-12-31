@@ -681,7 +681,7 @@ const VENTS = [
   [[0.45, 0.336], [0.493, 0.352], [0.5, 0.3], [0.501, 0.17], [0.468, 0.265]],
   // (the lip and the lamps' recess, one dark band; and all within its lower bars, the diffuser too)
   [[-0.1, 0.56], [0.236, 0.56], [0.24, 0.48], [0.38, 0.475], [0.49, 0.408], [0.472, 0.368], [0.435, 0.357], [0.26, 0.361], [0.224, 0.381], [-0.1, 0.366]],
-  [[-0.1, 0.372], [0.2, 0.372], [0.262, 0.322], [0.385, 0.142], [0.56, 0.1], [0.56, -0.1], [-0.1, -0.1]],
+  [[-0.1, 0.39], [0.2, 0.39], [0.222, 0.354], [0.262, 0.322], [0.385, 0.142], [0.56, 0.1], [0.56, -0.1], [-0.1, -0.1]],
 ].map((q) => rounded(q, 0.008));
 /** The headlamps' two slashes, from the front: [z, y] */
 const SLASHES = [
@@ -809,6 +809,8 @@ const SLASHES = [
     if (!(t & WING) && x > 0.5 && x < 0.86 && z < 0.47 && y > 0.415 && inPoly(SLIT, x, z) < 0) return (t | PAINT) & ~INSIDE;
     // (its top's skin, up to the glass: some of it was taken for what's under a roof)
     if (!(t & WING) && parts.m.n[parts.m.f[i * 3] * 3 + 1] > 0.3 && y > 0.4 && ((x > 0.28 && x < 0.76 && z < 0.44 && inPoly(SLIT, x, z) < 0) || (x > -0.985 && x < -0.2 && y > 0.5))) return (t | PAINT) & ~INSIDE;
+    // (nor any paint left in the tail's dark band or its diffuser)
+    if (x < -1.06 && y < 0.5 && (inPoly(VENTS[2], z, y) > 0 || inPoly(VENTS[3], z, y) > 0)) return t & ~PAINT;
     if (t & (WING | INSIDE)) return t;
     // (the deck behind the cover is dark right across)
     if (x < -0.985 && x > -1.18 && z < 0.236 && y > 0.4) return t & ~PAINT;
@@ -1265,6 +1267,50 @@ lip.n = lip.skin;
 lip.tag = new Float32Array(lip.p.length / 3).fill(PAINT | GROOVE);
 const lined = lift(joined([card(), edges(doorSkin, (x, y) => [x, y, inner(x, y)], () => true)]));
 let streetTail;
+/** Your own car's tail lamps: how far back they reach over z, clear of the lumps in the recess and its lip */
+const reach = (z) => {
+  const at = [[0.22, -1.27], [0.3, -1.252], [0.36, -1.23], [0.42, -1.203], [0.47, -1.168]];
+  const w = at.map((q) => Math.exp(-(((q[0] - z) / 0.045) ** 2)));
+  return at.reduce((q, l, k) => q + l[1] * w[k], 0) / w.reduce((q, k) => q + k, 0);
+};
+/** The lamp's blade and its dark housing, from the back: [z, y under, y over] */
+const LAMP = [[0.222, 0.357, 0.376], [0.231, 0.357, 0.395], [0.24, 0.361, 0.4], [0.254, 0.381, 0.401], [0.36, 0.384, 0.401], [0.44, 0.387, 0.4], [0.466, 0.395, 0.398]];
+const HOUSING = [[0.212, 0.35, 0.378], [0.226, 0.349, 0.406], [0.25, 0.355, 0.41], [0.36, 0.362, 0.411], [0.44, 0.37, 0.41], [0.478, 0.39, 0.404]];
+/** One of them cut out: smooth along the car's back, `out` proud of it and `deep` thick */
+const slate = (rows, out, deep) => {
+  const line = [];
+  for (let i = 0; i < rows.length - 1; i++) {
+    const n = Math.max(1, Math.round((rows[i + 1][0] - rows[i][0]) / 0.014));
+    for (let k = 0; k < n; k++) line.push(rows[i].map((v, c) => v + ((rows[i + 1][c] - v) * k) / n));
+  }
+  line.push(rows.at(-1));
+  const p = [];
+  const f = [];
+  const quad = (a, b, c, d) => {
+    const o = p.length / 3;
+    p.push(...a, ...b, ...c, ...d);
+    f.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  };
+  // (its edges bevelled)
+  const e = 0.0025;
+  const at = line.map(([z, a, b]) => {
+    const x = reach(z) - out;
+    const m = Math.min(e, (b - a) / 3);
+    return [[x + deep, a, z], [x + e, a, z], [x, a + m, z], [x, b - m, z], [x + e, b, z], [x + deep, b, z]];
+  });
+  for (let i = 0; i < at.length - 1; i++) for (let k = 0; k < 5; k++) quad(at[i][k], at[i + 1][k], at[i + 1][k + 1], at[i][k + 1]);
+  for (const [q, flip] of [[at[0], false], [at.at(-1), true]]) for (const [a, b, c, d] of [[0, 1, 4, 5], [1, 2, 3, 4]]) flip ? quad(q[d], q[c], q[b], q[a]) : quad(q[a], q[b], q[c], q[d]);
+  const m = { p: Float32Array.from(p), f: Uint32Array.from(f) };
+  // (its face looks back)
+  m.n = normals(m);
+  const face = m.f[6 * 2];
+  if (m.n[face * 3] > 0) {
+    for (let i = 0; i < m.f.length; i += 3) [m.f[i], m.f[i + 1]] = [m.f[i + 1], m.f[i]];
+    m.n = normals(m);
+  }
+  m.tag = new Float32Array(p.length / 3);
+  return m;
+};
 for (const name of ['body', 'door', 'wing']) {
   const all = lift(name === 'body' ? joined([bodySkin, lip]) : name === 'door' ? joined([doorSkin, patch()]) : reduce(noScraps(seamed(parts.m, marks, (t) => t & WING && !(t & DOOR_BIT)), 60), TRIS.wing, 0.01, 0.35, true));
   all.n = unit(all.n);
@@ -1272,7 +1318,7 @@ for (const name of ['body', 'door', 'wing']) {
   const paint = pick((t) => t & PAINT);
   emit(`${name}-paint`, paint, Uint8Array.from({ length: paint.tag.length * 4 }, (_, i) => (i % 4 < 3 && paint.tag[i >> 2] & GROOVE ? 153 : 255)));
   let trim = pick((t) => !(t & (PAINT | HEAD)));
-  if (name !== 'wing') trim = joined([trim, lift(seal(name === 'door')), ...(name === 'body' ? [...seals, ...engineBay, plugged].map(lift) : [])]);
+  if (name !== 'wing') trim = joined([trim, lift(seal(name === 'door')), ...(name === 'body' ? [...seals, ...engineBay, plugged, slate(HOUSING, 0, 0.05)].map(lift) : [])]);
   emit(`${name}-trim`, trim, colourOf(trim.tag));
   if (name === 'body') {
     emit('panels', lift(panels), colourOf(Float32Array.from({ length: panels.p.length / 3 }, () => BLACK)));
@@ -1303,14 +1349,8 @@ for (const name of ['body', 'door', 'wing']) {
       blade.n = normals(blade);
       return blade;
     };
-    // (your own's is evened out; the street's as it was)
-    const even = Array.from({ length: 17 }, (_, i) => {
-      const z = 0.236 + (0.226 * i) / 16;
-      const w = LIP.map((q) => Math.exp(-(((q[0] - z) / 0.04) ** 2)));
-      return [z, LIP.reduce((q, l, k) => q + l[1] * w[k], 0) / w.reduce((q, k) => q + k, 0) - 0.003, 0.385, 0.396];
-    });
     streetTail = bladeOf(LIP.map(([z, x]) => [z, x, 0.383, 0.398]));
-    emit('tail', bladeOf(even));
+    emit('tail', slate(LAMP, 0.006, 0.02));
     emit('body-lining', joined([lining(all, 0.014, (x, y, z) => x > -0.44 && x < 0.62 && y > 0.1 && !(x > 0.45 && z > 0.42)), jamb]));
   }
   if (name === 'door') emit('door-lining', lined);

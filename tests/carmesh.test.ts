@@ -101,6 +101,16 @@ test('the garage can take its wing off, and its lamps are at its ends', () => {
   assert.ok(box(shape.turn[0]).max.z < 0 && box(shape.turn[1]).min.z > 0, 'an indicator a side, the left first');
 });
 
+test('its tail lamps are one smooth blade a side, over the dark between them', () => {
+  // The blade's rearmost point at each step out from the middle: no lumps in the line
+  const p = shape.tail.attributes.position;
+  const back = new Map<number, number>();
+  for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) back.set(Math.round(p.getZ(i) * 200), Math.min(back.get(Math.round(p.getZ(i) * 200)) ?? 9, p.getX(i)));
+  const line = [...back].sort((a, b) => a[0] - b[0]);
+  assert.ok(line.length > 12, 'a blade a side');
+  for (let i = 1; i < line.length; i++) assert.ok(line[i][1] > line[i - 1][1] - 0.003, 'wrapping forward, evenly, round the corner');
+});
+
 test('it stays light: its triangles and its file', () => {
   const b = shape.body(true);
   const total = tris(b.paint) + tris(b.detail) + tris(shape.glass) + tris(shape.head) + tris(shape.tail) + shape.doors.reduce((t, d) => t + tris(d.paint) + tris(d.detail) + tris(d.glass), 0) + 4 * tris(shape.wheel('#ffffff'));

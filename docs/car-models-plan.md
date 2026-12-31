@@ -141,7 +141,7 @@ them now ("Your own car's doorway, cleaned up" in `scripts/car-model.mjs`):
 The street's file is the same to the byte; your own car's is about 182 KB
 and under its 55,000 triangles.
 
-## Phase 2e: the whole car finished (built 2026-12-31, waiting on the owner's look)
+## Phase 2e: the whole car finished (built 2026-12-31, put live on the owner's word the same day; its tail waits on their look)
 
 The owner's ask: "clean up the entire car to fix any irregular lines and
 messy design. sculpt the seats and wheel and finish the car to an extreme
@@ -162,6 +162,11 @@ file may be 270 KB, it was 220).
    (`spokes()`), in place of the mesh's lumpy ones; it still takes any colour.
 5. **The cabin**: quilted cream seats with piped bolsters and a cream and
    dark steering wheel, flat at its foot (`carseats.ts`).
+
+6. **The tail** (the owner's "Polish the tail first", 2026-12-31): each lamp
+   is one blade of light, smooth along the car's back, in a dark housing of
+   its own proud of the mesh's lumpy recess (`LAMP`, `HOUSING`, `slate()`),
+   and no paint is left in the dark band between them.
 
 The street's file is the same to the byte.
 
