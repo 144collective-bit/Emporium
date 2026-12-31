@@ -18,7 +18,7 @@
   },
   "build": {
     // wrangler.jsonc's, but for the address (the site it serves talks to this Worker alone)
-    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-estate.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs"
+    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-estate.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs && node scripts/keep-last.mjs https://emporium-estate.144collective.workers.dev"
   },
   "durable_objects": {
     "bindings": [

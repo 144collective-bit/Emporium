@@ -194,6 +194,14 @@ keep it up to date when what it describes changes.
   stepping in, for 7.5 s, then the page may reload. Nobody in the city is ever
   reloaded for a missing file. Before, a check joining as the estate updated was
   put back to the loading screen 2 s after getting in.
+  Each update also carries the files of the version it replaces (2026-12-31,
+  `scripts/keep-last.mjs`, the last step of the server's build: it fetches what
+  the page that's up asks for), so an old page finds all its files whichever
+  version answers, and nobody already in the city goes without a district.
+  A new page can still meet the old version for a few seconds. A page and a
+  server with different `PROTOCOL`s: while he's joining, the page reloads by
+  itself (`OLD_PAGE`). No long cache
+  time for `/_astro/`: Cloudflare puts the same one on a 404.
   `tests/reloads.test.ts`. An update of Vite that words its helper another way
   stops the build (`withRetry()`).
 - **The server's start** (`server/src/door.ts`): Cloudflare turns away a Worker
