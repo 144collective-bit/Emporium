@@ -164,11 +164,14 @@ export const AIR = { kerb: 0.35, margin: 0.75, drop: 0.35, after: 0.18, lead: 4,
  * Crouching (Phase 5): past `at` of the way into a crouch, moving, only the
  * crouched walks are searched (the takes tagged `tag`), and standing up, never them;
  * standing still crouched, the idle plays with the crouch laid over it: the
- * hips `drop` lower (the legs' IK bends the knees, the feet stay put), the
+ * hips `drop` lower (the legs' IK bends the knees, the feet stay put, the
+ * heels up `heel` over the balls of them, `heelOn` on the move), and
+ * `walk` lower than the crouched takes on the move, the hips tipped `tip` forward
+ * under a back held as it was (or the knees come up through his top); the
  * spine leant `lean` forward and the head back up, eased in and out over
  * `ease` (a half-life) as the clip changes
  */
-export const CROUCH = { tag: 'crouch', at: 0.5, drop: 0.16, lean: 0.42, ease: 0.1 };
+export const CROUCH = { tag: 'crouch', at: 0.5, drop: 0.29, walk: 0.14, tip: 0.55, heel: 0.9, heelOn: 0.5, lean: 0.42, ease: 0.1 };
 /**
  * Standing up straight (the owner's call: the idle's actor stood with his
  * knees bent 20-30°, leaning back, his head tilted): standing still, the
@@ -390,6 +393,9 @@ export function createAnimator(data: MoData) {
   /** Crouched (past CROUCH.at), and how much of the crouch is laid over a clip that isn't one */
   let crouched = false;
   let crouchW = 0;
+  /** How far the crouch brings the hips down (scale 1), the feet left where they stand */
+  let duck = 0;
+  let creepW = 0;
   /** How far into standing up straight he is (STANCE, eased) */
   let tallW = 0;
   /** How far the stance has the hips up (eased: a foot let go of changes what the legs allow at once) */
@@ -846,8 +852,16 @@ export function createAnimator(data: MoData) {
     // The crouch over a clip that isn't one (standing still, turning on the spot): the hips down
     // (the feet's IK, below, bends the knees), the spine forward, the head back up
     crouchW += ((crouched && !crouching[clip] && !inAir ? 1 : 0) - crouchW) * (1 - Math.exp((-Math.LN2 * dt) / CROUCH.ease));
+    duck += ((!crouched || inAir ? 0 : crouching[clip] ? CROUCH.walk : CROUCH.drop) - duck) * (1 - Math.exp((-Math.LN2 * dt) / CROUCH.ease));
+    creepW += ((crouched && !inAir && crouching[clip] ? 1 : 0) - creepW) * (1 - Math.exp((-Math.LN2 * dt) / CROUCH.ease));
+    const tip = CROUCH.tip * creepW;
+    if (tip > 1e-3) {
+      qa.setFromAxisAngle(X, tip).multiply(qb.fromArray(rot, 0));
+      qa.toArray(rot, 0);
+      qa.setFromAxisAngle(X, -tip).multiply(qb.fromArray(rot, MB.spine1 * 4));
+      qa.toArray(rot, MB.spine1 * 4);
+    }
     if (crouchW > 1e-3) {
-      hips.y -= CROUCH.drop * crouchW;
       for (const b of [MB.spine1, MB.spine2]) {
         qa.setFromAxisAngle(X, (CROUCH.lean / 2) * crouchW).multiply(qb.fromArray(rot, b * 4));
         qa.toArray(rot, b * 4);
@@ -985,6 +999,7 @@ export function createAnimator(data: MoData) {
       warped(i);
       world(wt, inp, wb);
       world(P.pos[LEGS[i][0]], inp, hipW);
+      hipW.y -= duck * inp.scale;
       // (the hips can come down as far as they went up, and LOCK.drop more)
       const most = (LOCK.drop + lift + WARP.drop * Math.max(0, warp - 1)) * inp.scale;
       let n = inAir ? 0 : reachNeed(f.at, hipW, inp.scale);
@@ -1003,8 +1018,8 @@ export function createAnimator(data: MoData) {
     [drop, dropV] = decay(drop - dropWant, dropV, dropWant > drop ? THREE.MathUtils.lerp(LOCK.down, LOCK.downStart, starting) : LOCK.up, dt);
     drop += dropWant;
     drop = Math.max(0, drop);
-    if (drop + Math.max(0, squash) > 1e-5) {
-      hips.y -= drop + Math.max(0, squash);
+    if (drop + duck + Math.max(0, squash) > 1e-5) {
+      hips.y -= drop + duck + Math.max(0, squash);
       posed(rot, 0, hips.x, hips.y, hips.z, P);
     }
     // Standing still: up straight (STANCE)
@@ -1067,6 +1082,16 @@ export function createAnimator(data: MoData) {
     for (let i = 0; i < 2; i++) {
       const f = feet[i];
       local(f.at, inp, lt);
+      // (right down, on the balls of his feet: the heel up round the ball, the toes left flat)
+      const heel = CROUCH.heel * crouchW + CROUCH.heelOn * creepW;
+      if (heel > 1e-3) {
+        const foot = LEGS[i][2];
+        const toe = TOE_BONES[i];
+        lt.add(wv.copy(REST[toe]).applyQuaternion(P.rot[foot]));
+        P.rot[foot].multiply(qa.setFromAxisAngle(X, heel));
+        lt.sub(wv.copy(REST[toe]).applyQuaternion(P.rot[foot]));
+        qa.setFromAxisAngle(X, -heel).multiply(qb.fromArray(rot, toe * 4)).toArray(rot, toe * 4);
+      }
       twoBone(rot, P, LEGS[i][0], LEGS[i][1], LEGS[i][2], lt, softAt);
       // (the toe follows the foot)
       P.pos[TOE_BONES[i]].copy(REST[TOE_BONES[i]]).applyQuaternion(P.rot[LEGS[i][2]]).add(P.pos[LEGS[i][2]]);
@@ -1213,7 +1238,7 @@ export function createAnimator(data: MoData) {
       legShown = legAirWas = false;
       for (const v of [...legOff, ...legOffV]) v.set(0, 0, 0);
       warp = faster = turnLately = airK = 1;
-      sprintW = crouchW = wanderW = 0;
+      sprintW = crouchW = duck = creepW = wanderW = 0;
       wander.set(0, 0, 0);
       inAir = false;
       flight = -1;

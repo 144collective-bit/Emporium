@@ -95,9 +95,11 @@ The server was parked while the city grew. Getting it fit for today's city:
    - **Crouching** *(2026-12-31, the owner's ask)*: it was only on your own screen; the others saw you standing and the
      server had your head at full height. `FLAG.low` says it (a slide too; only on foot, on the ground: `lowOf()`),
      and the hit boxes, the eye a shot has to see from, the middle a blast and aim assist go by, and the name tag
-     all come down by `LOW` (pvp-sim.ts), as far as the drawn body does: `tests/crouch.test.ts` measures it. Crouched
-     close behind a hatchback you're hidden from across a road; the coupe and the super are lower than your head,
-     and somebody right at the car looks down over it.
+     all come down by `LOW` (pvp-sim.ts), as far as the drawn body does: `tests/crouch.test.ts` measures it. Nearly twice as
+     deep since the same day (the owner's "Make crouching lower"): the head comes down 0.3 of its 1.3, not 0.16
+     (`CROUCH.drop`, and `CROUCH.walk` on top of the crouched takes, animator.ts; the camera with it, walk.ts), so
+     close behind any parked car, the coupe and the super too, you're hidden from across a road. Somebody right at
+     the car still looks down over it, and over a bonnet or a boot you show.
    - The server's type check passes again (the vehicles' saves are read
      through `readSaved()`, typed without the DOM).
 3. **The owner's test** on workers.dev: two browsers (one private, since

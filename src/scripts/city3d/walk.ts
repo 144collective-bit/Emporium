@@ -200,7 +200,7 @@ const PUT_R = 1.8;
  * button; crouching while sprinting slides): how fast he goes, and how far
  * the camera comes down crouched and sliding (tiles at his scale)
  */
-const CROUCH = { speed: 0.43, cam: 0.26, slideCam: 0.42 };
+const CROUCH = { speed: 0.43, cam: 0.33, slideCam: 0.42 };
 /**
  * Peeking (Q / E held; LB / RB while aiming on a gamepad; on touch, aiming
  * by a corner): how far the upper body leans out over the hips (radians),
