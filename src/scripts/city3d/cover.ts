@@ -9,6 +9,8 @@
  *   through the windows. A bike or a kart is too slight to hide behind.
  * - A shot flies from the shooter's camera, which is behind them: a car
  *   between the two isn't in its way (`coverFrom()`).
+ * - It shelters whoever is behind it from a grenade too (grenade.ts
+ *   `exposed()`), but not from one that rolled under it (`clearOf()`).
  */
 import { CARS, type CarId } from './carspec';
 import { CHEST, rayBox, type V } from './pvp-sim';
@@ -40,16 +42,32 @@ export function carBoxes(id: string): Six[] {
   return b;
 }
 
+/** A point and a direction in a car's own space: along its length, up, across */
+const into = (v: Left, p: V) => {
+  const c = Math.cos(v.at[3]);
+  const s = Math.sin(v.at[3]);
+  const x = p.x - v.at[0];
+  const z = p.z - v.at[2];
+  return [x * c - z * s, p.y - v.at[1], x * s + z * c];
+};
+/**
+ * The cars that shelter anyone from a blast at `at`: not one it went off under or in (a grenade rolls straight
+ * through a parked car), which would otherwise keep all of it in
+ */
+export function clearOf(at: V, list: Iterable<Left>): Left[] {
+  return [...list].filter((v) => {
+    if (v.k !== 'car') return false;
+    const p = into(v, at);
+    return !carBoxes(v.id).some((b) => p.every((n, k) => n >= b[k] && n <= b[k + 3]));
+  });
+}
+
 /** How far a ray gets before a parked car stops it, at most `max` (`dir` a unit vector). One it starts inside doesn't */
 export function rayParked(from: V, dir: V, max: number, list: Iterable<Left>): number {
   for (const v of list) {
     if (v.k !== 'car') continue;
-    const c = Math.cos(v.at[3]);
-    const s = Math.sin(v.at[3]);
-    const x = from.x - v.at[0];
-    const z = from.z - v.at[2];
-    const o = [x * c - z * s, from.y - v.at[1], x * s + z * c];
-    const d = [dir.x * c - dir.z * s, dir.y, dir.x * s + dir.z * c];
+    const o = into(v, from);
+    const d = into({ ...v, at: [0, 0, 0, v.at[3]] }, dir);
     const hits = carBoxes(v.id).map((b) => rayBox(o, d, b, max));
     if (hits.includes(0)) continue;
     for (const t of hits) if (t !== null && t < max) max = t;

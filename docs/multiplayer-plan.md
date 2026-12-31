@@ -87,8 +87,11 @@ The server was parked while the city grew. Getting it fit for today's city:
    - **Cover** *(2026-12-31, the owner's pick)*: shots stop on parked cars,
      anybody's (cover.ts: a body and a cabin box for each model, shared by
      the server and the browser). You can shoot over the bonnet, not through
-     the windows; standing behind a low one your head shows over its roof. Not bikes or karts, not the traffic, and a blast still
-     reaches round them.
+     the windows; standing behind a low one your head shows
+     over its roof. Not bikes or karts, not the traffic. **Grenades too** (the
+     owner's ask, the same day): behind a car a blast reaches only what shows
+     over it, like a wall; a grenade still rolls through a parked car, and
+     one that goes off under it is stopped by nothing (`clearOf()`).
    - **Crouching** *(2026-12-31, the owner's ask)*: it was only on your own screen; the others saw you standing and the
      server had your head at full height. `FLAG.low` says it (a slide too; only on foot, on the ground: `lowOf()`),
      and the hit boxes, the eye a shot has to see from, the middle a blast and aim assist go by, and the name tag

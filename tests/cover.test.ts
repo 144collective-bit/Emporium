@@ -2,10 +2,11 @@
 // never stops theirs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carBoxes, coverFrom, rayParked, type Left } from '../src/scripts/city3d/cover';
+import { carBoxes, clearOf, coverFrom, rayParked, type Left } from '../src/scripts/city3d/cover';
 import { CARS } from '../src/scripts/city3d/carspec';
 import { PLAYER_CARS } from '../src/scripts/city3d/vehicleids';
-import { CHEST, EYE, clearShot } from '../src/scripts/city3d/pvp-sim';
+import { exposed } from '../src/scripts/city3d/grenade';
+import { CHEST, EYE, clearShot, type Low, type V } from '../src/scripts/city3d/pvp-sim';
 
 /** Along +x at yaw 0, its middle at x, z */
 const car = (id: string, x: number, z: number, yaw = 0): Left => ({ k: 'car', id, at: [x, 0, z, yaw] });
@@ -57,4 +58,27 @@ test('nobody behind a car is hit by a camera that looks over it, nor hits', () =
   assert.ok(!clearShot(b, chest(a), ray));
   assert.ok(clearShot(a, chest({ x: 6, y: 0, z: 6.5 }), ray), 'out in the open again');
   assert.ok(EYE > carBoxes('hatch')[0][4], 'an eye sees over a bonnet');
+});
+
+test('a car shelters whoever is behind it from a grenade, all of them crouched; not from one under it, nor out in the open', () => {
+  /** As the server has it (room.ts `blast()`): the share of somebody the blast reaches */
+  const reach = (at: V, feet: V, list: Left[], low: Low = 0) => {
+    const cars = clearOf({ ...at, y: at.y + 0.12 }, list);
+    return exposed(at, { ...feet, low }, (f, d, m) => rayParked(f, d, m, cars));
+  };
+  const feet = { x: 0, y: 0, z: 0 };
+  for (const id of ['hatch', 'sedan', 'muscle', 'van', 'suv']) {
+    const parked = [car(id, 0, 0.8)];
+    const by = { x: 0, y: 0.06, z: 1.9 };
+    assert.equal(reach(by, feet, []), 1, 'no car');
+    assert.equal(reach(by, feet, parked), 0, `${id}: right on the other side`);
+    assert.equal(reach({ ...by, z: 5 }, feet, parked, 1), 0, `${id}: further off, crouched`);
+    assert.equal(reach({ x: 0, y: 0.06, z: 0.8 }, feet, parked), 1, `${id}: rolled under it`);
+    assert.equal(reach({ x: 0, y: 0.06, z: -2 }, feet, parked), 1, `${id}: on your side of it`);
+    assert.equal(reach(by, { x: 4, y: 0, z: 1.9 }, parked), 1, `${id}: out in the open`);
+  }
+  // One car it's under and another between: the other still shelters
+  assert.equal(reach({ x: 0, y: 0.06, z: 3 }, feet, [car('van', 0, 0.8), car('van', 0, 3)]), 0);
+  // A bike's no shelter
+  assert.equal(reach({ x: 0, y: 0.06, z: 1.9 }, feet, [{ k: 'bike', id: 'scooter', at: [0, 0, 0.8, 0] }]), 1);
 });

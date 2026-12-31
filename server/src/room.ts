@@ -28,7 +28,7 @@ import * as THREE from 'three';
 import { POINTS, WEAPON_IDS, createSim, weaponUnlocked, type SimEvent, type WeaponId } from '../../src/scripts/city3d/combat-sim';
 import { RACK } from '../../src/scripts/city3d/layout';
 import { rayBoxes } from '../../src/scripts/city3d/solids';
-import { coverFrom, rayParked } from '../../src/scripts/city3d/cover';
+import { clearOf, coverFrom, rayParked } from '../../src/scripts/city3d/cover';
 import { homeInside } from '../../src/scripts/city3d/deeddoors';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
 import { ARMS } from '../../src/scripts/city3d/avenue';
@@ -479,7 +479,9 @@ export class City {
   /** One goes off: everyone near it, the targets, and whoever threw it */
   private blast(by: number, id: number, at: { x: number; y: number; z: number }): NetEvent[] {
     const out: NetEvent[] = [['x', id, by, ...v3(at)]];
-    const ray = (f: Stood | { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, m: number) => rayBoxes(f, d, m);
+    // (behind a parked car is behind a wall)
+    const cars = clearOf({ x: at.x, y: at.y + 0.12, z: at.z }, this.cover());
+    const ray = (f: Stood | { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, m: number) => rayParked(f, d, rayBoxes(f, d, m), cars);
     const now = Date.now();
     for (const p of [...this.players.values()]) {
       if (!p.posAt || now - p.posAt > AWAY || indoors(p.pos) || !this.pvp.open(String(p.id), sheltered(p.flags))) continue;
