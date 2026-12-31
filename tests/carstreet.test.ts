@@ -6,10 +6,11 @@ import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { MODELS } from '../src/scripts/city3d/carmesh';
 import { FIGURE } from '../src/scripts/city3d/carparts';
-import { CAR_SCALE, carGeometry, initFarCars } from '../src/scripts/city3d/cars';
+import { CAR_SCALE, carGeometry, initFarCars, sized } from '../src/scripts/city3d/cars';
 import { DRAWN } from '../src/scripts/city3d/carspec';
-import { LAMPS, dress, farShape, refar, streetShape } from '../src/scripts/city3d/carstreet';
+import { LAMPS, LAMPS_ON, dress, farShape, refar, streetShape } from '../src/scripts/city3d/carstreet';
 import { readGlb } from '../src/scripts/city3d/glb';
+import { nightU } from '../src/scripts/city3d/kit';
 
 const FILE = 'src/assets/models/hyper-comet-street.glb';
 const file = readFileSync(FILE);
@@ -60,7 +61,20 @@ test('it goes onto the fleet\'s model in place, at its size in the world, and le
   assert.ok(g.paint === paint && g.detail === detail, 'the same geometries, new shapes');
   assert.deepEqual(Object.keys(detail.attributes).sort(), was, 'the same attributes, so the same shader');
   assert.ok(Math.abs(box(paint).max.x - w) < 0.08, 'its size');
+  // (its headlamps' glow only once it's darker: by day the model's own lens is what you see)
+  nightU.value = 0;
+  assert.equal(g.head.length, 0, 'no glow by day');
+  assert.equal(g.tail.length, 2, 'its brake lamps all day');
+  nightU.value = LAMPS_ON + 0.01;
+  assert.equal(g.head.length, 2, 'on at dusk');
   assert.ok(Math.abs(g.head[0][0] - LAMPS.super!.head[0] * CAR_SCALE) < 1e-6 && g.head[1][2] === -g.head[0][2] && g.turn.length === 4);
+  // (one built after the file's in is brought to its size by cars.ts, once)
+  const late = carGeometry('super');
+  const fresh = { ...late, paint: late.paint.clone(), detail: late.detail.clone(), head: [...late.head], tail: [...late.tail], turn: [...late.turn], sized: undefined };
+  dress('super:true:false:false', fresh, shape);
+  sized(fresh);
+  assert.ok(Math.abs(fresh.head[0][0] - LAMPS.super!.head[0] * CAR_SCALE) < 1e-6);
+  nightU.value = 0;
   const mine = carGeometry('super', { wheels: false, own: true });
   const n = mine.paint.attributes.position.count;
   dress('super:false:false:true', mine, shape);

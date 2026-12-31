@@ -20,6 +20,7 @@ import { CARS, CAR_SCALE, GLASS, cache, sized, type CarGeometry, type Spot } fro
 import { FIGURE, REST, STREAK } from './carparts';
 import type { CarId, CarSpec } from './carspec';
 import { readGlb, type Glb } from './glb';
+import { nightU } from './kit';
 
 const FILES: Partial<Record<CarId, string>> = { super: cometUrl };
 
@@ -88,6 +89,9 @@ export function streetShape({ parts }: Glb, model: Pick<Model, 'front' | 'rear' 
   };
 }
 
+/** How far into the night its headlamps' glow comes on: from here it's brighter than the lamp's own lens */
+export const LAMPS_ON = 0.2;
+
 /** Put a street shape on a model cars.ts built (`key`: its own, `id:wheels:crew:own`), at the size that one's at */
 export function dress(key: string, g: CarGeometry, shape: StreetShape) {
   const [id, wheels, crew, own] = key.split(':');
@@ -100,9 +104,13 @@ export function dress(key: string, g: CarGeometry, shape: StreetShape) {
   g.detail.copy(shape.detail(crew === 'true'));
   const mirror = ([x, y, z, yaw = 0]: Spot): Spot => [x, y, -z, -yaw];
   const pair = (p: Spot): Spot[] => [[...p], mirror(p)];
-  g.head.splice(0, 2, ...pair(lamps.head));
+  // The headlamps' glow (life.ts lays a box over each) is off by day, when it's a dull strip across the model's own
+  // slash: no spots then, so none's drawn. (Till it's at its size it has them, for `sized()` to bring with it)
+  const head = pair(lamps.head);
+  Object.defineProperty(g, 'head', { configurable: true, enumerable: true, get: () => (!g.sized || nightU.value > LAMPS_ON ? head : []) });
   g.tail.splice(0, 2, ...pair(lamps.tail));
   g.turn.splice(0, 4, ...pair(lamps.front), ...pair(lamps.rear));
+  g.sized = false;
   if (was) sized(g);
 }
 

@@ -86,7 +86,9 @@ The owner's pick: "Lighter traffic version".
 4. **The game's side**, `carstreet.ts`: puts the shapes into the geometries
    the fleets and the lots already draw, so there are no more draw calls and
    the boot isn't touched. The lamps' spots moved onto its own nose and tail.
-   The code-built car shows until the file's in.
+   The code-built car shows until the file's in. Its headlamps' glow is
+   drawn from dusk only (`LAMPS_ON`, the owner's ask 2026-12-31): by day it
+   was a dull strip across the slash.
 
 ## Phase 2b: its far form (built 2026-12-31, put live on the owner's word the same day)
 
