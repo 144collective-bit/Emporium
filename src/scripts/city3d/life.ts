@@ -21,7 +21,7 @@ import { heightAt, onHills, riseAlong } from './terrain';
 import { WATER_Y } from './river';
 import { DECK_Y as BOARDWALK_Y, STROLL, boatZ } from './waterfront';
 import { IRON_TRUCK_ROUTE, JUNCTIONS, ROUTES, SOUTH_BUS_ROUTE, SPOTS, climbOn, heightOn, lightState, phaseAt, pointOn, rightOf, type Junction, type Phase, type Pt, type Route } from './routes';
-import { BAR, barLean, CARS, CAR_SCALE, PAINTS, carGeometry, carMaterials, theFarCars, trailerGeometry, type CarId } from './cars';
+import { BAR, barLean, CARS, CAR_SCALE, PAINTS, carGeometry, carMaterials, theFarCars, trailerGeometry, type CarId, type Spot } from './cars';
 import { BIKES, type BikeId } from './mybike';
 import { DRIVER_SCALE } from './carinside';
 import { riderRoot } from './acts';
@@ -745,7 +745,6 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
   const T = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const q2 = new THREE.Quaternion();
-  const Q0 = new THREE.Quaternion();
   const lean = new THREE.Euler();
   const T0 = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
@@ -918,15 +917,10 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
     let hi = 0;
     let ti = 0;
     const QY = new THREE.Quaternion();
-    const UP_Y = new THREE.Vector3(0, 1, 0);
-    const lamp = (mesh: THREE.InstancedMesh, i: number, at: THREE.Matrix4, p: readonly (number | undefined)[] | null, col?: THREE.Color, scale?: THREE.Vector3) => {
+    const ONE = new THREE.Vector3(1, 1, 1);
+    const lamp = (mesh: THREE.InstancedMesh, i: number, at: THREE.Matrix4, p: Readonly<Spot> | null, col?: THREE.Color, scale = ONE) => {
       // (a lamp on a bowed nose or tail is turned to face out of it: cars.ts `Spot`)
-      if (p) {
-        if (scale) T.compose(T0.set(p[0]!, p[1]!, p[2]!), p[3] ? QY.setFromAxisAngle(UP_Y, p[3]) : Q0, scale);
-        else if (p[3]) T.makeRotationY(p[3]).setPosition(p[0]!, p[1]!, p[2]!);
-        else T.makeTranslation(p[0]!, p[1]!, p[2]!);
-      }
-      mesh.setMatrixAt(i, p ? L.multiplyMatrices(at, T) : NONE);
+      mesh.setMatrixAt(i, p ? L.multiplyMatrices(at, p[4] ?? T.compose(T0.set(p[0], p[1], p[2]), QY.setFromAxisAngle(up, p[3] ?? 0), scale)) : NONE);
       if (col) mesh.setColorAt(i, col);
     };
     vehicles.forEach((v, idx) => {

@@ -45,7 +45,8 @@ test('it stays light: its triangles and its file', () => {
 
 test('its lamps are on its bodywork', () => {
   const pts = [shape.paint, shape.detail(false)].map((g) => g.attributes.position);
-  for (const [name, [x, y, z]] of Object.entries(LAMPS.super!)) {
+  const { slash, ...spots } = LAMPS.super!;
+  for (const [name, [x, y, z]] of Object.entries({ ...spots, from: slash.from, to: slash.to })) {
     let best = 9;
     for (const p of pts) for (let i = 0; i < p.count; i++) best = Math.min(best, Math.hypot(p.getX(i) - x, p.getY(i) - y, p.getZ(i) - z));
     assert.ok(best < 0.08, `${name}: ${best.toFixed(3)} from the body`);
@@ -67,6 +68,16 @@ test('it goes onto the fleet\'s model in place, at its size in the world, and le
   assert.equal(g.tail.length, 2, 'its brake lamps all day');
   nightU.value = LAMPS_ON + 0.01;
   assert.equal(g.head.length, 2, 'on at dusk');
+  // (its lit lens is laid along the slash: slim, its ends on it, right way out on both sides)
+  for (const [n, side] of [[0, 1], [1, -1]] as const) {
+    const lens = g.head[n][4]!;
+    assert.ok(lens.determinant() > 0);
+    const { from, to } = LAMPS.super!.slash;
+    for (const [z, p] of [[-0.085, from], [0.085, to]] as const)
+      assert.ok(new THREE.Vector3(0, 0, z).applyMatrix4(lens).distanceTo(new THREE.Vector3(p[0], p[1], p[2] * side).multiplyScalar(CAR_SCALE)) < 1e-6);
+    const e = lens.elements;
+    assert.ok(Math.hypot(e[4], e[5], e[6]) * 0.08 < 0.05 * CAR_SCALE, 'slim');
+  }
   assert.ok(Math.abs(g.head[0][0] - LAMPS.super!.head[0] * CAR_SCALE) < 1e-6 && g.head[1][2] === -g.head[0][2] && g.turn.length === 4);
   // (one built after the file's in is brought to its size by cars.ts, once)
   const late = carGeometry('super');

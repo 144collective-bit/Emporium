@@ -887,7 +887,7 @@ export function wheelGeometry(s: CarSpec) {
 }
 
 /** A lamp's spot: x, y, z, and how far it's turned about y to face out of a bowed nose or tail (radians) */
-export type Spot = [x: number, y: number, z: number, yaw?: number];
+export type Spot = [x: number, y: number, z: number, yaw?: number, /** Its lit lens's own placing on the car, at its size in the world, where it isn't upright (carstreet.ts) */ lens?: THREE.Matrix4];
 export interface CarGeometry {
   spec: CarSpec;
   paint: THREE.BufferGeometry;
@@ -924,7 +924,7 @@ export function carGeometry(id: CarId, { wheels = true, crew = false, own = fals
 /** A built model brought to its size in the world, in place (its geometry and its lamps' spots) */
 export function sized(g: CarGeometry) {
   for (const k of ['paint', 'detail', 'glow'] as const) g[k]?.scale(CAR_SCALE, CAR_SCALE, CAR_SCALE);
-  for (const list of [g.head, g.tail, g.turn]) for (const p of list) for (let i = 0; i < 3; i++) p[i]! *= CAR_SCALE;
+  for (const list of [g.head, g.tail, g.turn]) for (const p of list) for (const i of [0, 1, 2] as const) p[i] *= CAR_SCALE;
   g.sized = true;
   return g;
 }

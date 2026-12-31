@@ -88,7 +88,9 @@ The owner's pick: "Lighter traffic version".
    the boot isn't touched. The lamps' spots moved onto its own nose and tail.
    The code-built car shows until the file's in. Its headlamps' glow is
    drawn from dusk only (`LAMPS_ON`, the owner's ask 2026-12-31): by day it
-   was a dull strip across the slash.
+   was a dull strip across the slash. At night it's a slim line laid along
+   the slash (`alongSlash()`, a `Spot`'s own `lens`), not the box the other
+   cars' is.
 
 ## Phase 2b: its far form (built 2026-12-31, put live on the owner's word the same day)
 

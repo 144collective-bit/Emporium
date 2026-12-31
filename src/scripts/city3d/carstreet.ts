@@ -24,9 +24,20 @@ import { nightU } from './kit';
 
 const FILES: Partial<Record<CarId, string>> = { super: cometUrl };
 
+/** A headlamp that's a line: from the nose back to its tip, how tall it's lit and how deep the lit lens is */
+interface Slash {
+  from: V3;
+  to: V3;
+  tall: number;
+  deep: number;
+}
+type V3 = [x: number, y: number, z: number];
+/** The traffic's lit lens (life.ts's `head`), which is laid along it */
+const LENS = [0.03, 0.08, 0.17] as const;
+
 /** Where its lamps are (cars.ts `Spot`), the right's: the headlamp, the tail lamp, the indicators front and back */
-export const LAMPS: Partial<Record<CarId, { head: Spot; tail: Spot; front: Spot; rear: Spot }>> = {
-  super: { head: [1.106, 0.318, 0.366, -0.67], tail: [-1.198, 0.39, 0.34, 0.36], front: [1.133, 0.25, 0.392, -0.67], rear: [-1.16, 0.355, 0.425, 0.6] },
+export const LAMPS: Partial<Record<CarId, { head: Spot; tail: Spot; front: Spot; rear: Spot; slash: Slash }>> = {
+  super: { head: [1.106, 0.318, 0.366, -0.67], tail: [-1.198, 0.39, 0.34, 0.36], front: [1.133, 0.25, 0.392, -0.67], rear: [-1.16, 0.355, 0.425, 0.6], slash: { from: [1.212, 0.293, 0.287], to: [1.048, 0.341, 0.458], tall: 0.015, deep: 0.018 } },
 };
 
 export interface StreetShape {
@@ -92,6 +103,19 @@ export function streetShape({ parts }: Glb, model: Pick<Model, 'front' | 'rear' 
 /** How far into the night its headlamps' glow comes on: from here it's brighter than the lamp's own lens */
 export const LAMPS_ON = 0.2;
 
+/** The lit lens laid along a slash, on the right (`side` 1) or the left, at its size in the world: slim, upright at its ends */
+export function alongSlash({ from, to, tall, deep }: Slash, side: 1 | -1) {
+  const at = (p: V3) => new THREE.Vector3(p[0], p[1], p[2] * side).multiplyScalar(CAR_SCALE);
+  const [a, b] = [at(from), at(to)];
+  const along = b.clone().sub(a);
+  const up = new THREE.Vector3(0, 1, 0);
+  // (right-handed on both sides: a mirrored box would show its inside)
+  const out = new THREE.Vector3().crossVectors(up, along).normalize();
+  return new THREE.Matrix4()
+    .makeBasis(out.multiplyScalar((deep * CAR_SCALE) / LENS[0]), up.multiplyScalar((tall * CAR_SCALE) / LENS[1]), along.multiplyScalar(1 / LENS[2]))
+    .setPosition(a.add(b).multiplyScalar(0.5));
+}
+
 /** Put a street shape on a model cars.ts built (`key`: its own, `id:wheels:crew:own`), at the size that one's at */
 export function dress(key: string, g: CarGeometry, shape: StreetShape) {
   const [id, wheels, crew, own] = key.split(':');
@@ -107,6 +131,7 @@ export function dress(key: string, g: CarGeometry, shape: StreetShape) {
   // The headlamps' glow (life.ts lays a box over each) is off by day, when it's a dull strip across the model's own
   // slash: no spots then, so none's drawn. (Till it's at its size it has them, for `sized()` to bring with it)
   const head = pair(lamps.head);
+  head.forEach((p, k) => (p[4] = alongSlash(lamps.slash, k ? -1 : 1)));
   Object.defineProperty(g, 'head', { configurable: true, enumerable: true, get: () => (!g.sized || nightU.value > LAMPS_ON ? head : []) });
   g.tail.splice(0, 2, ...pair(lamps.tail));
   g.turn.splice(0, 4, ...pair(lamps.front), ...pair(lamps.rear));
