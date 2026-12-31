@@ -370,6 +370,11 @@ export function createTycoonUI(root: HTMLElement, h: TycoonHooks) {
       if (said) return;
       said = true;
       watch?.disconnect();
+      show();
+    };
+    const show = () => {
+      // (never over a line already up, a reward's say: after it)
+      if (toastEl.classList.contains('is-on')) return void window.setTimeout(show, 1000);
       // (with a game server he may be starting on the street; at home the guide's card says it)
       toast(`${fmt.format(START_DORRAS)} Dorras to start${import.meta.env.PUBLIC_GAME_SERVER ? '' : ' · head out the front door'}`, 7000);
     };

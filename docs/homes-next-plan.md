@@ -32,6 +32,9 @@ The menu and the cars together (the owner's). Logged out, the menu shows which h
 
 ## Looked at, once built
 
+The start's "600 Dorras to start" covered the last lamp's reward in a play-through (`npm run smoke`): it now waits for a line already up
+(`tycoon-boot.ts`).
+
 390 and 1024 wide, as a made-up owner and as a stranger: the list, a home's page, Yours, *I've just bought a home*, locked doors, and the server
 away. Another site's page is refused (403), and nothing but reading (405). One home linked to a dummy collection that can't be reached said
 "Can't check now", the rest as they were. Not tried: a real login holding a real NFT, which is round 4. Main's bridges now draw after the start:
