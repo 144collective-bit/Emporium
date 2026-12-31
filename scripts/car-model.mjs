@@ -643,6 +643,276 @@ const INSIDE = 128;
 }
 log('marked', parts.m.f.length / 3);
 
+/* ---------- Your own car's doorway, cleaned up (the street's cut keeps the marks as they are here) ---------- */
+
+const before = { m: parts.m, tag: parts.tag };
+/** An outline with its corners rounded, no more than `r` off each side of one */
+const rounded = (poly, r, times = 3) => {
+  let q = poly;
+  for (let i = 0; i < times; i++, r /= 2)
+    q = q.flatMap((b, k) => {
+      const [a, c] = [q[(k + q.length - 1) % q.length], q[(k + 1) % q.length]];
+      const on = (to) => {
+        const l = Math.hypot(to[0] - b[0], to[1] - b[1]);
+        const t = Math.min(0.3, r / l);
+        return [b[0] + (to[0] - b[0]) * t, b[1] + (to[1] - b[1]) * t];
+      };
+      return [on(a), on(c)];
+    });
+  return q;
+};
+const DOORWAY = rounded(DOOR, 0.02);
+const WINDOW = rounded(SIDE, 0.02);
+/** The small dark window behind the door's */
+const QUARTER = rounded([[-0.243, 0.608], [-0.31, 0.603], [-0.37, 0.583], [-0.5, 0.549], [-0.4, 0.531], [-0.31, 0.518], [-0.262, 0.511], [-0.243, 0.511]], 0.01);
+/** The mirror on the door, over its skin */
+const isMirror = (x, y, z) => z > 0.445 && x > 0.14 && x < 0.37 && y > 0.39 && y < 0.6;
+/** The car's side as a smooth sheet over (x, y): the furthest out there, its gaps filled in, the odd ones ironed out */
+const sheet = (() => {
+  const G = 0.006;
+  const [X0, Y0, NX, NY] = [-0.4, 0.06, 150, 105];
+  const z = new Float32Array(NX * NY).fill(-9);
+  const { p } = parts.m;
+  for (let i = 0; i < p.length; i += 3) {
+    const [a, b] = [Math.round((p[i] - X0) / G), Math.round((p[i + 1] - Y0) / G)];
+    if (a < 0 || b < 0 || a >= NX || b >= NY || p[i + 2] < 0.2 || isMirror(p[i], p[i + 1], p[i + 2])) continue;
+    z[a * NY + b] = Math.max(z[a * NY + b], p[i + 2]);
+  }
+  const g = glass.side.p;
+  for (let i = 0; i < g.length; i += 3) {
+    const o = Math.round((g[i] - X0) / G) * NY + Math.round((g[i + 1] - Y0) / G);
+    if (inPoly(WINDOW, g[i], g[i + 1]) > 0.01) z[o] = g[i + 2];
+  }
+  const near = (o, a, b, w) => {
+    const v = [];
+    for (let i = -w; i <= w; i++) for (let k = -w; k <= w; k++) if (a + i >= 0 && b + k >= 0 && a + i < NX && b + k < NY && o[(a + i) * NY + b + k] > -5) v.push(o[(a + i) * NY + b + k]);
+    return v;
+  };
+  let now = z;
+  for (let it = 0; it < 60 && now.some((v) => v < -5); it++) now = now.map((v, o) => (v > -5 ? v : ((q) => (q.length ? q.reduce((x, y) => x + y) / q.length : -9))(near(now, (o / NY) | 0, o % NY, 1))));
+  now = now.map((_, o) => near(now, (o / NY) | 0, o % NY, 2).sort((x, y) => x - y)[12] ?? now[o]);
+  for (let it = 0; it < 2; it++) now = now.map((_, o) => ((q) => q.reduce((x, y) => x + y) / q.length)(near(now, (o / NY) | 0, o % NY, 1)));
+  return (x, y) => {
+    const [a, b] = [Math.max(0, Math.min(NX - 1.001, (x - X0) / G)), Math.max(0, Math.min(NY - 1.001, (y - Y0) / G))];
+    const [i, k, u, v] = [a | 0, b | 0, a % 1, b % 1];
+    return (now[i * NY + k] * (1 - u) + now[(i + 1) * NY + k] * u) * (1 - v) + (now[i * NY + k + 1] * (1 - u) + now[(i + 1) * NY + k + 1] * u) * v;
+  };
+})();
+/** The marks of a cut that's thrown away, and of a shut line drawn on: let go of again once they're used */
+const SPARE = 4;
+const SHUT = INSIDE;
+{
+  const at = (v) => [parts.m.p[v * 3], parts.m.p[v * 3 + 1], parts.m.p[v * 3 + 2]];
+  const drop = () => {
+    const keep = parts.tag.map((t) => (t & SPARE ? 0 : 1));
+    parts.m = sub(parts.m, (t) => keep[t]);
+    parts.tag = parts.tag.filter((_, t) => keep[t]);
+  };
+  parts.tag = parts.tag.map((t) => t & ~(DOOR_BIT | INSIDE));
+  // The skin to the window's edge, cut clean; the scraps behind the door's skin gone (it has a card of its own)
+  split((v) => {
+    const [x, y, z] = at(v);
+    return isMirror(x, y, z) ? -1 : Math.min(inPoly(WINDOW, x, y), z - sheet(x, y) + 0.06);
+  }, SPARE);
+  drop();
+  parts.tag = parts.tag.map((t, i) => {
+    const [x, y, z] = [0, 1, 2].map((k) => (parts.m.p[parts.m.f[i * 3] * 3 + k] + parts.m.p[parts.m.f[i * 3 + 1] * 3 + k] + parts.m.p[parts.m.f[i * 3 + 2] * 3 + k]) / 3);
+    if (z > 0.2 && z < sheet(x, y) - 0.015 && inPoly(DOORWAY, x, y) > -0.004) return t | SPARE;
+    if (isMirror(x, y, z) || z < sheet(x, y) - 0.03) return t;
+    // (the door's skin is all paint, to the mirror's foot)
+    if (inPoly(DOORWAY, x, y) > 0) return (t | PAINT) & ~(GROOVE | BLACK);
+    // The mesh's own shut line and the black smeared round the window are the paint's: both are drawn again, clean
+    if (Math.abs(inPoly(DOORWAY, x, y)) < 0.022 && y > 0.135) return (t | PAINT) & ~(GROOVE | BLACK);
+    if (z > 0.25 && inPoly(QUARTER, x, y) > -0.025 && x < -0.25) return (t | PAINT) & ~(GROOVE | BLACK);
+    if (y > 0.44 && x > -0.225 && x < 0.42 && inPoly(WINDOW, x, y) > -0.03) return (t | PAINT) & ~(GROOVE | BLACK);
+    return t;
+  });
+  drop();
+  split((v) => {
+    const [x, y, z] = at(v);
+    return z > 0.25 ? inPoly(QUARTER, x, y) : -1;
+  }, SHUT);
+  parts.tag = parts.tag.map((t) => (t & SHUT ? (t | BLACK) & ~(PAINT | GROOVE | SHUT) : t));
+  split((v) => {
+    const [x, y, z] = at(v);
+    return Math.max(z > 0.34 ? inPoly(DOORWAY, x, y) : -0.02, Math.min(z - 0.445, x - 0.14, 0.37 - x, y - 0.39, 0.6 - y));
+  }, DOOR_BIT);
+  // Its shut line: an even line both sides of the cut, but under the window, where the seal is
+  split((v) => {
+    const [x, y, z] = at(v);
+    return isMirror(x, y, z) || z < 0.34 ? -1 : Math.min(0.0032 - Math.abs(inPoly(DOORWAY, x, y)), -0.022 - inPoly(WINDOW, x, y));
+  }, SHUT, (t) => t & PAINT);
+  parts.tag = parts.tag.map((t) => (t & SHUT ? t | GROOVE : t) & ~(SHUT | SPARE));
+}
+/** Meshes in one (points, normals, marks) */
+const joined = (list) => {
+  const [p, n, tag, f] = [[], [], [], []];
+  for (const m of list) {
+    const o = p.length / 3;
+    for (const x of m.p) p.push(x);
+    for (const x of m.n) n.push(x);
+    for (let i = 0; i < m.p.length / 3; i++) tag.push(m.tag ? m.tag[i] : BLACK);
+    for (const i of m.f) f.push(i + o);
+  }
+  return { p: Float32Array.from(p), n: Float32Array.from(n), tag: Float32Array.from(tag), f: Uint32Array.from(f) };
+};
+/** Points all over the skin along the window's edge, as it's drawn: what the seal lies on */
+const skinned = [];
+const lieOn = ({ p, f }) => {
+  for (let i = 0; i < f.length; i += 3) {
+    const [a, b, c] = [f[i] * 3, f[i + 1] * 3, f[i + 2] * 3];
+    const n = Math.ceil(Math.max(...[[a, b], [b, c], [a, c]].map(([u, v]) => Math.hypot(p[u] - p[v], p[u + 1] - p[v + 1]))) / 0.003);
+    for (let u = 0; u <= n; u++)
+      for (let v = 0; v <= n - u; v++) {
+        const [x, y, z] = [0, 1, 2].map((k) => p[a + k] + ((p[b + k] - p[a + k]) * u + (p[c + k] - p[a + k]) * v) / (n || 1));
+        if (z > 0.25 && y > 0.42 && x > -0.3 && x < 0.42 && !isMirror(x, y, z) && Math.abs(inPoly(WINDOW, x, y)) < 0.022) skinned.push([x, y, z]);
+      }
+  }
+};
+/** The window's rubber seal: a bead round its opening, over the edge of the paint and the glass; on the body, or (its foot) on the door */
+const seal = (onDoor) => {
+  const pts = [];
+  WINDOW.forEach((a, i) => {
+    const b = WINDOW[(i + 1) % WINDOW.length];
+    const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02));
+    for (let k = 0; k < n; k++) pts.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  });
+  const N = pts.length;
+  const p = [];
+  const f = [];
+  // (the skin's height along it evened out, so the bead runs smooth)
+  const even = (off) => {
+    let h = off;
+    for (let k = 0; k < 12; k++) h = h.map((z, i) => (h[(i + N - 1) % N] + 2 * z + h[(i + 1) % N]) / 4);
+    return h;
+  };
+  // (over the skin as it is, where that stands proud of the evened sheet)
+  const over = (h) => h.map((z, i) => Math.max(z, h[(i + N - 1) % N], h[(i + 1) % N]));
+  const ride = (x, y) => {
+    const s = sheet(x, y);
+    return skinned.reduce((h, q) => (Math.hypot(q[0] - x, q[1] - y) < 0.006 && q[2] < s + 0.015 ? Math.max(h, q[2]) : h), s);
+  };
+  const foot = (i) => {
+    const [x, y] = pts[i % N];
+    return x > -0.238 && x < 0.34 && y < 0.491 - (x + 0.245) * 0.0756 + 0.005;
+  };
+  const out2 = [];
+  for (let i = 0; i < N; i++) {
+    const [a, b, c] = [pts[(i + N - 1) % N], pts[i], pts[(i + 1) % N]];
+    let [nx, ny] = [c[1] - a[1], a[0] - c[0]];
+    const l = Math.hypot(nx, ny);
+    [nx, ny] = [nx / l, ny / l];
+    if (inPoly(WINDOW, b[0] + nx * 0.004, b[1] + ny * 0.004) > 0) [nx, ny] = [-nx, -ny];
+    out2.push([nx, ny]);
+  }
+  // (out from the opening's edge, and up off the skin)
+  const rows = [[0.013, -0.006], [0.0115, 0.0025], [0.002, 0.004], [-0.007, 0.0015], [-0.008, -0.012], [0.004, -0.016]].map(([o, h]) => {
+    const at = pts.map(([x, y], i) => [x + out2[i][0] * o, y + out2[i][1] * o]);
+    const z = even(over(at.map(([x, y]) => ride(x, y))));
+    return at.map(([x, y], i) => [x, y, z[i] + h]);
+  });
+  for (let i = 0; i < N; i++) for (const q of rows) p.push(...q[i]);
+  for (let i = 0; i < N; i++) {
+    if (foot(i) && foot(i + 1) ? !onDoor : onDoor) continue;
+    const j = (i + 1) % N;
+    for (let k = 0; k < 5; k++) f.push(i * 6 + k, i * 6 + k + 1, j * 6 + k + 1, i * 6 + k, j * 6 + k + 1, j * 6 + k);
+  }
+  // (turned to face out: told by the bead's top)
+  const top = f.slice(6, 9).map((v) => p.slice(v * 3, v * 3 + 3));
+  const [u, w] = [1, 2].map((k) => top[k].map((x, c) => x - top[0][c]));
+  if (u[0] * w[1] - u[1] * w[0] < 0) for (let i = 0; i < f.length; i += 3) [f[i], f[i + 1]] = [f[i + 1], f[i]];
+  const m = sub({ p: Float32Array.from(p), f: Uint32Array.from(f) }, () => true);
+  m.n = normals(m);
+  return m;
+};
+/** How deep the doorway's edge is */
+const JAMB = 0.05;
+/** The edges a cut leaves along the doorway, each joined to the point `to(x, y, z)`: the door's own, or the body's */
+const edges = (m, to, at = (x, y, z) => Math.abs(inPoly(DOORWAY, x, y)) < 0.012 && z > sheet(x, y) - 0.02) => {
+  const key = (v) => [0, 1, 2].map((k) => Math.round(m.p[v * 3 + k] * 1e5)).join();
+  const once = new Map();
+  for (let i = 0; i < m.f.length; i += 3)
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [m.f[i + k], m.f[i + ((k + 1) % 3)]];
+      const back = `${key(b)}|${key(a)}`;
+      if (once.has(back)) once.delete(back);
+      else once.set(`${key(a)}|${key(b)}`, [a, b]);
+    }
+  const p = [];
+  const f = [];
+  const n = [];
+  for (const [a, b] of once.values()) {
+    const [A, B] = [a, b].map((v) => [m.p[v * 3], m.p[v * 3 + 1], m.p[v * 3 + 2]]);
+    if (![A, B].every(([x, y, z]) => z > 0.3 && at(x, y, z) && !isMirror(x, y, z))) continue;
+    const o = p.length / 3;
+    p.push(...A, ...B, ...to(...A), ...to(...B));
+    for (const v of [a, b, a, b]) n.push(m.n[v * 3], m.n[v * 3 + 1], m.n[v * 3 + 2]);
+    f.push(o + 1, o, o + 2, o + 1, o + 2, o + 3);
+  }
+  const r = { p: Float32Array.from(p), f: Uint32Array.from(f) };
+  r.n = normals(r);
+  r.skin = Float32Array.from(n);
+  return r;
+};
+/** The door's inside: one smooth card a door's depth behind its skin: the curve that fits it best, clear of it all over */
+const inner = (() => {
+  const terms = (x, y) => [1, x, y, x * x, x * y, y * y];
+  const at = [];
+  for (let x = -0.28; x < 0.42; x += 0.01) for (let y = 0.12; y < 0.5; y += 0.01) if (inPoly(DOORWAY, x, y) > 0) at.push([x, y, sheet(x, y)]);
+  const M = Array.from({ length: 6 }, () => new Array(7).fill(0));
+  for (const [x, y, z] of at) terms(x, y).forEach((a, i) => (terms(x, y).forEach((b, k) => (M[i][k] += a * b)), (M[i][6] += a * z)));
+  for (let i = 0; i < 6; i++) {
+    let best = i;
+    for (let k = i; k < 6; k++) if (Math.abs(M[k][i]) > Math.abs(M[best][i])) best = k;
+    [M[i], M[best]] = [M[best], M[i]];
+    for (let k = 0; k < 6; k++) if (k !== i) { const w = M[k][i] / M[i][i]; for (let c = i; c < 7; c++) M[k][c] -= M[i][c] * w; }
+  }
+  const fit = (x, y) => terms(x, y).reduce((t, a, i) => t + (a * M[i][6]) / M[i][i], 0);
+  const back = at.reduce((m, [x, y, z]) => Math.max(m, fit(x, y) - z), 0) + 0.012;
+  log('the door is', (back * 1000).toFixed(0), 'thousandths deep');
+  return (x, y) => fit(x, y) - back;
+})();
+/** A patch of paint just under the skin at the mirror's foot, where the mesh is open */
+const patch = () => {
+  const [G, N, M] = [0.02, 10, 4];
+  const p = [];
+  const f = [];
+  for (let a = 0; a < N; a++)
+    for (let b = 0; b < M; b++) {
+      const [x, y] = [0.24 + a * G, 0.405 + b * G];
+      p.push(x, y, sheet(x, y) - 0.009);
+      if (a < N - 1 && b < M - 1) f.push(a * M + b, a * M + M + b, a * M + b + 1, a * M + M + b, a * M + M + b + 1, a * M + b + 1);
+    }
+  const m = { p: Float32Array.from(p), f: Uint32Array.from(f) };
+  m.n = normals(m);
+  const [c, side] = slice(m, Float32Array.from({ length: N * M }, (_, i) => Math.min(inPoly(DOORWAY, p[i * 3], p[i * 3 + 1]) - 0.004, -0.004 - inPoly(WINDOW, p[i * 3], p[i * 3 + 1]))));
+  const q = sub(c, (t) => side[t]);
+  q.tag = new Float32Array(q.p.length / 3).fill(PAINT);
+  return q;
+};
+const card = () => {
+  const G = 0.008;
+  const [X0, Y0, NX, NY] = [-0.3, 0.1, 94, 54];
+  const p = new Float32Array(NX * NY * 3);
+  const f = [];
+  for (let a = 0; a < NX; a++)
+    for (let b = 0; b < NY; b++) {
+      const i = a * NY + b;
+      const [x, y] = [X0 + a * G, Y0 + b * G];
+      p.set([x, y, inner(x, y)], i * 3);
+      if (a < NX - 1 && b < NY - 1) f.push(i, i + 1, i + NY, i + 1, i + NY + 1, i + NY);
+    }
+  const m = { p, f: Uint32Array.from(f) };
+  const [c, side] = slice(m, Float32Array.from({ length: NX * NY }, (_, i) => inPoly(DOORWAY, p[i * 3], p[i * 3 + 1])));
+  const q = sub(c, (t) => side[t]);
+  q.n = normals(q);
+  // (it faces into the car)
+  if (q.n.reduce((t, v, i) => (i % 3 === 2 ? t + v : t), 0) > 0) for (let i = 0; i < q.f.length; i += 3) [q.f[i], q.f[i + 1]] = [q.f[i + 1], q.f[i]];
+  q.n = normals(q);
+  return reduce(q, 500, 0.01, 0.2);
+};
+log('doorway', parts.m.f.length / 3);
+
 /* ---------- Brought down, and each part's colours on its points ---------- */
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -722,16 +992,31 @@ function lining(m, thick, where) {
   r.n = normals(r);
   return r;
 }
-const marks = parts.tag.map((t) => t & ~INSIDE);
-const TRIS = { body: 12000, door: 2000, wing: 900, wheel: 2600 };
-for (const [name, bit] of [['body', 0], ['door', DOOR_BIT], ['wing', WING]]) {
-  const mine = (t) => (name === 'body' ? !(t & DOOR_BIT) && (!(t & WING) || t & DOOR_BIT) : name === 'door' ? t & DOOR_BIT : t & WING && !(t & DOOR_BIT));
-  const all = lift(reduce(noScraps(seamed(parts.m, marks, mine), 60), TRIS[name], 0.01, 0.35, name !== 'door'));
+const marks = parts.tag;
+const TRIS = { body: 13400, wing: 900, wheel: 2600 };
+// (the body and its door brought down as one, so the two sides of the shut line stay one line)
+const skin = reduce(noScraps(seamed(parts.m, marks, (t) => !(t & WING) || t & DOOR_BIT), 60), TRIS.body, 0.01, 0.35, true);
+const doorSkin = sub(skin, (_, a) => skin.tag[a] & DOOR_BIT);
+const bodySkin = sub(skin, (_, a) => !(skin.tag[a] & DOOR_BIT));
+lieOn(skin);
+const jamb = lift(edges(bodySkin, (x, y, z) => [x, y, z - JAMB]));
+// (a lip of the body's paint under the door's edge: no crack shows through the shut line)
+const lip = edges(bodySkin, (x, y, z) => {
+  const [gx, gy] = [inPoly(DOORWAY, x + 1e-3, y) - inPoly(DOORWAY, x - 1e-3, y), inPoly(DOORWAY, x, y + 1e-3) - inPoly(DOORWAY, x, y - 1e-3)];
+  const l = Math.hypot(gx, gy) || 1;
+  return [x + (gx / l) * 0.003, y + (gy / l) * 0.003, z - 0.002];
+});
+lip.n = lip.skin;
+lip.tag = new Float32Array(lip.p.length / 3).fill(PAINT | GROOVE);
+const lined = lift(joined([card(), edges(doorSkin, (x, y) => [x, y, inner(x, y)], () => true)]));
+for (const name of ['body', 'door', 'wing']) {
+  const all = lift(name === 'body' ? joined([bodySkin, lip]) : name === 'door' ? joined([doorSkin, patch()]) : reduce(noScraps(seamed(parts.m, marks, (t) => t & WING && !(t & DOOR_BIT)), 60), TRIS.wing, 0.01, 0.35, true));
   all.n = unit(all.n);
   const pick = (test) => sub(all, (_, a) => test(all.tag[a]));
   const paint = pick((t) => t & PAINT);
   emit(`${name}-paint`, paint, Uint8Array.from({ length: paint.tag.length * 4 }, (_, i) => (i % 4 < 3 && paint.tag[i >> 2] & GROOVE ? 153 : 255)));
-  const trim = pick((t) => !(t & (PAINT | HEAD)));
+  let trim = pick((t) => !(t & (PAINT | HEAD)));
+  if (name !== 'wing') trim = joined([trim, lift(seal(name === 'door'))]);
   emit(`${name}-trim`, trim, colourOf(trim.tag));
   if (name === 'body') {
     emit('panels', lift(panels), colourOf(Float32Array.from({ length: panels.p.length / 3 }, () => BLACK)));
@@ -760,13 +1045,15 @@ for (const [name, bit] of [['body', 0], ['door', DOOR_BIT], ['wing', WING]]) {
     const blade = { p: Float32Array.from(p), f: Uint32Array.from(f) };
     blade.n = normals(blade);
     emit('tail', blade);
-    emit('body-lining', lining(all, 0.014, (x, y, z) => x > -0.44 && x < 0.62 && y > 0.1 && !(x > 0.45 && z > 0.42)));
+    emit('body-lining', joined([lining(all, 0.014, (x, y, z) => x > -0.44 && x < 0.62 && y > 0.1 && !(x > 0.45 && z > 0.42)), jamb]));
   }
-  if (name === 'door') emit('door-lining', lining(all, 0.018, (x, y, z) => z < 0.56 && !(z > 0.45 && y > 0.46)));
+  if (name === 'door') emit('door-lining', lined);
 }
 for (const [k, g] of Object.entries(glass)) {
   g.n = normals(g);
   const m = lift(reduce(g, 260, 0.02, 0.1));
+  // (the door's set back behind its seal)
+  if (k === 'side') for (let i = 2; i < m.p.length; i += 3) m.p[i] -= 0.006;
   m.n = normals(m);
   emit(`glass-${k}`, m);
 }
@@ -942,6 +1229,7 @@ const SEEN = {
 {
   const tail = out.find((o) => o.name === 'tail');
   out = [];
+  Object.assign(parts, before);
   // What's over each spot, for what's in the cabin and the engine's bay
   const { p, n, f } = parts.m;
   const top = new Map();

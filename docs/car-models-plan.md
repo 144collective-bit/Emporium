@@ -119,7 +119,27 @@ driver's seat, the Hyper Comet had the code-built cars' two boxes.
 2. **The gauges** stand in a hood of their own further back, over the
    wheel's rim (they were in front of it); their needles turn as they did.
 3. The seats and the steering wheel are still the code-built ones, and the
-   linings of the doors the mesh's own.
+   doors' linings are Phase 2d's.
+
+## Phase 2d: its doors' lines (built 2026-12-31, waiting on the owner's look)
+
+The owner's ask: "clean up the lines around the door. they're jagged". The
+lines came from the mesh's own texture and torn edges; the converter draws
+them now ("Your own car's doorway, cleaned up" in `scripts/car-model.mjs`):
+
+1. **The shut line** is one even line in a darker shade of the paint. The
+   body and the door are cut on one rounded outline (`DOORWAY`) and brought
+   down as one, so their edges meet; a lip of the body's paint under the
+   door's edge keeps a crack from showing.
+2. **The window** has a black seal round it (`seal()`), its foot on the door,
+   over a clean cut (`WINDOW`); the small window behind it is cut on
+   `QUARTER`.
+3. **Inside**, the door has one smooth card with its edges joined to the skin
+   (`card()`, `edges()`) in place of the mesh's shreds, and the doorway a
+   clean edge.
+
+The street's file is the same to the byte; your own car's is about 182 KB
+and under its 55,000 triangles.
 
 ## Phase 3: the other cars (only on the owner's word)
 

@@ -72,6 +72,27 @@ test('its doors hang from their hinges between the shut lines, one a side', () =
   }
 });
 
+test('its doors are clean inside: one smooth card, no shreds of the mesh', () => {
+  for (const [i, door] of shape.doors.entries()) {
+    // What faces into the car, under the window: its area, and how far its triangles turn from facing as one
+    const side = i ? 1 : -1;
+    const p = door.detail.attributes.position;
+    const [a, b, c] = Array.from({ length: 3 }, () => new THREE.Vector3());
+    const faces: THREE.Vector3[] = [];
+    for (let t = 0; t < p.count; t += 3) {
+      a.fromBufferAttribute(p, t), b.fromBufferAttribute(p, t + 1), c.fromBufferAttribute(p, t + 2);
+      if (Math.max(a.y, b.y, c.y) > 0.42) continue;
+      const face = new THREE.Vector3().crossVectors(b.sub(a), c.sub(a)).multiplyScalar(0.5);
+      if (face.z * side < -0.5 * face.length()) faces.push(face);
+    }
+    const area = faces.reduce((t, f) => t + f.length(), 0);
+    const as = faces.reduce((t, f) => t.add(f), new THREE.Vector3()).normalize();
+    const rough = faces.reduce((t, f) => t + f.length() - f.dot(as), 0) / area;
+    assert.ok(area > 0.1 && area < 0.2, `${area.toFixed(3)} of card`);
+    assert.ok(rough < 0.03, `${rough.toFixed(3)} rough`);
+  }
+});
+
 test('the garage can take its wing off, and its lamps are at its ends', () => {
   assert.ok(tris(shape.body(false).paint) < tris(shape.body(true).paint));
   assert.ok(box(shape.body(false).detail).max.y <= box(shape.body(true).detail).max.y);

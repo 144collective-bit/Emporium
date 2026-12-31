@@ -187,6 +187,8 @@ keep it up to date when what it describes changes.
   same way (`refar()`: each with a twin for what its paint doesn't colour).
   Its dash, gauges, screen and console are `carcockpit.ts`'s (`cockpit()`,
   `dashLine()`), not the boxes carcabin.ts lays in the others.
+  Its doors' shut lines, window seals and inner cards are drawn by the
+  converter (`DOORWAY`, `WINDOW`, `seal()`, `card()`), not the mesh's own.
   Where the mesh isn't the
   box its numbers draw, `MODELS` (the wheels) and carlook.ts `MADE` (the
   kit, the door number) say so; its seat and seams are in `SEATS` and
