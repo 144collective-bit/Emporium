@@ -188,3 +188,36 @@ export function memoryRows(scene: THREE.Object3D): MemoryRow[] {
   return rows.sort((a, b) => b.bytes - a.bytes);
 }
 
+/**
+ * For the console and the headless checks (?fps, ?bench): `__mem()`, where the memory is (`more` is the city's own part
+ * of it), and `__draws()`, what one frame draws, draw by draw (drawrows.ts, docs/phone-far-plan.md); `aim` turns the
+ * camera just before the frame's drawn, after anything the loop did to it. The texture breakdown (texrows.ts) and the
+ * draws are chunks of their own
+ */
+export function consoleTools(
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+  renderer: THREE.WebGLRenderer,
+  post: { targets(): Parameters<typeof targetMemory>[0]; render(): void },
+  q: { far: number },
+  more: () => object
+) {
+  let texRows: ((s: THREE.Object3D) => unknown) | null = null;
+  void import('./texrows').then((m) => (texRows = m.textureRows));
+  Object.assign(window, {
+    __draws: (aim?: (c: THREE.Camera) => void) =>
+      import('./drawrows').then((m) =>
+        m.captureDraws(
+          renderer as never,
+          scene,
+          camera,
+          () => {
+            aim?.(camera);
+            post.render();
+          },
+          q.far
+        )
+      ),
+    __mem: () => ({ total: sceneMemory(scene), targets: targetMemory(post.targets(), scene), rows: memoryRows(scene), gl: { ...renderer.info.memory }, textureRows: texRows?.(scene) ?? null, ...more() }),
+  });
+}

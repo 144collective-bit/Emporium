@@ -143,7 +143,8 @@ keep it up to date when what it describes changes.
 - `tests/estateworker.test.ts` (the deeds experiment's branch only, docs/deeds-plan.md): its Worker's config apart from
   `emporium` in name, address and storage, the rest in step with it, the test copy with the same homes, and the deploy Action by hand, those two only.
 - `tests/homesale.test.ts` (the same branch, docs/estate-agent-plan.md): each number its own home, as its card has it, with its
-  picture; the preview's prices noughts only, and no way out of the game in the homes menu.
+  picture; the preview's prices noughts only, and no way out of the game in the homes menu; the office's door, windows and
+  cards on its shop, its place on the map clear and in a taxi's reach.
 - `tests/homecards.test.ts` (the same branch, docs/home-cards-plan.md): a card and its words for every home with a door, agreeing
   with the list, their numbers never changing, and no price, return or promise in them.
 - `tests/deedhomes.test.ts` (the same branch): the city held to the deeds' list of homes (`src/data/deed-homes.json`),

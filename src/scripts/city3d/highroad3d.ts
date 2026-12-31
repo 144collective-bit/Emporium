@@ -608,7 +608,7 @@ function goods(k: Kit, s: Shop, d: ShopDress, wins: [number, number][]) {
       const n = Math.max(1, Math.floor(span / step));
       for (let i = 0; i < n; i++) f(x0 + (span * (i + 0.5)) / n, i + wi * 31);
     };
-    // (shelves across the back of the window: the corner shops, the chemist's, the bookshop, the cellar, the phones)
+    // (shelves across the back of the window: the corner shops, the chemist's, the cellar, the phones)
     const shelves = (rows: number[], m: THREE.Material = WOOD) => rows.forEach((h) => k.box(a + 0.04, c - 0.04, h, h + 0.02, back, back + 0.14, m));
     switch (d.trade) {
       case 'grocer':
@@ -617,13 +617,10 @@ function goods(k: Kit, s: Shop, d: ShopDress, wins: [number, number][]) {
         for (const [r, h] of [[y, 0.12], [y + 0.2, 0.14], [y + 0.44, 0.12]] as const) each(0.1, (x, i) => k.box(x - 0.035, x + 0.035, r, r + h * (0.7 + 0.3 * pick(s, i + r)), back + 0.02, back + 0.11, d.trade === 'pharmacy' ? (i % 3 ? WHITE : g(i)) : g(i + r * 9)));
         break;
       }
-      case 'books': {
-        shelves([y + 0.2, y + 0.44]);
-        for (const r of [y, y + 0.22, y + 0.46]) each(0.045, (x, i) => k.box(x - 0.018, x + 0.018, r, r + 0.12 + 0.06 * pick(s, i * 3 + r), back + 0.02, back + 0.12, g(i * 5 + r * 7)));
-        // (and a few face out on the sill)
-        each(0.35, (x, i) => k.box(x - 0.08, x + 0.08, y, y + 0.2, -0.16, -0.14, g(i + 2)));
+      case 'homes':
+        // (a board across the window: the homes' cards on it are homewindow.ts's, online)
+        k.box(a + 0.03, c - 0.03, y, wt - 0.06, -0.15, -0.13, CREAM);
         break;
-      }
       case 'cellar': {
         shelves([y + 0.16, y + 0.36, y + 0.56], DARK_WOOD);
         for (const r of [y, y + 0.18, y + 0.38]) each(0.07, (x, i) => k.put(new THREE.CylinderGeometry(0.018, 0.022, 0.15, 6).translate(x, r + 0.075, back + 0.07), BOTTLES[(i + Math.round(r * 10)) % BOTTLES.length]));
@@ -1011,6 +1008,8 @@ function shutters(): THREE.Mesh | null {
     `,
   });
   const mesh = new THREE.Mesh(g, shutterMat);
+  // (homeoffice.ts `STREET_UP` looks for it)
+  mesh.name = 'high road shutters';
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   mesh.matrixAutoUpdate = false;

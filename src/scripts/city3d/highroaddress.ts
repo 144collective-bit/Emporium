@@ -19,7 +19,7 @@ import { chainSeg, type ClimbSeg } from './climbable';
 type Pt = [number, number];
 
 /** What a shop sells (its window's goods, made up from its name: a sign's never read for it) */
-export type Trade = 'barber' | 'grocer' | 'takeaway' | 'cards' | 'pharmacy' | 'cafe' | 'laundrette' | 'phones' | 'chippy' | 'cellar' | 'greengrocer' | 'hardware' | 'books';
+export type Trade = 'barber' | 'grocer' | 'takeaway' | 'cards' | 'pharmacy' | 'cafe' | 'laundrette' | 'phones' | 'chippy' | 'cellar' | 'greengrocer' | 'hardware' | 'homes';
 /** Every shop on the parade and in the rows, by its sign */
 export const TRADE_OF: Record<string, Trade> = {
   'Parade Cuts': 'barber',
@@ -36,13 +36,14 @@ export const TRADE_OF: Record<string, Trade> = {
   'Corner Cellar': 'cellar',
   'Aldwyn Greens': 'greengrocer',
   'Hilltop Hardware': 'hardware',
-  'Page Turners': 'books',
+  // (the homes' office, docs/estate-agent-plan.md step 2: the Page Turners bookshop's before; its door is homeoffice.ts)
+  'Endswood Homes': 'homes',
   "Mo's Corner Store": 'grocer',
 };
-/** Open after dark, lit (the takeaways, the chippy, the corner shops); the rest roll their shutters down at dusk */
-export const LATE: readonly Trade[] = ['takeaway', 'chippy', 'grocer'];
-/** An awning over the window (the café, the greengrocer, the hardware shop, the bookshop: the parade has its canopy) */
-export const AWNING: readonly Trade[] = ['cafe', 'greengrocer', 'hardware', 'books'];
+/** Open after dark, lit (the takeaways, the chippy, the corner shops, the homes' office); the rest roll their shutters down at dusk */
+export const LATE: readonly Trade[] = ['takeaway', 'chippy', 'grocer', 'homes'];
+/** An awning over the window (the café, the greengrocer, the hardware shop, the homes' office: the parade has its canopy) */
+export const AWNING: readonly Trade[] = ['cafe', 'greengrocer', 'hardware', 'homes'];
 
 /** The shopfront, in the shop's frame (its x from its middle; heights over its base) */
 export const FRONT = {
@@ -132,7 +133,7 @@ const WANT: { shop: string; kind: StreetKind; x: number; v?: number }[] = [
     const w = s.w / 2;
     const out: { shop: string; kind: StreetKind; x: number; v?: number }[] = [];
     const away = d.flat == null ? 1 : -Math.sign(d.flat);
-    if (['cafe', 'barber', 'books', 'grocer', 'pharmacy'].includes(d.trade)) out.push({ shop: d.id, kind: 'aboard', x: d.door + away * (FRONT.door / 2 + 0.35) });
+    if (['cafe', 'barber', 'homes', 'grocer', 'pharmacy'].includes(d.trade)) out.push({ shop: d.id, kind: 'aboard', x: d.door + away * (FRONT.door / 2 + 0.35) });
     if (d.trade === 'greengrocer') out.push({ shop: d.id, kind: 'crates', x: d.door + away * (FRONT.door / 2 + 0.8) });
     if (d.trade === 'hardware') out.push({ shop: d.id, kind: 'buckets', x: d.door + away * (FRONT.door / 2 + 0.55) });
     void w;

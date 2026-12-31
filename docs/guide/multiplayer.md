@@ -93,6 +93,12 @@ keep it up to date when what it describes changes.
   which home and what a home can say in `homesale.ts` (DOM-free); its styles `homes.css`, its pictures `src/assets/homes` (`npm run
   homethumbs`, off the NFT cards). A preview: who holds what is made up, its prices noughts, its Mintra buttons go nowhere. *Take me
   there* is a waypoint (`hubHooks.map.pin()`, which takes a spot and a name).
+- **The homes' office** (the same plan's step 2), Endswood Homes on the High Road (`shop-16`, the trade `homes` in `highroaddress.ts`): its
+  door's prompt opens the menu (`netparts.ts` joins it to the deeds' `prompts()` and `use()`), its window's cards are
+  `homewindow.ts` (one mesh, one picture, `src/assets/homes-window.webp`, `npm run homethumbs`), drawn within 30 of it once the street's
+  own chunk is in. `homeoffice.ts` writes its door and windows down rather than read the street's data (the test holds the two together),
+  and nothing lazy but `netparts.ts` imports it, so it stays out of the boot. `netparts.ts` adds its place to `PLACES` as it
+  loads, before the save is read.
 - **On the homes' Workers alone** (`emporium-estate`, `emporium-test`) a player logged in with a wallet may type a screen name, nobody else's
   (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
   `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also

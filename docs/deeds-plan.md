@@ -409,3 +409,6 @@ its holder; visitors by invitation.
   outside them). Fixed in CityMap.astro.
 - 2026-12-31: the joined game's checks: 3,658 tests pass in both worlds; the play-through's scenes foot, home, car, guns, wake and
   metro pass. Waiting to be brought into `multiplayer` and deployed from there.
+- 2026-12-31: the owner's "Deploy from here": `multiplayer` brought up to the homes' branch and `emporium-estate` deployed from it. Checked
+  live on a phone's screen: Play, the menu, a home, the way there, still online; a tap in the hub leaves it open.
+- 2026-12-31: the owner: "Use Page Turners". The office built there ([estate-agent-plan](estate-agent-plan.md) step 2). Not deployed.
