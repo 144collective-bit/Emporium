@@ -196,7 +196,7 @@ phone sizes:
    (`turnWheel()`), the same at any frame rate. The driving itself is as it
    was, and under reduced motion the wheel follows at once.
 
-## Phase 2g: the driving's feel (built 2026-12-31, waiting on their look)
+## Phase 2g: the driving's feel (built 2026-12-31, put live on the owner's word)
 
 The owner's "polish the driving feel". At top speed a tenth of a second's tap
 of a key swung the Hyper Comet 8.8 degrees, more than the same tap did when
