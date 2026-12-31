@@ -177,7 +177,7 @@ keep it up to date when what it describes changes.
   deploy a file can answer 404 (24 s on the test server, old and new page
   taking turns). While the city loads, the page reloads to pick it up
   (`Base.astro`'s head), but only once `ready()` has fetched the page as it is
-  now and every file it names; till then it asks every 2 s and says the city
+  now and every file it names; till then it asks twice a second and says the city
   is being updated. Once the 3D city is up (`data-view="3d"`),
   the part is asked for again instead: every `import()` goes through Vite's
   preload helper, which `scripts/retry-load.mjs` changes in the build to call
@@ -191,8 +191,15 @@ keep it up to date when what it describes changes.
   the page that's up asks for), so an old page finds all its files whichever
   version answers, and nobody already in the city goes without a district.
   A new page can still meet the old version for a few seconds. A page and a
-  server with different `PROTOCOL`s: while he's joining, the page reloads by
-  itself (`OLD_PAGE`). No long cache
+  server with different `PROTOCOL`s: the page reloads by itself, never once he's
+  in the city. It knows as it opens: `/health?city` answers with the city's version
+  (`door.ts` `version()`), the page has its own in its head (`game-server`), and
+  one behind goes at once, before it loads the city (`OLD_PAGE`, at the door, catches
+  the rest), and only when the page to be had is the server's version and each of
+  its files has come once (`sw.js` keeps them, put on for it). A part
+  missing while the city loads is asked for three times before the page reloads.
+  In a copy of an update with new rules here (35 s, old and new answering at
+  random), getting in took 15 to 24 s, 35 to 47 before; 10 with no update. No long cache
   time for `/_astro/`: Cloudflare puts the same one on a 404.
   `tests/reloads.test.ts`. An update of Vite that words its helper another way
   stops the build (`withRetry()`).

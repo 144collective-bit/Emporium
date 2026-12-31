@@ -1,7 +1,7 @@
 /*
  * Sector 7 game server (Cloudflare Worker).
  *
- * - GET /health: a quick "ok" (`?city`: and the next player's city opened).
+ * - GET /health: a quick "ok" (`?city`: the next player's city opened, and the version of the game it's on, "ok 11").
  * - GET /play (WebSocket): the Lobby picks a city with room (16 players each,
  *   more cities open as they fill) and the connection is handed to that city's
  *   Room, which runs the game and talks to each player's Profile.
@@ -61,11 +61,17 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === '/health') {
       // (`?city`: the page has just opened, and the city its player would get opens now, not as he joins)
-      if (url.searchParams.has('city'))
-        ctx.waitUntil(
-          (async () => env.ROOMS.get(env.ROOMS.idFromName(await env.LOBBY.get(env.LOBBY.idFromName('main')).next())).ready())().catch(() => {})
-        );
-      return new Response('ok', { headers: { 'Access-Control-Allow-Origin': '*' } });
+      let said = 'ok';
+      if (url.searchParams.has('city')) {
+        const room = (async () => env.ROOMS.get(env.ROOMS.idFromName(await env.LOBBY.get(env.LOBBY.idFromName('main')).next())))();
+        // (the city's own word, not this Worker's: in an update one can be ahead of the other. Asked before it opens, which
+        // keeps it busy; not known in time, or by a city from before it could say: left out)
+        const asked = room.then((r) => r.version()).catch(() => 0);
+        ctx.waitUntil(asked.then(async () => (await room).ready()).catch(() => {}));
+        const v = await Promise.race([asked, new Promise<number>((r) => setTimeout(r, 3000, 0))]);
+        if (v) said += ` ${v}`;
+      }
+      return new Response(said, { headers: { 'Access-Control-Allow-Origin': '*' } });
     }
     if (url.pathname === '/play') {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
