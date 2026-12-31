@@ -9,7 +9,7 @@ import type { AccountHooks, AccountUI } from './account-ui';
 import { createDeeds, type DeedDeps, type Deeds } from './deed-ui';
 import type { LookId } from './deedlooks';
 import { BOARD, CARD_ID, cardHome, cardLookedAt, cardSpots, OFFICE, officeAt, OFFICE_DOOR, OFFICE_PLACE, OFFICE_TURN, STREET_UP } from './homeoffice';
-import { homesNow } from './homesale';
+import { HOME_NFTS, homesNow } from './homesale';
 import { hubHooks } from './hubhooks';
 import { lazy } from './lazy';
 import { stayedPut } from './moments';
@@ -58,12 +58,13 @@ function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast'> & { see
   // (the hub may have been closed while it loaded)
   b.addEventListener('click', () => ask((m) => !hub.hidden && m.open()));
   hub.querySelector('[data-worldmap-open]')!.after(b);
-  /** At the office: the hub opened on it, on one home (its number) or on the homes in a scheme, if he's `still` there */
-  return (still: () => boolean, n?: number, look?: LookId) =>
+  /** At the office or a home's door: the hub opened on it, on one home (its number, and `why` its door's locked) or on the homes in a scheme, if he's `still` there */
+  return (still: () => boolean, n?: number, look?: LookId, why = '') =>
     ask((m) => {
-      if (!hub.hidden || !still()) return;
+      if (!hub.hidden) return;
+      if (!still()) return void (why && d.toast(why, 3500));
       root.querySelector<HTMLElement>('[data-hub-open]')!.click();
-      m.open(n, look);
+      m.open(n, look, why);
     });
 }
 
@@ -130,6 +131,13 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         loggedOut: () => wallet.account.expired(),
         at: () => walk.position,
         still,
+        // (never over a fight: he'd be stood in the street with the menu up)
+        page(home, why) {
+          if (mp.fighting > 0) return false;
+          const from = { ...walk.position };
+          openHomes(() => still(from) && !(mp.fighting > 0), HOME_NFTS.indexOf(home) + 1, undefined, why);
+          return true;
+        },
       });
       const office = createOffice({ ...door, brush: () => sfx('brush', 0.8), camera, low, at: () => walk.position, still, me: () => mp.id, fighting: () => mp.fighting, inColours: (look) => menuHere(0, look) }, deeds.enter);
       const openHomes = putHomes(root, { ...door, seeInside: office.seeInside });

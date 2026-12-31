@@ -128,6 +128,15 @@
   font: 400 12px/1 var(--font-mono);
   text-align: center;
 }
+.homes-door {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 4px solid var(--m-coin);
+  background: var(--m-bezel);
+  color: var(--m-text);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
 .homes-one {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));

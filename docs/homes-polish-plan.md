@@ -78,4 +78,5 @@ Parts 1 and 4 mend, 2, 3 and 5 add. Built in that order in one go, tested once a
 - **The street's phone screen:** health, the marker, the controls' card and the door's prompt no longer touch, at 320, 390, 667 and 844 wide.
 - **The menu:** a home's page steps to the one before or after it, in the list he came from ("2 / 4"), and shows its paints. The marker has the
   whole address ("2 Thorn Street", not "2 THORN STREET, ENDSWO...").
-- **Left for the owner:** a home's locked front door opening its page. The menu leaves him stood in the street, where others can shoot.
+- **A home's locked front door opens its page in the menu** (the owner's pick, the same day), with why it's locked at the top. Not in a fight,
+  and not when the server can't be asked: then it only says so, as before.

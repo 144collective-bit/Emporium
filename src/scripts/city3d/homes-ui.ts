@@ -52,8 +52,9 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   let was = 0;
   /** Only the homes in this scheme, from the show home's chart */
   let only: LookId | null = null;
-  /** What a button that isn't ready says */
+  /** What a button that isn't ready says, and why the front door he's just tried is locked */
   let note = '';
+  let door = '';
 
   const says = (h: HomeForSale) => `<span class="homes-says" data-says="${h.state}">${SAYS[h.state]}</span>`;
   const shot = (h: HomeForSale) => `<img src="${pic(h.n)}" width="640" height="529" alt="" loading="lazy" decoding="async">`;
@@ -85,6 +86,7 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     const look = lookOf(h.door.home);
     const mintra = MINTRA[h.state];
     return `<div class="homes-bar"><button type="button" class="mk-btn is-small homes-back" data-homes-back>All homes</button>${steps(h)}</div>
+      ${door ? `<p class="homes-door" role="status">${esc(door)}</p>` : ''}
       <div class="homes-one">
         <div class="homes-shot">${shot(h)}</div>
         <div class="homes-about">
@@ -124,15 +126,16 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     only = just;
     section = s;
     looking = null;
-    note = '';
+    note = door = '';
     paint();
     body.scrollTop = 0;
     focus(`[data-homes-section="${s}"]`);
   }
-  function look(n: number) {
+  function look(n: number, why = '') {
     was = body.scrollTop;
     looking = n;
     note = '';
+    door = why;
     paint();
     body.scrollTop = 0;
     focus('.homes-name');
@@ -140,14 +143,14 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   /** To the one before or after it, the button pressed still under his finger */
   function step(n: number, by: string) {
     looking = n;
-    note = '';
+    note = door = '';
     paint();
     focus(`[data-homes-by="${by}"]`);
   }
   function back() {
     const n = looking;
     looking = null;
-    note = '';
+    note = door = '';
     paint();
     body.scrollTop = was;
     focus(`[data-home="${n}"]`);
@@ -204,11 +207,11 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   });
 
   return {
-    /** Shown in the hub, which is open: from the list's top, or at the home of this number, or the homes in a scheme */
-    open(n?: number, just?: LookId) {
+    /** Shown in the hub, which is open: from the list's top, or at the home of this number (and `why` its door's locked), or the homes in a scheme */
+    open(n?: number, just?: LookId, why = '') {
       tab.click();
       pick('homes', just);
-      if (n) look(n);
+      if (n) look(n, why);
     },
   };
 }

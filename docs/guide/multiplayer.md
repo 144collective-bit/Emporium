@@ -110,6 +110,8 @@ keep it up to date when what it describes changes.
   what he's done, once a visit (`visitLines()`, 50 letters at most, so one line on a phone). The picture he's looking at has a gold frame.
   Two players through a door together don't land on one spot: `arrivals.ts` `arrive()` gives each their own round it, by their number in
   the city (`mp.id`), clear of the walls. And anybody the camera's inside isn't drawn that frame (`remote.ts`, `onLens()`), as the crowd.
+- **A home's locked front door** opens that home's page in the menu, with the server's reason at the top (`deed-ui.ts` `page`, `netparts.ts`,
+  `homes-ui.ts` `door`). Not in a fight (`mp.fighting`), nor with no answer from the server: then it's the message alone.
 - **The show home** (the same plan's step 2d): `showhome.ts` its paint chart, what he's looking at on it (`chartLookedAt()`) and its
   prompts; `showhome3d.ts` the chart, drawn (its picture `homes-chart.webp`, from the homes' cards: `npm run homethumbs`); the rooms are the
   homes' own (`deedroom3d.ts`, painted with `wear()`; stood in it, softly: only the colours of its corners change, over `PAINTING`).

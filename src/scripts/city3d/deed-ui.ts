@@ -1,6 +1,6 @@
 /*
  * A deed's front door (docs/deeds-plan.md Phase 2; this branch's experiment only): asks the game server whether it opens
- * for you, says so when it doesn't, and fades you in when it does. Only a build with a game server has it (index.ts).
+ * for you, fades you in when it does, and when it doesn't opens the home's page in the menu, saying why. Only a build with a game server has it (index.ts).
  *
  * The browser never decides who a home belongs to: with no answer, or one it can't read, the door stays shut. The way
  * out never asks anything.
@@ -30,6 +30,8 @@ export interface DeedDeps {
   shut(): string | null;
   toast(text: string, ms?: number): void;
   denied(): void;
+  /** A door that's locked to him: the home's own page in the menu, saying why. False if it isn't to open now */
+  page(home: string, why: string): boolean;
   /** The fade to a spot */
   go(to: { x: number; z: number; y: number; yaw: number }, arrived: string): void;
   /** Where he is, and whether he's still where he asked (walking, and not gone off) */
@@ -113,6 +115,7 @@ export function createDeeds(d: DeedDeps) {
       if (!d.still(from)) return;
       if (state !== 'yours') {
         d.denied();
+        if (state && d.page(door.home, DOOR_SAYS[state])) return;
         return d.toast(state ? DOOR_SAYS[state] : "Can't check this door right now · try again", 3500);
       }
       const g = await roomFor(door.home).catch(() => null);
