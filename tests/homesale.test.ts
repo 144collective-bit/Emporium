@@ -38,3 +38,10 @@ test('the preview shows one of everything a home can say, a price only where it 
 test('the menu has no way out to a sale yet', () => {
   for (const f of ['homesale.ts', 'homes-ui.ts']) assert.doesNotMatch(readFileSync(`src/scripts/city3d/${f}`, 'utf8'), /https?:|window\.open|location\.(href|assign)|<a /, f);
 });
+
+test("on a phone a tap in the hub doesn't fold the emotes kept in it, which would close the hub", () => {
+  const page = readFileSync('src/components/CityMap.astro', 'utf8');
+  const found = page.match(/querySelectorAll<HTMLDetailsElement>\('\[data-pop\]\[open\][^']*'\)/g) ?? [];
+  assert.ok(found.length > 0);
+  for (const q of found) assert.ok(q.includes(':not([data-hub-emotes] *)'), q);
+});

@@ -401,3 +401,9 @@ its holder; visitors by invitation.
   office in the city. Written as [estate-agent-plan](estate-agent-plan.md), with seven questions. It takes in Phases 4 and 5. Nothing built.
 - 2026-12-31: the owner: "Build the menu". Endswood Homes built as [estate-agent-plan](estate-agent-plan.md)'s step 1, a preview with made-up owners and
   prices. `main` brought in the same day. Not deployed.
+- 2026-12-31: the owner's "Deploy emporium-estate" from the homes' own branch was refused by Cloudflare (its config was older than
+  the live site's storage, `v3`): `emporium-estate` has run `multiplayer`'s build since 2026-12-28. Nothing changed on the live
+  site. On the owner's "Join and test" `multiplayer` was brought into the homes' branch, with the menu on top. **Before any
+  deploy, look at what's live first:** deploy `emporium-estate` only from a branch that has the latest `multiplayer` in it.
+- 2026-12-31: found on the way: on a phone, online, any tap in the hub closed it (the emotes kept in it were folded by a tap
+  outside them). Fixed in CityMap.astro.

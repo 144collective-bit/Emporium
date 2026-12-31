@@ -1616,8 +1616,9 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     const hubReady = import('../scripts/city3d/hub').then(({ createHub }) => createHub(root));
 
     // Drop-open menus (the emotes) close with their ×, a tap outside or Esc (in 3D, index.ts handles Esc so it
-    // can come before leaving a mode)
-    const openMenus = () => root.querySelectorAll<HTMLDetailsElement>('[data-pop][open]');
+    // can come before leaving a mode). Not while they're the hub's (a phone: hub.ts), which takes their closing for one
+    // picked and closes too
+    const openMenus = () => root.querySelectorAll<HTMLDetailsElement>('[data-pop][open]:not([data-hub-emotes] *)');
     root.addEventListener('click', (e) => {
       const menu = (e.target as HTMLElement).closest('[data-pop-close]')?.closest('details');
       if (!menu) return;
