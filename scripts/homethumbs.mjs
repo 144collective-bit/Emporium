@@ -57,8 +57,8 @@ const swatch = (k, i) => {
 };
 const strip = `<svg width="2048" height="320"><rect width="1024" height="320" fill="#f1e6cf"/><text x="512" y="66" text-anchor="middle" ${FONT} font-size="46" fill="#1b2c49">Four colour schemes inside</text>${Object.keys(LOOKS).map(swatch).join('')}
 <rect x="1024" width="1024" height="160" fill="#1b2c49"/><rect x="1036" y="12" width="1000" height="136" fill="none" stroke="#f1e6cf" stroke-width="5"/><text x="1536" y="108" text-anchor="middle" ${FONT} font-size="84" fill="#f1e6cf">Endswood Homes</text>
-<rect x="1024" y="160" width="640" height="160" fill="#f1e6cf"/><text x="1344" y="256" text-anchor="middle" ${FONT} font-size="42" fill="#1b2c49">Look at a home for the way</text>
-<rect x="1664" y="160" width="384" height="160" fill="#fffdf6"/><rect x="1672" y="168" width="368" height="144" fill="none" stroke="#1b2c49" stroke-width="6"/><text x="1856" y="260" text-anchor="middle" ${FONT} font-size="58" fill="#1b2c49">Show home</text></svg>`;
+<rect x="1024" y="160" width="640" height="160" fill="#f1e6cf"/><text x="1344" y="256" text-anchor="middle" ${FONT} font-size="36" fill="#1b2c49">Look at a home for the way</text>
+<rect x="1664" y="160" width="384" height="160" fill="#fffdf6"/><rect x="1672" y="168" width="368" height="144" fill="none" stroke="#1b2c49" stroke-width="6"/><text x="1856" y="260" text-anchor="middle" ${FONT} font-size="48" fill="#1b2c49">Show home</text></svg>`;
 const wall = await sharp({ create: { width: 2048, height: 2048, channels: 3, background: '#ffffff' } }).composite([...inside.flat(), { input: Buffer.from(strip), left: 0, top: IH * 4 }]).png().toBuffer();
 for (const [f, size] of [['homes-room', 2048], ['homes-room-small', 1024]]) {
   const r = await sharp(wall).resize(size).webp({ quality: 80 }).toFile(`src/assets/${f}.webp`);
