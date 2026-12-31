@@ -111,7 +111,7 @@ with a desk can come later.
   one cheap NFT the owner holds before any home.
 - [ ] **5. The review** (the deeds plan's Phase 6): security, speed, the wording, and proper advice on selling. Then the owner's switch.
 
-The page and the boot are almost at their size limits (the boot 774.8 of 775 KB), so each step has to save a little elsewhere
+The page and the boot are almost at their size limits (the boot 773.5 of 775 KB), so each step has to save a little elsewhere
 first: step 2 put nothing in the boot, and moved `?fps`'s console tools out of it (`perf.ts` `consoleTools()`). The limits aren't raised.
 
 ## Questions for the owner

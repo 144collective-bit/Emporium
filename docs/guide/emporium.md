@@ -150,7 +150,7 @@ Phase 1): his eye low over the cue (cuestance.ts `cueStance()`, tablegame3d.ts `
 open bridge on the cloth and right hand on the butt drawn by cuehands.ts (fparm.ts `bridgeGeometry()`), the charge
 sliding the cue back through the bridge; the pub's table the same. In third person (Phase 2) he walks round the table to the
 shot and bends over the cue, the camera close behind him over his right shoulder (`CUE_TP.cam`; cuestance.ts `cueSpot()`, `cueRoute()`, `cueView()`,
-moments.ts's `cue`, tablegame3d.ts `cueCam()`). Darts in first person (Phase 3) are from his eyes at the oche, the dart
+moments.ts's `cue`, tablegame3d.ts `cueCam()`; walk.ts fetches cuestance.ts with the first game, `loadCue()`). Darts in first person (Phase 3) are from his eyes at the oche, the dart
 in his right hand pointing at the sight, drawn back and thrown from his fingers (dartstance.ts `dartStance()`,
 tablegame3d.ts `dartStanceAt()`, darthands.ts; the pub's oche the same). Bowling in first person (Phase 4) is from his
 eyes on the approach, the ball in his right hand, walked up and swung back as the power's held, slid and let go at the

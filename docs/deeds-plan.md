@@ -411,4 +411,7 @@ its holder; visitors by invitation.
   metro pass. Waiting to be brought into `multiplayer` and deployed from there.
 - 2026-12-31: the owner's "Deploy from here": `multiplayer` brought up to the homes' branch and `emporium-estate` deployed from it. Checked
   live on a phone's screen: Play, the menu, a home, the way there, still online; a tap in the hub leaves it open.
+- 2026-12-31: the owner: "Bring the homes menu into multiplayer". Brought in, not deployed. The start sat 0.02 KB under its limit,
+  so the pool cue's rules load with the first game of pool. The server's shot boxes (`server/walls.txt`, made by its build) had
+  been kept in git by mistake: taken out. Checked online on a computer and a phone: the menu, a home's page, Take me there.
 - 2026-12-31: the owner: "Use Page Turners". The office built there ([estate-agent-plan](estate-agent-plan.md) step 2). Not deployed.
