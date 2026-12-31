@@ -14,6 +14,8 @@ import type { EmoteId } from './chat';
 import type { Board, BoardId } from './boards';
 
 export const PROTOCOL = 11;
+/** What the server tells a page with another `PROTOCOL` */
+export const OLD_PAGE = 'Reload the page to get the latest version.';
 export const ROOM_SIZE = 16;
 /** How often a browser sends its controls, and how often the room sends positions */
 export const INPUT_HZ = 20;

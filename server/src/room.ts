@@ -38,6 +38,7 @@ import { isBoard, type Board } from '../../src/scripts/net/boards';
 import {
   FLAG,
   GROUND,
+  OLD_PAGE,
   PROTOCOL,
   RACK_REACH,
   ROOM_SIZE,
@@ -219,7 +220,7 @@ export class City {
 
   private async join(ws: WebSocket, msg: Extract<ClientMsg, { t: 'hello' }>): Promise<Player | null> {
     if (msg.v !== PROTOCOL) {
-      send(ws, { t: 'error', m: 'Reload the page to get the latest version.' });
+      send(ws, { t: 'error', m: OLD_PAGE });
       ws.close(4000, 'Old version');
       return null;
     }

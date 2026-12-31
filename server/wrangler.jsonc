@@ -22,7 +22,7 @@
     // then builds the site, makes its textures in a headless Chromium (scripts/bake-textures.mjs: Playwright's own,
     // fetched if it isn't there) and holds the start to its budgets (scripts/budget.mjs: on CI a build without the
     // textures is red), as the "Build site" Action does; last, the city's baked data for the server itself (src/door.ts)
-    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs"
+    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs && node scripts/keep-last.mjs https://emporium.144collective.workers.dev"
   },
   "durable_objects": {
     "bindings": [
@@ -62,7 +62,7 @@
       },
       "define": { "__FREE_PLAY__": "true" },
       "build": {
-        "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-test.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs"
+        "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-test.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs && node scripts/keep-last.mjs https://emporium-test.144collective.workers.dev"
       },
       "durable_objects": {
         "bindings": [

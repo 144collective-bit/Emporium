@@ -32,7 +32,7 @@ import { loadCar } from './mycar';
 import { loadPlane } from './myplane';
 import { parkedBy } from './remoteveh';
 import type { PaintId } from './vehicleids';
-import { FLAG, INPUT_HZ, cm, modeBits, moveOk, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
+import { FLAG, OLD_PAGE, INPUT_HZ, cm, modeBits, moveOk, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
 import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
@@ -279,6 +279,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
     const lost = !SOLO && walk.active ? lostNote(s, detail) : null;
     if (lost) toast(lost, true);
     if (lost && s === 'full') fullTimer = window.setTimeout(() => walk.active && net.state === 'full' && connect(), FULL_AGAIN);
+    // (the page before an update, or after it while the server's still the old one: it reloads by itself, never once he's in the city)
+    if (s === 'error' && detail === OLD_PAGE) (window as unknown as { __cityAgain?(): boolean }).__cityAgain?.();
     // (logged out from another device: the card finds out too)
     if (s === 'error' && account.token) account.refresh();
     paintState(s, detail);
