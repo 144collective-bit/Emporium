@@ -88,7 +88,7 @@ The owner's pick: "Lighter traffic version".
    the boot isn't touched. The lamps' spots moved onto its own nose and tail.
    The code-built car shows until the file's in.
 
-## Phase 2b: its far form (built 2026-12-31, waiting on the owner's look)
+## Phase 2b: its far form (built 2026-12-31, put live on the owner's word the same day)
 
 The owner's pick: "better distant shape". From far away, and for the parked
 ones on phones however near, the Hyper Comet was a plain box.
