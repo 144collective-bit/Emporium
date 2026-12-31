@@ -185,6 +185,8 @@ keep it up to date when what it describes changes.
   `carstreet.ts` (`street()`, `dress()`; its lamps' spots are `LAMPS`);
   its far form (about 1,750 triangles) goes into the far cars' one mesh the
   same way (`refar()`: each with a twin for what its paint doesn't colour).
+  Its dash, gauges, screen and console are `carcockpit.ts`'s (`cockpit()`,
+  `dashLine()`), not the boxes carcabin.ts lays in the others.
   Where the mesh isn't the
   box its numbers draw, `MODELS` (the wheels) and carlook.ts `MADE` (the
   kit, the door number) say so; its seat and seams are in `SEATS` and

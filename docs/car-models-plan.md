@@ -106,6 +106,21 @@ ones on phones however near, the Hyper Comet was a plain box.
    a twin beside it for what isn't painted: its glass is blue and its rims
    silver whatever its paint (the other models' far glass still takes it).
 
+## Phase 2c: its dashboard (built 2026-12-31, waiting on the owner's look)
+
+The owner's pick: "Sculpted dashboard". With the door open, and from the
+driver's seat, the Hyper Comet had the code-built cars' two boxes.
+
+1. **`carcockpit.ts`** (the cars' fine-detail chunk; your own car only): one
+   shape swept across the car and wrapping round at the doors, a blade and a
+   line of light along it, vents, a screen with a made-up map turned to the
+   driver, a console with a start button, toggles and the lever. The file's
+   mesh had no dash to keep, so it's made in code, about 3,000 triangles.
+2. **The gauges** stand in a hood of their own further back, over the
+   wheel's rim (they were in front of it); their needles turn as they did.
+3. The seats and the steering wheel are still the code-built ones, and the
+   linings of the doors the mesh's own.
+
 ## Phase 3: the other cars (only on the owner's word)
 
 The other seventeen cars, a few at a time, each from a mesh of the owner's:

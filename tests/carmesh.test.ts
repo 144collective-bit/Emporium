@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { shapeOf, without } from '../src/scripts/city3d/carmesh';
+import { cockpit, whole } from '../src/scripts/city3d/carcockpit';
 import { DRAWN } from '../src/scripts/city3d/carspec';
 import { doorPanel, kitFit } from '../src/scripts/city3d/carlook';
 import { INTERIORS } from '../src/scripts/city3d/carinside';
@@ -114,4 +115,42 @@ test('the garage\'s kit meets its real nose and sills, and the number fits its d
   const p = doorPanel(s);
   const d = box(shape.doors[1].paint);
   assert.ok(p.x > n.door!.back + 0.1 && p.x < n.door!.hinge - 0.1 && p.y - p.h / 2 > d.min.y - 0.05, 'the panel is on the door');
+});
+
+test('its dash is fitted to it: between the doors, under the windscreen, the gauges over the wheel\'s rim and under his view of the road', () => {
+  const c = cockpit(n);
+  const b = box(whole(c));
+  assert.ok(b.min.y > n.floor - 0.002, `on the floor (${b.min.y})`);
+  // (the windscreen is over all of it)
+  const both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const over = new THREE.Mesh(shape.glass, both);
+  const ray = new THREE.Raycaster();
+  const p = whole(c).attributes.position;
+  const at = new THREE.Vector3();
+  for (let i = 0; i < p.count; i += 7) {
+    at.fromBufferAttribute(p, i);
+    if (at.x < 0.3 || Math.abs(at.z) > 0.25) continue;
+    ray.set(new THREE.Vector3(at.x, 2, at.z), new THREE.Vector3(0, -1, 0));
+    const hit = ray.intersectObject(over)[0];
+    if (hit) assert.ok(hit.point.y > at.y, `through the glass at ${at.toArray().map((v) => v.toFixed(3))}`);
+  }
+  // The wheel's rim turns clear of the hood and the lip
+  const rim = new THREE.Vector3();
+  const rims = Array.from({ length: 24 }, (_, i) => new THREE.Vector3(0, Math.cos((i / 24) * Math.PI * 2), Math.sin((i / 24) * Math.PI * 2)).multiplyScalar(n.wheelR).applyAxisAngle(new THREE.Vector3(0, 0, 1), -n.wheelTilt).add(rim.set(...n.wheel)));
+  for (let i = 0; i < p.count; i++) {
+    at.fromBufferAttribute(p, i);
+    for (const r of rims) assert.ok(at.distanceTo(r) > 0.013, `clear of the wheel's rim (${at.distanceTo(r).toFixed(3)})`);
+  }
+  // From his eyes: each gauge's middle over the rim's top, and all of it under the line to the bonnet's top
+  const eye = new THREE.Vector3(...n.eye);
+  const slope = (v: THREE.Vector3) => (v.y - eye.y) / (v.x - eye.x);
+  const top = rims[0];
+  assert.equal(c.gauges.length, 2);
+  for (const g of c.gauges) assert.ok(slope(g) > slope(top), 'a gauge over the rim');
+  for (let i = 0; i < p.count; i++) {
+    at.fromBufferAttribute(p, i);
+    if (at.x > 0.15) assert.ok(slope(at) < -0.17, 'under his view of the road');
+  }
+  const n3 = (g: THREE.BufferGeometry[]) => g.reduce((t, q) => t + tris(q), 0);
+  assert.ok(n3(c.parts) + n3(c.lights) < 4500, `${n3(c.parts) + n3(c.lights)} triangles`);
 });

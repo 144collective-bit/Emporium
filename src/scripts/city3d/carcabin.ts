@@ -38,7 +38,8 @@ import { rideOn } from './carride';
 import { bareOf, STOCK_PARTS } from './carlook';
 import { cleanLook, type PlayerCar } from './mycar';
 import { dress } from './carstyle';
-import { carShape, wear, type Worn } from './carmesh';
+import { cockpit } from './carcockpit';
+import { MODELS, carShape, wear, type Worn } from './carmesh';
 import { ANKLE_H, HIP_HEIGHT, holdOn, reachArm, reachLeg, torsoFrame } from './skeleton';
 
 type V2 = [number, number];
@@ -522,23 +523,31 @@ function insideOf(s: CarSpec, n: Interior, h0: number, h1: number): Inside {
 
   // The dash from the wheel to the windscreen's foot, its binnacle and two gauges facing him (lit at night, their
   // needles turning: carride.ts), a strip of light along it, the console
-  const [dx, dy] = n.dash;
-  const dashBack = n.wheel[0] + 0.05;
-  box(h1 - dashBack + 0.02, 0.2, inW, (dashBack + h1) / 2, dy - 0.1, 0, DASH);
-  box(0.14, 0.09, 0.26, dashBack + 0.05, dy + 0.02, n.hip[2], DASH);
+  // (a car made from a model has a sculpted one: carcockpit.ts)
   const gauges: THREE.Vector3[] = [];
-  for (const e of [-1, 1]) {
-    // (in front of the binnacle's back, under its hood)
-    const g = new THREE.Vector3(dashBack - 0.034, dy + 0.018, n.hip[2] + e * 0.05);
-    add(new THREE.CircleGeometry(0.032, 16).rotateY(-Math.PI / 2).rotateZ(-GAUGE_TILT).translate(g.x, g.y, g.z), GAUGE, dashParts);
-    // (a darker ring round each, its rim)
-    add(new THREE.RingGeometry(0.032, 0.038, 16).rotateY(-Math.PI / 2).rotateZ(-GAUGE_TILT).translate(g.x, g.y, g.z), DASH_RIM, dashParts);
-    gauges.push(g);
+  if (MODELS[s.id]) {
+    const c = cockpit(n);
+    parts.push(...c.parts);
+    dashParts.push(...c.lights);
+    gauges.push(...c.gauges);
+  } else {
+    const [dx, dy] = n.dash;
+    const dashBack = n.wheel[0] + 0.05;
+    box(h1 - dashBack + 0.02, 0.2, inW, (dashBack + h1) / 2, dy - 0.1, 0, DASH);
+    box(0.14, 0.09, 0.26, dashBack + 0.05, dy + 0.02, n.hip[2], DASH);
+    for (const e of [-1, 1]) {
+      // (in front of the binnacle's back, under its hood)
+      const g = new THREE.Vector3(dashBack - 0.034, dy + 0.018, n.hip[2] + e * 0.05);
+      add(new THREE.CircleGeometry(0.032, 16).rotateY(-Math.PI / 2).rotateZ(-GAUGE_TILT).translate(g.x, g.y, g.z), GAUGE, dashParts);
+      // (a darker ring round each, its rim)
+      add(new THREE.RingGeometry(0.032, 0.038, 16).rotateY(-Math.PI / 2).rotateZ(-GAUGE_TILT).translate(g.x, g.y, g.z), DASH_RIM, dashParts);
+      gauges.push(g);
+    }
+    box(0.006, 0.005, inW * 0.7, dashBack - 0.013, dy - 0.035, -n.hip[2] * 0.3, DASH_LIGHT, 0, dashParts);
+    box(Math.max(0.1, dx - n.hip[0] - 0.1), n.hip[1] - floorY - 0.04, 0.12, (dx + n.hip[0]) / 2 + 0.06, (n.hip[1] + floorY) / 2 - 0.02, 0, DASH);
+    add(new THREE.CylinderGeometry(0.01, 0.01, 0.1, 6).translate(n.hip[0] + 0.25, n.hip[1] + 0.02, 0), METAL);
+    add(new THREE.SphereGeometry(0.025, 8, 6).translate(n.hip[0] + 0.25, n.hip[1] + 0.08, 0), STEER);
   }
-  box(0.006, 0.005, inW * 0.7, dashBack - 0.013, dy - 0.035, -n.hip[2] * 0.3, DASH_LIGHT, 0, dashParts);
-  box(Math.max(0.1, dx - n.hip[0] - 0.1), n.hip[1] - floorY - 0.04, 0.12, (dx + n.hip[0]) / 2 + 0.06, (n.hip[1] + floorY) / 2 - 0.02, 0, DASH);
-  add(new THREE.CylinderGeometry(0.01, 0.01, 0.1, 6).translate(n.hip[0] + 0.25, n.hip[1] + 0.02, 0), METAL);
-  add(new THREE.SphereGeometry(0.025, 8, 6).translate(n.hip[0] + 0.25, n.hip[1] + 0.08, 0), STEER);
   // Pedals under the dash
   for (const e of [-0.06, 0.06]) box(0.02, 0.07, 0.05, n.pedals, floorY + 0.06, n.hip[2] + e, METAL, 0.4);
   // The rear-view mirror under the roof behind the windscreen's top, turned to him: its glass a painted view behind
