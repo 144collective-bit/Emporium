@@ -407,3 +407,5 @@ its holder; visitors by invitation.
   deploy, look at what's live first:** deploy `emporium-estate` only from a branch that has the latest `multiplayer` in it.
 - 2026-12-31: found on the way: on a phone, online, any tap in the hub closed it (the emotes kept in it were folded by a tap
   outside them). Fixed in CityMap.astro.
+- 2026-12-31: the joined game's checks: 3,658 tests pass in both worlds; the play-through's scenes foot, home, car, guns, wake and
+  metro pass. Waiting to be brought into `multiplayer` and deployed from there.
