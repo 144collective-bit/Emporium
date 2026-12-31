@@ -1,19 +1,22 @@
 /*
  * Parked cars as cover (online PvP, docs/guide/multiplayer.md; the owner's
- * call, 2026-12-31): a shot stops on a car somebody has left parked, theirs
- * or yours. DOM-free and shared (tests/cover.test.ts): the server decides by
+ * call, 2026-12-31): a shot stops on a car, a bike or a kart somebody has left
+ * parked, theirs or yours. DOM-free and shared (tests/cover.test.ts): the server decides by
  * it, and each browser stops its own shots by it before the server says so.
  *
  * - A car is two boxes: its body, to the ground, and its cabin (carspec.ts,
  *   each model's own). You can shoot over the bonnet and the boot, not
- *   through the windows. A bike or a kart is too slight to hide behind.
- * - A shot flies from the shooter's camera, which is behind them: a car
- *   between the two isn't in its way (`coverFrom()`).
- * - It shelters whoever is behind it from a grenade too (grenade.ts
+ *   through the windows.
+ * - A bike is a few boxes (`BIKE_BOXES`), with what you can see through left
+ *   open; it hides you to about the chest. A kart hides your shins.
+ * - A shot flies from the shooter's camera, which is behind them: what's
+ *   parked between the two isn't in its way (`coverFrom()`).
+ * - Cars only: one shelters whoever is behind it from a grenade too (grenade.ts
  *   `exposed()`), and a grenade bounces off it (`inCar()`).
  */
 import { CARS, type CarId } from './carspec';
 import { CHEST, rayBox, type V } from './pvp-sim';
+import type { BikeId, KartId } from './vehicleids';
 
 /** A vehicle left parked, as the room has it (protocol.ts `Parked`): where it stands, x, y, z and its heading */
 export interface Left {
@@ -42,7 +45,48 @@ export function carBoxes(id: string): Six[] {
   return b;
 }
 
-/** A point and a direction in a car's own space: along its length, up, across */
+/** Each bike as drawn, upright (bikes.ts; tests/cover.test.ts holds them to it): along its length, up, across */
+export const BIKE_BOXES: Record<BikeId, Six[]> = {
+  // (the seat, the top box, the footboard you can see over, the leg shield, the bars and the front wheel)
+  scooter: [
+    [-0.6, 0, -0.15, -0.1, 0.46, 0.15],
+    [-0.72, 0.46, -0.12, -0.48, 0.66, 0.12],
+    [-0.1, 0.08, -0.15, 0.12, 0.15, 0.15],
+    [0.14, 0.28, -0.15, 0.36, 0.54, 0.15],
+    [0.04, 0.5, -0.17, 0.24, 0.64, 0.17],
+    [0.1, 0, -0.1, 0.5, 0.3, 0.1],
+  ],
+  streetbike: [
+    [-0.64, 0, -0.12, 0.6, 0.34, 0.12],
+    [-0.62, 0.34, -0.12, 0.34, 0.52, 0.12],
+    [0.02, 0.52, -0.17, 0.3, 0.66, 0.17],
+  ],
+  sportbike: [
+    [-0.62, 0, -0.14, 0.6, 0.35, 0.14],
+    [-0.52, 0.35, -0.08, -0.28, 0.4, 0.08],
+    [-0.08, 0.35, -0.16, 0.52, 0.5, 0.16],
+    [-0.6, 0.44, -0.12, -0.08, 0.56, 0.12],
+    [0.04, 0.5, -0.2, 0.36, 0.62, 0.2],
+  ],
+  atv: [
+    [-0.63, 0, -0.32, 0.63, 0.42, 0.32],
+    [-0.54, 0.42, -0.16, 0.2, 0.52, 0.16],
+    [0.2, 0.42, -0.24, 0.58, 0.5, 0.24],
+    [-0.48, 0.52, -0.16, -0.1, 0.6, 0.16],
+    [0.04, 0.52, -0.22, 0.2, 0.62, 0.22],
+  ],
+};
+/** A kart's deck and wheels, then its seat and engine, and its wheel (karts.ts: the four are within a hand of each other) */
+const kart = (seat: number): Six[] => [
+  [-0.48, 0, -0.4, 0.5, 0.12, 0.4],
+  [-0.38, 0.12, -0.16, -0.08, seat, 0.24],
+  [0.06, 0.12, -0.12, 0.24, 0.27, 0.12],
+];
+export const KART_BOXES: Record<KartId, Six[]> = { rocket: kart(0.3), bigwheel: kart(0.4), zip: kart(0.24), tank: kart(0.36) };
+
+const boxesOf = (v: Left): Six[] => (v.k === 'car' ? carBoxes(v.id) : v.k === 'bike' ? BIKE_BOXES[v.id as BikeId] : v.k === 'kart' ? KART_BOXES[v.id as KartId] : null) ?? [];
+
+/** A point and a direction in its own space: along its length, up, across */
 const into = (v: Left, p: V) => {
   const c = Math.cos(v.at[3]);
   const s = Math.sin(v.at[3]);
@@ -62,13 +106,12 @@ export function inCar(v: Left, at: V, m = 0): boolean {
  */
 export const clearOf = (at: V, list: Iterable<Left>): Left[] => [...list].filter((v) => v.k === 'car' && !inCar(v, at));
 
-/** How far a ray gets before a parked car stops it, at most `max` (`dir` a unit vector). One it starts inside doesn't */
+/** How far a ray gets before something parked stops it, at most `max` (`dir` a unit vector). One it starts inside doesn't */
 export function rayParked(from: V, dir: V, max: number, list: Iterable<Left>): number {
   for (const v of list) {
-    if (v.k !== 'car') continue;
     const o = into(v, from);
     const d = into({ ...v, at: [0, 0, 0, v.at[3]] }, dir);
-    const hits = carBoxes(v.id).map((b) => rayBox(o, d, b, max));
+    const hits = boxesOf(v).map((b) => rayBox(o, d, b, max));
     if (hits.includes(0)) continue;
     for (const t of hits) if (t !== null && t < max) max = t;
   }

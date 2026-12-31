@@ -88,7 +88,9 @@ The server was parked while the city grew. Getting it fit for today's city:
      anybody's (cover.ts: a body and a cabin box for each model, shared by
      the server and the browser). You can shoot over the bonnet, not through
      the windows; standing behind a low one your head shows
-     over its roof. Not bikes or karts, not the traffic. **Grenades too** (the
+     over its roof. Parked bikes and karts too (the owner's ask, the same
+     day: `BIKE_BOXES`, `KART_BOXES`, as drawn): a bike hides you to about
+     the chest, a kart your shins. Not the traffic. **Grenades too**, cars only (the
      owner's ask, the same day): behind a car a blast reaches only what shows
      over it, like a wall, and a grenade bounces off a parked car or lands on
      it (`grenadeWorld()`'s `cars`, the same list on both ends).
