@@ -11,7 +11,7 @@
 | 2 | The prompt sits on what he's looking at: Marnie's face, a home's address on the wall, "Show home" on the door, a scheme's paints on the chart | Fault |
 | 3 | Health, the gun slots and Guard stay up where nobody can be hurt | Fault |
 | 4 | Messages cover the View button and the missions' tick; the show home's runs to two lines | Fault |
-| 5 | The shop's and the show home's doors make the lift doors' sound; the paint chart makes none | Fault |
+| 5 | The shop's and the show home's doors make the lift doors' sound; the paint chart makes none; and the street outside is as loud inside, in the sixteen homes too (read in the code: `ambience.ts` knows Degen's house alone) | Fault |
 | 6 | Nothing on the wall or the chart shows which one he's looking at (the model has its marker) | Missing |
 | 7 | Marnie never turns to him, and speaks once, as he comes in | Missing |
 | 8 | Painting the show home is a snap: easy to miss with his back to the room | Missing |
@@ -41,7 +41,7 @@ The windows go dark at night already, and footsteps are the floor's. Not looked 
 
 **4. Sound** (5)
 - The shop's and the show home's doors: the house door's recording, which the game has. A short brush as the paint goes on: a CC0 recording
-  or one made from what's there, credited. Quieter street inside, as in his own home. Heard only with sound on.
+  or one made from what's there, credited. Quieter street inside, as in Degen's house, in the sixteen homes too. Heard only with sound on.
 
 **5. The menu and the show home joined up** (9 to 11)
 - "See inside" from anywhere else marks the way to the office, and he comes into that home's colours when he gets there.
