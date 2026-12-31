@@ -72,7 +72,10 @@ keep it up to date when what it describes changes.
   (`libertyDoors()` in index.ts, by his height: "Lift · High walkway",
   "Lift · Deck"), a fade like Sector 7 Tower's (`rideTo()`), closed with
   the place by the owner's live settings.
-- **Drawn by** `libertybridge.ts`: the towers (an outline with the arch
+- **At the boot:** `bridges.ts` `libertyPlace()`: its spot and its pools of
+  light; the drawing is a chunk of its own (`bridges-draw.ts`), fetched while
+  the boot goes on.
+- **Drawn by** `libertybridge.ts` (`drawLibertyBridge()`): the towers (an outline with the arch
   cut up into it, extruded; the pier with its cutwaters and a dark band at
   the water; the ring of stones round the arch, lancet windows lit at
   night, the crest and the LIBERTY BRIDGE plaque on the outer faces, the
@@ -161,7 +164,8 @@ keep it up to date when what it describes changes.
   and benches keep off), `HARBOUR_STREET` (its street in the plan:
   `riverBridges()` gives its full width, so the river walls' gap is the
   deck's).
-- **Drawn by** `harbour3d.ts` (`buildHarbourBridge()`, at the boot): the
+- **Drawn by** `harbour3d.ts` (`drawHarbourBridge()`, in `bridges-draw.ts`'s
+  chunk; its spot and pools are at the boot, `bridges.ts` `harbourPlace()`): the
   towers (an outline with the arches cut up into it, extruded; rings of
   stones round the arches, a blind lancet up each leg, a string course,
   cornice, parapet, the saddles' housings, HARBOUR BRIDGE on a plaque over

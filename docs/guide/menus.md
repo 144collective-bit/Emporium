@@ -310,7 +310,9 @@ keep it up to date when what it describes changes.
   shown for `CARD_AUTO` the first time in each mode (`seen` in
   `degen-city-walk-v1`) and on request (`/` or `?`, the d-pad's down, the
   hub's Settings > Controls > Controls card; Esc, × or the key again
-  closes it); in `chrome`. The boot's budget went to 710 with it. Phase 5
+  closes it); in `chrome`. On touch, one that came up by itself runs down
+  four times as fast once your car moves, and at the wheel on an upright
+  phone news sits under the speed and Get out (walk.css, 2026-12-31). The boot's budget went to 710 with it. Phase 5
   (hold or toggle) is built, waiting on the owner's sign-off, and the plan
   is done: `comfort.ts` (DOM-free, tested in `tests/comfort.test.ts`:
   `Holds`, `DEFAULTS` (as it always was: Sprint and Aim lock on touch,

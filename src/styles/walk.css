@@ -1669,6 +1669,19 @@
     animation: none;
   }
 }
+/* A phone upright: the speed and Get out fill the row under the header, so news goes under them, the controls card out
+   of its way while it's up */
+@media (pointer: coarse) and (max-width: 640px) {
+  .city.is-driving[data-mode="walk"] .econ-toast {
+    top: calc(var(--head-h) + 74px);
+  }
+  .city.is-driving[data-mode="walk"] .mission-pops {
+    top: calc(var(--head-h) + 126px);
+  }
+  .city.is-driving:has(.econ-toast.is-on) .ctrl-card {
+    visibility: hidden;
+  }
+}
 
 /* All the way down the Long Shot's scope: a full-screen scope view */
 .combat-scope {

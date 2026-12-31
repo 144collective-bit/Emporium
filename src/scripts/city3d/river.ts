@@ -153,3 +153,9 @@ export function laneAt(z: number, x: number) {
   const [n, s] = edgesAt(x);
   return n + ((z - RIVER[0]) / RIVER_W) * (s - n);
 }
+
+/** From `a` to `c` in even pieces of at most `step` (the bridges' decks, trusses and lanterns): where each one starts and ends */
+export function cuts(a: number, c: number, step: number) {
+  const n = Math.max(1, Math.ceil(Math.abs(c - a) / step));
+  return Array.from({ length: n + 1 }, (_, i) => a + ((c - a) * i) / n);
+}

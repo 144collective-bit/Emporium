@@ -715,6 +715,8 @@ export function createDrive(d: DriveDeps) {
       viaWallsNear(s.x, s.z, reachOf(s), v.y, boxes);
       // ...and the swing bridge's barriers while they're down (swingbridge.ts; never under reduced motion: it stays shut)
       if (!STILL && swingAt(Date.now() / 1000).shut) boxes.push(...BARRIER_WALLS);
+      // (your car's wheel and pedals squeezed on, not switched: drivefeel.ts)
+      if (v.car?.feel) inp = v.car.feel(inp, s, T.top, dt);
       if (frozen) inp = { throttle: 0, steer: 0, handbrake: true };
       const px = s.x;
       const pz = s.z;

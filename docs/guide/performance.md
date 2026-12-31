@@ -189,7 +189,14 @@ keep it up to date when what it describes changes.
     2.3 KB, the boot from 773.2 to 770.9; and since 2026-12-27 the airport's
     landside beds and road signs (`airfieldbeds.ts`), Uptown's screens and
     neon blades (`streetscreens.ts`) and the port's ship stacks, coaster and
-    tugs (`docksberths.ts`): 1.0 KB with the squares' maker folded away) behind `lazyFront()` (`lazyfront.ts`): the same
+    tugs (`docksberths.ts`): 1.0 KB with the squares' maker folded away; and
+    since 2026-12-31 Liberty Bridge's and Harbour Bridge's drawing
+    (`bridges-draw.ts`: `libertybridge.ts`, `harbour3d.ts`), fetched while the
+    boot goes on like the metro's and drawn into their spots' groups once the
+    tiles are made, their spots and pools left at the boot in `bridges.ts`,
+    their far forms asked for through lod.ts `FAR_LATER` (so not in the
+    boot's own queue: a far form made twice nests one in the other): 6.8 KB,
+    the boot from 774.9 to 768.1) behind `lazyFront()` (`lazyfront.ts`): the same
     shape, fetched once the first frame is drawn, answering from `idle`
     until then ("not driving, nothing near": every getter walk.ts reads has
     its stand-in there, since anything else comes back as a do-nothing

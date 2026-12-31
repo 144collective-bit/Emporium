@@ -24,7 +24,7 @@
  * numbers are offsets `u` from its centre line (`HX`).
  */
 import { EW_ROADS, MEDIAN, NS_ROADS, RING_HI, SOUTH_ROAD } from './layout';
-import { WATER_Y } from './river';
+import { WATER_Y, cuts } from './river';
 import type { Box } from './solids';
 
 /** The plan's street the bridge carries (the east ring avenue, layout.ts BRIDGED_NS) */
@@ -146,6 +146,15 @@ export const MEDIAN_HALF = MEDIAN / 2;
 /** A spot on the north end's east footway, looking south over the bridge */
 export const HARBOUR_SPAWN = { x: HX + (FOOTWAY[0] + FOOTWAY[1]) / 2, z: Z0 + 2.6, yaw: Math.PI };
 
+/** The girders' runs along the deck: from the anchorages out to the towers and between them */
+export const RUNS: [number, number][] = [
+  [ANCHORS[0].z[1], TOWERS[0] - TOWER.hz],
+  [TOWERS[0] + TOWER.hz, TOWERS[1] - TOWER.hz],
+  [TOWERS[1] + TOWER.hz, ANCHORS[2].z[0]],
+];
+/** The lanterns along a run of the outer girders (both sides), a pool of light under each */
+export const lanternsAt = ([z0, z1]: [number, number]) => cuts(z0 + 1.5, z1 - 1.5, 6);
+
 /** What's solid: the towers above and below the deck (but the roadway's and the footways' ways through), the girders over the water, the anchorages */
 export const HARBOUR_SOLIDS: Box[] = [
   ...TOWERS.flatMap((z): Box[] =>
@@ -160,12 +169,7 @@ export const HARBOUR_SOLIDS: Box[] = [
   ...[GIRDER.inner, GIRDER.outer].flatMap(([a, b]) =>
     [-1, 1].flatMap((e): Box[] => {
       const [u0, u1] = e < 0 ? [-b, -a] : [a, b];
-      const runs: [number, number][] = [
-        [ANCHORS[0].z[1], TOWERS[0] - TOWER.hz],
-        [TOWERS[0] + TOWER.hz, TOWERS[1] - TOWER.hz],
-        [TOWERS[1] + TOWER.hz, ANCHORS[2].z[0]],
-      ];
-      return runs.map(([z0, z1]): Box => [HX + u0, z0, HX + u1, z1, RISE + GIRDER.h]);
+      return RUNS.map(([z0, z1]): Box => [HX + u0, z0, HX + u1, z1, RISE + GIRDER.h]);
     })
   ),
   ...ANCHORS.flatMap(({ z, u: [a, b] }) => [-1, 1].map((e): Box => (e < 0 ? [HX - b, z[0], HX - a, z[1], CABLE.anchor + 0.4] : [HX + a, z[0], HX + b, z[1], CABLE.anchor + 0.4]))),

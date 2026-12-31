@@ -142,8 +142,7 @@ import { flattenRolls } from './rolls';
 import { AIR_SPAWN } from './airfield';
 import { BLEACHERS, FIGHT_CLUB, FIGHT_SPAWN, FIGHT_VIEW, RING, RING_H, RING_HALF, SHED, SIGN } from './fightsite';
 import { HIGH_Y as LIBERTY_HIGH, LIBERTY_SPAWN, LIFTS as LIBERTY_LIFTS, LOW_Y as LIBERTY_LOW } from './liberty';
-import { buildLibertyBridge } from './libertybridge';
-import { buildHarbourBridge } from './harbour3d';
+import { harbourPlace, libertyPlace } from './bridges';
 import { HARBOUR_SPAWN } from './harbour';
 import { placeTrenches } from './trenchplaced';
 import { buildTheBlock } from './theblock';
@@ -367,14 +366,15 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     addLamp(L.x1 - 0.4, L.z0 + 0.3, -Math.PI / 2);
     addPool(RING.x, RING.z, RING_HALF * 2 * 1.3, top);
   }
-  // Liberty Bridge: the stone footbridge over the river (a place too: its pin and panel)
-  const liberty = buildLibertyBridge(scene, { flame, tick, reduced, low: tier === 'low' });
+  // Liberty Bridge: the stone footbridge over the river (a place too: its pin and panel; its drawing and Harbour
+  // Bridge's a chunk of their own once the city's tiles are made, below)
+  const liberty = libertyPlace(scene);
   // The metro (growth plan Phase 8): the viaduct, its stations and the train
   // (its pools now, with the street lamps'; its drawing a chunk of its own once the city's tiles are made, below)
   const metro = buildMetro();
   // Harbour Bridge: the east avenue's suspension bridge over the river, the metro down its middle (a place too)
-  const harbour = buildHarbourBridge(scene, { low: tier === 'low' });
-  spots.push(liberty.spot, harbour.spot);
+  const harbour = harbourPlace(scene);
+  spots.push(liberty, harbour);
   // ?fight: the sparring demo on the hangout square (the fight clips, before the Fight Club exists)
   const fightDemo = new URLSearchParams(location.search).has('fight') ? (await import('./fight-demo')).buildFightDemo({ scene, root, reduced, low: tier === 'low', tick }) : null;
   // The Trenches (growth plan Phase 9): its streets, built as you go (its blocks are the street plan's)
@@ -777,10 +777,25 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       dirty = true;
     })
     .catch(() => {});
+  // The river's two landmark bridges' (bridges-draw.ts), the same way, each into its own place's group (then its far form)
+  void lazy(() => import('./bridges-draw'), 'the bridges')()
+    .then((m) => {
+      m.drawLibertyBridge(liberty.group, scene, { flame, tick, reduced, low: tier === 'low' });
+      m.drawHarbourBridge(harbour.group, { low: tier === 'low' });
+      consolidate([liberty.group, harbour.group]);
+      for (const g of [liberty.group, harbour.group]) {
+        compileFor(g);
+        FAR_LATER.add(g);
+      }
+      compileFor(scene.getObjectByName('tallship')!);
+      dirty = true;
+    })
+    .catch(() => {});
   // Each place's far form (growth plan Phase 2): a couple of draws far away instead of one per material.
   // Made after the boot, a place at a time in spare moments (each stays near until it has one)
   // (and the places drawn after the boot, as their districts come in: the garage's building, lod.ts `FAR_LATER`)
-  const farQueue = [...spots.map((sp) => sp.group), ...['market'].flatMap((n) => scene.getObjectByName(n) ?? []), ...FAR_LATER.waiting.splice(0)];
+  // (not the bridges', drawn above: they ask for theirs once they're in)
+  const farQueue = [...spots.filter((sp) => sp !== liberty && sp !== harbour).map((sp) => sp.group), ...['market'].flatMap((n) => scene.getObjectByName(n) ?? []), ...FAR_LATER.waiting.splice(0)];
   const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 400 }) : setTimeout(f, 60));
   let farBusy = false;
   FAR_LATER.add = (g) => {

@@ -32,7 +32,7 @@
  * x east, z south, y up; world tiles (1 = about 1.8 m).
  */
 import { FOOTBRIDGE_X, RIVER } from './layout';
-import { WATER_Y } from './river';
+import { WATER_Y, cuts } from './river';
 import type { Box } from './solids';
 
 export type Rect = [number, number, number, number];
@@ -215,6 +215,15 @@ export const SHUT_WINDOWS = leafWin.map(({ up, down }) => [up - LIFT_TIMES.raise
 
 /** The walkways' walk across (|x - BX| from, to), the galleries' depth out from the towers' inner faces, the enclosure's height */
 export const HIGH = { walk: [1.3, 2.6] as [number, number], gallery: 1.4, h: 1.7 };
+
+/** The deck's two approaches, from each bank out to its tower */
+export const APPROACHES: [number, number][] = [
+  [APPROACH[0], OUTER[0]],
+  [OUTER[1], APPROACH[1]],
+];
+/** Where the lanterns stand along an approach's parapets (both sides), and the lamps under the high walkways' roofs */
+export const deckLanterns = ([za, zb]: [number, number]) => cuts(za + 1.2, zb - 1.2, 4);
+export const walkwayLamps = () => cuts(FACES[0] + 1.5, FACES[1] - 1.5, 3);
 /** Is x, z on the high level (`m` in from its edges): a walkway, or a gallery along a tower's inner face */
 export function onHigh(x: number, z: number, m = 0) {
   const ax = Math.abs(x - BX);

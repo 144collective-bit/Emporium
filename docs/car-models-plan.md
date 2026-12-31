@@ -106,6 +106,116 @@ ones on phones however near, the Hyper Comet was a plain box.
    a twin beside it for what isn't painted: its glass is blue and its rims
    silver whatever its paint (the other models' far glass still takes it).
 
+## Phase 2c: its dashboard (built 2026-12-31, put live on the owner's word the same day)
+
+The owner's pick: "Sculpted dashboard". With the door open, and from the
+driver's seat, the Hyper Comet had the code-built cars' two boxes.
+
+1. **`carcockpit.ts`** (the cars' fine-detail chunk; your own car only): one
+   shape swept across the car and wrapping round at the doors, a blade and a
+   line of light along it, vents, a screen with a made-up map turned to the
+   driver, a console with a start button, toggles and the lever. The file's
+   mesh had no dash to keep, so it's made in code, about 3,000 triangles.
+2. **The gauges** stand in a hood of their own further back, over the
+   wheel's rim (they were in front of it); their needles turn as they did.
+3. The doors' linings are Phase 2d's, the seats and the steering wheel
+   Phase 2e's.
+
+## Phase 2d: its doors' lines (built 2026-12-31, put live on the owner's word the same day)
+
+The owner's ask: "clean up the lines around the door. they're jagged". The
+lines came from the mesh's own texture and torn edges; the converter draws
+them now ("Your own car's doorway, cleaned up" in `scripts/car-model.mjs`):
+
+1. **The shut line** is one even line in a darker shade of the paint. The
+   body and the door are cut on one rounded outline (`DOORWAY`) and brought
+   down as one, so their edges meet; a lip of the body's paint under the
+   door's edge keeps a crack from showing.
+2. **The window** has a black seal round it (`seal()`), its foot on the door,
+   over a clean cut (`WINDOW`); the small window behind it is cut on
+   `QUARTER`.
+3. **Inside**, the door has one smooth card with its edges joined to the skin
+   (`card()`, `edges()`) in place of the mesh's shreds, and the doorway a
+   clean edge.
+
+The street's file is the same to the byte; your own car's is about 182 KB
+and under its 55,000 triangles.
+
+## Phase 2e: the whole car finished (built 2026-12-31, put live on the owner's word the same day; its tail and his hats after it, on their word too)
+
+The owner's ask: "clean up the entire car to fix any irregular lines and
+messy design. sculpt the seats and wheel and finish the car to an extreme
+premium finish that fits the game." Their picks: a cream cabin, a glass
+engine cover, and up to 80,000 triangles on your own car (it was 55,000; its
+file may be 270 KB, it was 220).
+
+1. **The paint's lines** are drawn again, not followed off the texture ("The
+   body's colours drawn again" in `scripts/car-model.mjs`): the edges
+   smoothed, specks and pinholes filled, and the bonnet's slits, the ducts,
+   the vents, the headlamps' slashes and the tail's dark band each cut on an
+   outline of its own.
+2. **The windscreen and the engine's cover** are cut clean, with a black seal
+   like the side windows' (`topSeal()`).
+3. **The engine** is under one smooth pane in a bay of its own (`bay()`):
+   made in code (`carseats.ts` `engine()`).
+4. **The rims' stock style** is five forked spokes over a drilled disc
+   (`spokes()`), in place of the mesh's lumpy ones; it still takes any colour.
+5. **The cabin**: quilted cream seats with piped bolsters and a cream and
+   dark steering wheel, flat at its foot (`carseats.ts`).
+
+6. **The tail** (the owner's "Polish the tail first", 2026-12-31): each lamp
+   is one blade of light, smooth along the car's back, in a dark housing of
+   its own proud of the mesh's lumpy recess (`LAMP`, `HOUSING`, `slate()`),
+   and no paint is left in the dark band between them.
+7. **His hats** stay under the roof (the owner's "Fix the hat, send both"):
+   five came through it, the cap back to front by about 3 cm. In a car made
+   from a model he's let into the cushion and sat 7% smaller (`carcabin.ts`
+   `car.seat()`); the seat, the wheel and the driver's view are as they were.
+
+The street's file is the same to the byte.
+
+## Phase 2f: the driver's seat on a phone (built 2026-12-31, put live on the owner's word)
+
+The owner's "fix all three and ensure his hands grip the wheel correctly and
+add animations to make steering look smooth turning", after a check on three
+phone sizes:
+
+1. **The dash's corners** (`carcockpit.ts` `CORNER`): panels up behind the
+   windscreen's trim and a strip up each pillar, where the body's paint and
+   the road showed through.
+2. **The controls card** goes soon after you pull away on touch
+   (`cardFrame()` in walk.ts); asked for, it still stays.
+3. **News** ("Fast travel open") goes under the speed and Get out on an
+   upright phone at the wheel, the card out of its way (walk.css).
+4. **His hands** (`wheelgrip.ts`, every car of yours): they were fists inside
+   the rim. Now each palm is on its outside, the fingers round it and the
+   thumb along it, the forearm turning with the hand. They go round with the
+   rim as far as an arm likes to, then ease to a stop, the fingers loosening
+   as it runs on through them; his chest and head go a little with the turn.
+5. **The steering wheel** eases after the driving's steering
+   (`turnWheel()`), the same at any frame rate. The driving itself is as it
+   was, and under reduced motion the wheel follows at once.
+
+## Phase 2g: the driving's feel (built 2026-12-31, put live on the owner's word)
+
+The owner's "polish the driving feel". At top speed a tenth of a second's tap
+of a key swung the Hyper Comet 8.8 degrees, more than the same tap did when
+slow, and the pedals were on or off.
+
+1. **The wheel** (`drivefeel.ts`, every car of yours): it goes on more gently
+   the faster you go (that tap was put at about 3.6 degrees and a full turn
+   at 0.25 s, from 0.15; the owner's "make the steering snappier" the same
+   day took them to 5.9 and 0.20: `WHEEL`), comes back quicker, and over the other way
+   quickest of all. Slow, it's as it was. A stick a little over turns less at
+   speed.
+2. **The pedals** squeeze on and off in about a tenth of a second.
+3. **The seat's view**: his head sways a little with the turns, gas and
+   brakes and glances into the bend (`SWAY` in carride.ts; not under reduced
+   motion).
+
+Top speeds, pick-up, grip and the tightest turns are as they were, and so are
+the karts, the bikes and the traffic.
+
 ## Phase 3: the other cars (only on the owner's word)
 
 The other seventeen cars, a few at a time, each from a mesh of the owner's:

@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { shapeOf, without } from '../src/scripts/city3d/carmesh';
+import { cockpit, whole } from '../src/scripts/city3d/carcockpit';
+import { engine, seats, steering } from '../src/scripts/city3d/carseats';
 import { DRAWN } from '../src/scripts/city3d/carspec';
 import { doorPanel, kitFit } from '../src/scripts/city3d/carlook';
 import { INTERIORS } from '../src/scripts/city3d/carinside';
@@ -71,6 +73,27 @@ test('its doors hang from their hinges between the shut lines, one a side', () =
   }
 });
 
+test('its doors are clean inside: one smooth card, no shreds of the mesh', () => {
+  for (const [i, door] of shape.doors.entries()) {
+    // What faces into the car, under the window: its area, and how far its triangles turn from facing as one
+    const side = i ? 1 : -1;
+    const p = door.detail.attributes.position;
+    const [a, b, c] = Array.from({ length: 3 }, () => new THREE.Vector3());
+    const faces: THREE.Vector3[] = [];
+    for (let t = 0; t < p.count; t += 3) {
+      a.fromBufferAttribute(p, t), b.fromBufferAttribute(p, t + 1), c.fromBufferAttribute(p, t + 2);
+      if (Math.max(a.y, b.y, c.y) > 0.42) continue;
+      const face = new THREE.Vector3().crossVectors(b.sub(a), c.sub(a)).multiplyScalar(0.5);
+      if (face.z * side < -0.5 * face.length()) faces.push(face);
+    }
+    const area = faces.reduce((t, f) => t + f.length(), 0);
+    const as = faces.reduce((t, f) => t.add(f), new THREE.Vector3()).normalize();
+    const rough = faces.reduce((t, f) => t + f.length() - f.dot(as), 0) / area;
+    assert.ok(area > 0.1 && area < 0.2, `${area.toFixed(3)} of card`);
+    assert.ok(rough < 0.03, `${rough.toFixed(3)} rough`);
+  }
+});
+
 test('the garage can take its wing off, and its lamps are at its ends', () => {
   assert.ok(tris(shape.body(false).paint) < tris(shape.body(true).paint));
   assert.ok(box(shape.body(false).detail).max.y <= box(shape.body(true).detail).max.y);
@@ -78,11 +101,44 @@ test('the garage can take its wing off, and its lamps are at its ends', () => {
   assert.ok(box(shape.turn[0]).max.z < 0 && box(shape.turn[1]).min.z > 0, 'an indicator a side, the left first');
 });
 
+test('its tail lamps are one smooth blade a side, over the dark between them', () => {
+  // The blade's rearmost point at each step out from the middle: no lumps in the line
+  const p = shape.tail.attributes.position;
+  const back = new Map<number, number>();
+  for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) back.set(Math.round(p.getZ(i) * 200), Math.min(back.get(Math.round(p.getZ(i) * 200)) ?? 9, p.getX(i)));
+  const line = [...back].sort((a, b) => a[0] - b[0]);
+  assert.ok(line.length > 12, 'a blade a side');
+  for (let i = 1; i < line.length; i++) assert.ok(line[i][1] > line[i - 1][1] - 0.003, 'wrapping forward, evenly, round the corner');
+});
+
 test('it stays light: its triangles and its file', () => {
   const b = shape.body(true);
   const total = tris(b.paint) + tris(b.detail) + tris(shape.glass) + tris(shape.head) + tris(shape.tail) + shape.doors.reduce((t, d) => t + tris(d.paint) + tris(d.detail) + tris(d.glass), 0) + 4 * tris(shape.wheel('#ffffff'));
-  assert.ok(total > 25000 && total < 55000, `${total} triangles`);
-  assert.ok(statSync(FILE).size < 220 * 1024);
+  assert.ok(total > 25000 && total < 80000, `${total} triangles`);
+  assert.ok(statSync(FILE).size < 270 * 1024);
+});
+
+test('its seats, wheel and engine are where he, his hands and the glass are', () => {
+  const all = (parts: THREE.BufferGeometry[]) => {
+    const b = new THREE.Box3();
+    for (const g of parts) {
+      for (const v of g.getAttribute('position').array) assert.ok(Number.isFinite(v));
+      b.union(box(g));
+    }
+    return b;
+  };
+  const both = all(seats(n));
+  assert.ok(both.min.y > n.floor - 0.01 && both.max.y < box(shape.body(true).paint).max.y - 0.03, 'between the floor and the roof');
+  assert.ok(both.max.z < Math.abs(n.hip[2]) + 0.2 && Math.abs(both.max.z + both.min.z) < 0.01, 'a pair, inside the doors');
+  assert.ok(both.min.x < n.hip[0] - 0.1 && both.max.x > n.hip[0] + 0.15, 'behind him and under his knees');
+  const w = all(steering(n.wheelR));
+  assert.ok(Math.abs(w.max.z - n.wheelR) < 0.02 && Math.abs(w.min.z + n.wheelR) < 0.02, 'its rim in his hands');
+  assert.ok(w.max.y > n.wheelR && w.min.y > -n.wheelR, 'flat at its foot');
+  // (under the glass: over the bay's floor, behind the seats)
+  const e = all(engine());
+  const over = box(shape.glass);
+  assert.ok(e.min.y > 0.23 && e.max.y < over.max.y && e.max.x < both.min.x && e.min.x > -1);
+  assert.ok([...seats(n), ...steering(n.wheelR), ...engine()].reduce((t, g) => t + tris(g), 0) < 14000);
 });
 
 test('what this body has of its own is left out of the inside', () => {
@@ -114,4 +170,44 @@ test('the garage\'s kit meets its real nose and sills, and the number fits its d
   const p = doorPanel(s);
   const d = box(shape.doors[1].paint);
   assert.ok(p.x > n.door!.back + 0.1 && p.x < n.door!.hinge - 0.1 && p.y - p.h / 2 > d.min.y - 0.05, 'the panel is on the door');
+});
+
+test('its dash is fitted to it: between the doors, under the windscreen, the gauges over the wheel\'s rim and under his view of the road', () => {
+  const c = cockpit(n);
+  const b = box(whole(c));
+  assert.ok(b.min.y > n.floor - 0.002, `on the floor (${b.min.y})`);
+  // (the windscreen is over all of it)
+  const both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const over = new THREE.Mesh(shape.glass, both);
+  const ray = new THREE.Raycaster();
+  const p = whole(c).attributes.position;
+  const at = new THREE.Vector3();
+  for (let i = 0; i < p.count; i += 7) {
+    at.fromBufferAttribute(p, i);
+    if (at.x < 0.3 || Math.abs(at.z) > 0.25) continue;
+    ray.set(new THREE.Vector3(at.x, 2, at.z), new THREE.Vector3(0, -1, 0));
+    const hit = ray.intersectObject(over)[0];
+    if (hit) assert.ok(hit.point.y > at.y, `through the glass at ${at.toArray().map((v) => v.toFixed(3))}`);
+  }
+  // The wheel's rim turns clear of the hood and the lip
+  const rim = new THREE.Vector3();
+  const rims = Array.from({ length: 24 }, (_, i) => new THREE.Vector3(0, Math.cos((i / 24) * Math.PI * 2), Math.sin((i / 24) * Math.PI * 2)).multiplyScalar(n.wheelR).applyAxisAngle(new THREE.Vector3(0, 0, 1), -n.wheelTilt).add(rim.set(...n.wheel)));
+  for (let i = 0; i < p.count; i++) {
+    at.fromBufferAttribute(p, i);
+    for (const r of rims) assert.ok(at.distanceTo(r) > 0.013, `clear of the wheel's rim (${at.distanceTo(r).toFixed(3)})`);
+  }
+  // From his eyes: each gauge's middle over the rim's top, and all of it under the line to the bonnet's top
+  const eye = new THREE.Vector3(...n.eye);
+  const slope = (v: THREE.Vector3) => (v.y - eye.y) / (v.x - eye.x);
+  const top = rims[0];
+  assert.equal(c.gauges.length, 2);
+  for (const g of c.gauges) assert.ok(slope(g) > slope(top), 'a gauge over the rim');
+  for (let i = 0; i < p.count; i++) {
+    at.fromBufferAttribute(p, i);
+    // (its corners stand up behind the windscreen's trim, at the pillars)
+    if (at.x > 0.15 && Math.abs(at.z) < 0.28) assert.ok(slope(at) < -0.17, 'under his view of the road');
+    assert.ok(at.x < 0.3 || at.y < 0.48 || Math.abs(at.z) < 0.4, 'its corners under the trim');
+  }
+  const n3 = (g: THREE.BufferGeometry[]) => g.reduce((t, q) => t + tris(q), 0);
+  assert.ok(n3(c.parts) + n3(c.lights) < 4500, `${n3(c.parts) + n3(c.lights)} triangles`);
 });

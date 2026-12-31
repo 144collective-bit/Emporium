@@ -38,8 +38,11 @@ import { rideOn } from './carride';
 import { bareOf, STOCK_PARTS } from './carlook';
 import { cleanLook, type PlayerCar } from './mycar';
 import { dress } from './carstyle';
-import { carShape, wear, type Worn } from './carmesh';
-import { ANKLE_H, HIP_HEIGHT, holdOn, reachArm, reachLeg, torsoFrame } from './skeleton';
+import { cockpit } from './carcockpit';
+import { engine, seats, steering } from './carseats';
+import { MODELS, carShape, wear, type Worn } from './carmesh';
+import { ANKLE_H, HIP_HEIGHT, reachLeg, torsoFrame } from './skeleton';
+import { closeHands, holdWheel } from './wheelgrip';
 
 type V2 = [number, number];
 
@@ -517,28 +520,38 @@ function insideOf(s: CarSpec, n: Interior, h0: number, h1: number): Inside {
     box(0.06, 0.1, w * 0.5, bx - Math.sin(recline) * (back / 2 + 0.07), y + Math.cos(recline) * (back + 0.07) + 0.02, z, BOLSTER, recline);
   };
   const seatW = Math.min(0.32, cw / 2 - 0.06);
-  for (const z of [n.hip[2], -n.hip[2]]) seat(n.hip[0], z, seatW, n.recline);
+  // (a car made from a model has sculpted ones, and its engine behind them under glass: carseats.ts)
+  if (MODELS[s.id]) parts.push(...seats(n), ...engine());
+  else for (const z of [n.hip[2], -n.hip[2]]) seat(n.hip[0], z, seatW, n.recline);
   if (n.rear) seat(n.rear.x, 0, cw - 0.12, n.rear.recline);
 
   // The dash from the wheel to the windscreen's foot, its binnacle and two gauges facing him (lit at night, their
   // needles turning: carride.ts), a strip of light along it, the console
-  const [dx, dy] = n.dash;
-  const dashBack = n.wheel[0] + 0.05;
-  box(h1 - dashBack + 0.02, 0.2, inW, (dashBack + h1) / 2, dy - 0.1, 0, DASH);
-  box(0.14, 0.09, 0.26, dashBack + 0.05, dy + 0.02, n.hip[2], DASH);
+  // (a car made from a model has a sculpted one: carcockpit.ts)
   const gauges: THREE.Vector3[] = [];
-  for (const e of [-1, 1]) {
-    // (in front of the binnacle's back, under its hood)
-    const g = new THREE.Vector3(dashBack - 0.034, dy + 0.018, n.hip[2] + e * 0.05);
-    add(new THREE.CircleGeometry(0.032, 16).rotateY(-Math.PI / 2).rotateZ(-GAUGE_TILT).translate(g.x, g.y, g.z), GAUGE, dashParts);
-    // (a darker ring round each, its rim)
-    add(new THREE.RingGeometry(0.032, 0.038, 16).rotateY(-Math.PI / 2).rotateZ(-GAUGE_TILT).translate(g.x, g.y, g.z), DASH_RIM, dashParts);
-    gauges.push(g);
+  if (MODELS[s.id]) {
+    const c = cockpit(n);
+    parts.push(...c.parts);
+    dashParts.push(...c.lights);
+    gauges.push(...c.gauges);
+  } else {
+    const [dx, dy] = n.dash;
+    const dashBack = n.wheel[0] + 0.05;
+    box(h1 - dashBack + 0.02, 0.2, inW, (dashBack + h1) / 2, dy - 0.1, 0, DASH);
+    box(0.14, 0.09, 0.26, dashBack + 0.05, dy + 0.02, n.hip[2], DASH);
+    for (const e of [-1, 1]) {
+      // (in front of the binnacle's back, under its hood)
+      const g = new THREE.Vector3(dashBack - 0.034, dy + 0.018, n.hip[2] + e * 0.05);
+      add(new THREE.CircleGeometry(0.032, 16).rotateY(-Math.PI / 2).rotateZ(-GAUGE_TILT).translate(g.x, g.y, g.z), GAUGE, dashParts);
+      // (a darker ring round each, its rim)
+      add(new THREE.RingGeometry(0.032, 0.038, 16).rotateY(-Math.PI / 2).rotateZ(-GAUGE_TILT).translate(g.x, g.y, g.z), DASH_RIM, dashParts);
+      gauges.push(g);
+    }
+    box(0.006, 0.005, inW * 0.7, dashBack - 0.013, dy - 0.035, -n.hip[2] * 0.3, DASH_LIGHT, 0, dashParts);
+    box(Math.max(0.1, dx - n.hip[0] - 0.1), n.hip[1] - floorY - 0.04, 0.12, (dx + n.hip[0]) / 2 + 0.06, (n.hip[1] + floorY) / 2 - 0.02, 0, DASH);
+    add(new THREE.CylinderGeometry(0.01, 0.01, 0.1, 6).translate(n.hip[0] + 0.25, n.hip[1] + 0.02, 0), METAL);
+    add(new THREE.SphereGeometry(0.025, 8, 6).translate(n.hip[0] + 0.25, n.hip[1] + 0.08, 0), STEER);
   }
-  box(0.006, 0.005, inW * 0.7, dashBack - 0.013, dy - 0.035, -n.hip[2] * 0.3, DASH_LIGHT, 0, dashParts);
-  box(Math.max(0.1, dx - n.hip[0] - 0.1), n.hip[1] - floorY - 0.04, 0.12, (dx + n.hip[0]) / 2 + 0.06, (n.hip[1] + floorY) / 2 - 0.02, 0, DASH);
-  add(new THREE.CylinderGeometry(0.01, 0.01, 0.1, 6).translate(n.hip[0] + 0.25, n.hip[1] + 0.02, 0), METAL);
-  add(new THREE.SphereGeometry(0.025, 8, 6).translate(n.hip[0] + 0.25, n.hip[1] + 0.08, 0), STEER);
   // Pedals under the dash
   for (const e of [-0.06, 0.06]) box(0.02, 0.07, 0.05, n.pedals, floorY + 0.06, n.hip[2] + e, METAL, 0.4);
   // The rear-view mirror under the roof behind the windscreen's top, turned to him: its glass a painted view behind
@@ -555,11 +568,14 @@ function insideOf(s: CarSpec, n: Interior, h0: number, h1: number): Inside {
   const tilt = n.wheelTilt;
   const steer: THREE.BufferGeometry[] = [];
   const toWheel = (g: THREE.BufferGeometry) => g.rotateY(Math.PI / 2);
-  add(toWheel(new THREE.TorusGeometry(n.wheelR, 0.013, 6, 20)), RIM, steer);
-  add(toWheel(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10).rotateX(Math.PI / 2)), STEER, steer);
-  for (const a of [0, Math.PI / 2, Math.PI]) add(toWheel(new THREE.BoxGeometry(n.wheelR, 0.012, 0.012).translate(n.wheelR / 2, 0, 0).rotateZ(a - Math.PI / 2)), STEER, steer);
-  // (a mark at the top of the rim, so you see it turn)
-  add(toWheel(new THREE.BoxGeometry(0.014, 0.03, 0.03).translate(0, n.wheelR, 0)), NEEDLE, steer);
+  if (MODELS[s.id]) steer.push(...steering(n.wheelR));
+  else {
+    add(toWheel(new THREE.TorusGeometry(n.wheelR, 0.013, 6, 20)), RIM, steer);
+    add(toWheel(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10).rotateX(Math.PI / 2)), STEER, steer);
+    for (const a of [0, Math.PI / 2, Math.PI]) add(toWheel(new THREE.BoxGeometry(n.wheelR, 0.012, 0.012).translate(n.wheelR / 2, 0, 0).rotateZ(a - Math.PI / 2)), STEER, steer);
+    // (a mark at the top of the rim, so you see it turn)
+    add(toWheel(new THREE.BoxGeometry(0.014, 0.03, 0.03).translate(0, n.wheelR, 0)), NEEDLE, steer);
+  }
   const col = new THREE.CylinderGeometry(0.018, 0.022, 0.24, 8).translate(0, 0.12, 0).rotateZ(-Math.PI / 2 - tilt).translate(n.wheel[0], n.wheel[1], n.wheel[2]);
   add(col, STEER);
 
@@ -588,8 +604,7 @@ let theGlass: THREE.MeshToonMaterial | null = null;
 const dashMat = () => (theDash ??= lit(new THREE.MeshBasicMaterial({ vertexColors: true, name: 'car-dash' }), 0.8, 1));
 let theDash: THREE.MeshBasicMaterial | null = null;
 
-const X = new THREE.Vector3(1, 0, 0);
-const grip = new THREE.Vector3();
+const seated = new THREE.Vector3();
 const ankle = new THREE.Vector3();
 
 /** Your car's pieces that move (carride.ts drives them) */
@@ -708,16 +723,24 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
   let driver: Degen | null = null;
   const toTorso = new THREE.Matrix4();
   const onWheel = new THREE.Matrix4().compose(new THREE.Vector3(...n.wheel), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -n.wheelTilt)), new THREE.Vector3(1, 1, 1));
-  // His hands at a quarter to three (arm 0, the rig's -x, is on the car's right, +z), the wheel turned `turn`
+  // His hands on it (wheelgrip.ts), the wheel turned `turn`; his chest goes round with it a little, his head to where he's going
+  const inTorso = new THREE.Matrix4();
   const hands = (turn: number) => {
     if (!driver) return;
-    for (const i of [0, 1] as const) {
-      grip.set(0, 0, (i === 0 ? 1 : -1) * n.wheelR).applyAxisAngle(X, turn).applyMatrix4(onWheel).applyMatrix4(toTorso);
-      reachArm(driver.pose, i, grip);
-    }
-    holdOn(driver.pose);
+    const p = driver.pose;
+    p.twist = -turn * 0.05;
+    p.headYaw = -turn * 0.16;
+    const g = driver.g;
+    inTorso.compose(seated.set(n.hip[0], g.position.y, n.hip[2]), g.quaternion, g.scale).multiply(torsoFrame(p, toTorso)).invert().multiply(onWheel);
+    holdWheel(p, inTorso, n.wheelR, turn);
     driver.update();
+    closeHands(driver.rig.bones, turn);
   };
+  // A car made from a model has a real one's low roof: he's let into its cushion and a little smaller in it, so the
+  // tallest of his hats (the cap back to front) stays under it
+  const low = !!MODELS[s.id];
+  const size = DRIVER_SCALE * (low ? 0.93 : 1);
+  const hipY = n.hip[1] - (low ? 0.012 : 0);
   car.seat = (degen) => {
     if (driver) {
       driver.g.removeFromParent();
@@ -727,8 +750,8 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
     if (!degen) return;
     const g = degen.g;
     g.rotation.set(0, Math.PI / 2, 0);
-    g.scale.setScalar(DRIVER_SCALE);
-    g.position.set(n.hip[0], n.hip[1] - HIP_HEIGHT * DRIVER_SCALE, n.hip[2]);
+    g.scale.setScalar(size);
+    g.position.set(n.hip[0], hipY - HIP_HEIGHT * size, n.hip[2]);
     if (degen.held) degen.held.visible = false;
     body.add(g);
     const p = degen.pose;
@@ -740,12 +763,11 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
     // His feet on the pedals (in the hips' space, his own size), the knees up
     for (const [i, l] of p.legs.entries()) {
       const side = i === 0 ? -1 : 1;
-      ankle.set(side * 0.02, (n.floor + ANKLE_H * DRIVER_SCALE - n.hip[1]) / DRIVER_SCALE, (n.pedals - 0.04 - n.hip[0]) / DRIVER_SCALE);
+      ankle.set(side * 0.02, (n.floor + ANKLE_H * size - hipY) / size, (n.pedals - 0.04 - n.hip[0]) / size);
       reachLeg(l, side, ankle, 0);
       // (toes up on the pedal)
       l.foot = -0.25;
     }
-    toTorso.compose(g.position, g.quaternion, g.scale).multiply(torsoFrame(p, toTorso.clone())).invert();
     hands(0);
   };
   const rest = wheels.map((w) => w.position.y);

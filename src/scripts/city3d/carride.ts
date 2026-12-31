@@ -12,8 +12,11 @@
  *   under the rear wheels while they slide (city life plan, Phase 2: one
  *   fixed mesh of `SKID_N` quads, each fading over `SKID_FADE`; none under
  *   reduced motion).
+ * - `feel()`: the wheel and the pedals eased before the driving's rules get
+ *   them (drivefeel.ts).
  * - `eye()` for the driver's-seat camera: his eyes, turned as you look
- *   round, and no rain falling inside the cabin while you sit in it (the
+ *   round, his head swayed a little by the turns, the gas and the brake and
+ *   glancing into the bend (`SWAY`; not under reduced motion), and no rain falling inside the cabin while you sit in it (the
  *   rain's shader is given a hole round it, `hole`).
  * - `doorAt()`: a door put part open on a film's own time (film.ts).
  * - `door()` (Phase 3): a front door swung open as the hand lands on its
@@ -31,13 +34,19 @@ import type { Moving } from './carcabin';
 import { INTERIORS } from './carinside';
 import { SPRINGS, newSprings, stepSprings, wheelsOf } from './suspension';
 import { fx, glowTex, lit } from './kit';
+import { turnWheel, type Eased } from './wheelgrip';
+import { ease as squeeze, newHands } from './drivefeel';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const now = () => performance.now() / 1000;
 
-/** How far the steering wheel turns for the front wheels' turn, and how far his hands go round with it */
-const STEER_RATIO = 3;
-const HANDS_MOST = 1.3;
+/** How far the steering wheel turns for the front wheels' turn (his hands go with it: wheelgrip.ts) */
+const STEER_RATIO = 2.6;
+/**
+ * His head in the seat's view: out of the turn by the pull across, back under gas and forward under the brakes (car
+ * units per tile/s², at most), glancing into the bend (radians per radian/s, at most), and how quickly it follows (1/s)
+ */
+const SWAY = { side: 0.0012, sideMost: 0.022, fore: 0.0014, foreMost: 0.014, glance: 0.075, glanceMost: 0.1, quick: 5 };
 /** A door opening or shutting (seconds); how soon after he's in it shuts behind him; sliding over from the passenger's seat */
 const DOOR_T = 0.35;
 const DOOR_SHUT = 0.3;
@@ -165,6 +174,7 @@ const DARK = new THREE.Color(0, 0, 0);
 /* ---------- The car ---------- */
 
 const ease = (k: number) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const clamp = (v: number, most: number) => Math.max(-most, Math.min(most, v));
 const P = new THREE.Vector3();
 const Q = new THREE.Vector3();
 const dir = new THREE.Vector3();
@@ -184,6 +194,12 @@ export function rideOn(car: Car, m: Moving) {
   const cabin = new THREE.Vector3((rb[0] + fb[0]) / 2, (rb[1] + fr[1]) / 2, 0);
   const roomy = (fb[0] - rb[0]) / 2 + 0.35;
   let turned = NaN;
+  /** The steering wheel, eased after the driving's steering */
+  const wheel: Eased = { at: 0, v: 0 };
+  const hands = newHands();
+  car.feel = (inp, st, top, dt) => squeeze(hands, inp, Math.abs(st.speed) / top, dt);
+  /** His head: across, fore and aft, and round (`SWAY`) */
+  const nod = [0, 0, 0];
   let wipe = 0;
   const settle = () => {
     Object.assign(sp, newSprings());
@@ -259,6 +275,8 @@ export function rideOn(car: Car, m: Moving) {
     seat(degen);
     pools.visible = !!degen;
     turned = NaN;
+    Object.assign(hands, newHands());
+    nod.fill(0);
     hole.w = 0;
     settle();
     if (!degen) return;
@@ -292,11 +310,18 @@ export function rideOn(car: Car, m: Moving) {
       const g = m.driver()?.g;
       if (g) g.position.z = -n.hip[2] + 2 * n.hip[2] * ease(slid);
     }
+    if (!reduced) {
+      const to = [
+        clamp(st.speed * st.yawRate * SWAY.side, SWAY.sideMost),
+        clamp(-accel * SWAY.fore, SWAY.foreMost),
+        clamp(st.yawRate * Math.sign(st.speed) * SWAY.glance, SWAY.glanceMost),
+      ];
+      for (const [i, v] of to.entries()) nod[i] += (v - nod[i]) * (1 - Math.exp(-SWAY.quick * dt));
+    }
     // The wheel and his hands on it; the needles
-    const turn = st.steer * STEER_RATIO;
+    const turn = reduced ? st.steer * STEER_RATIO : turnWheel(wheel, st.steer * STEER_RATIO, dt);
     m.steer.rotation.x = turn;
-    const hold = Math.max(-HANDS_MOST, Math.min(HANDS_MOST, turn));
-    if (!(Math.abs(hold - turned) < 0.003)) m.hands((turned = hold));
+    if (!(Math.abs(turn - turned) < 0.002)) m.hands((turned = turn));
     const [speedo, rev] = m.needles;
     if (speedo) speedo.rotation.x += (-SWEEP + 2 * SWEEP * Math.min(1, Math.abs(st.speed) / (top * 1.05)) - speedo.rotation.x) * Math.min(1, dt * 10);
     if (rev) rev.rotation.x += (-SWEEP + 2 * SWEEP * revs - rev.rotation.x) * Math.min(1, dt * 12);
@@ -337,9 +362,10 @@ export function rideOn(car: Car, m: Moving) {
   car.eye = (pos, look, yaw, pitch) => {
     const w = m.body;
     w.updateWorldMatrix(true, false);
-    pos.set(n.eye[0] + 0.02, n.eye[1], n.eye[2]).applyMatrix4(w.matrixWorld);
+    pos.set(n.eye[0] + 0.02 + nod[1], n.eye[1], n.eye[2] + nod[0]).applyMatrix4(w.matrixWorld);
     head(false);
     const up = -0.2 - pitch * 0.7;
+    yaw += nod[2];
     dir.set(Math.cos(up) * Math.cos(yaw), Math.sin(up), -Math.cos(up) * Math.sin(yaw)).transformDirection(w.matrixWorld);
     look.copy(pos).addScaledVector(dir, 5);
     Q.copy(cabin).applyMatrix4(w.matrixWorld);

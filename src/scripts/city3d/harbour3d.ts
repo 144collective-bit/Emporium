@@ -17,12 +17,14 @@
  *   saddles, suspenders down to the girders, a web of stays fanning from
  *   each tower's top, and a necklace of bulbs along the outer cables.
  *
- * The whole bridge is the spot's group (it lifts on hover). One Batch for the
+ * Its place (its group, its pin, its pools of light) is at the boot
+ * (bridges.ts); this is a chunk of its own, drawn into that group once the
+ * city's tiles are made (index.ts). One Batch for the
  * stone, the steel and the lights, the plaques their own.
  */
 import * as THREE from 'three';
-import { Batch, FONT_DISPLAY, PAL, canvasTex, fx, glowMat, glowTex, lit, neon, toon } from './kit';
-import { SLAB, addPool } from './world';
+import { Batch, FONT_DISPLAY, canvasTex, fx, glowTex, lit, neon, toon } from './kit';
+import { SLAB } from './world';
 import {
   ANCHORS,
   ANCHOR_Z,
@@ -36,7 +38,6 @@ import {
   HALF,
   HX,
   MEDIAN_HALF,
-  MID,
   ROADWAY,
   STAYS,
   SUSPENDER,
@@ -44,12 +45,13 @@ import {
   TOWERS,
   Z0,
   Z1,
+  RUNS,
   cableY,
   deckY,
+  lanternsAt,
 } from './harbour';
 import { LANE } from './layout';
-import { WATER_Y } from './river';
-import type { Spot } from './landmarks';
+import { cuts } from './river';
 import { KERB as KERB_C, ROAD } from './palette';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -93,11 +95,6 @@ function rod(b: Batch, a: THREE.Vector3, c: THREE.Vector3, w: number, mat: THREE
   const d = c.clone().sub(a);
   const g = new THREE.BoxGeometry(w, w, d.length()).lookAt(d);
   b.add(g.translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2), mat);
-}
-/** Cuts from a to c, none longer than `step` */
-function cuts(a: number, c: number, step: number) {
-  const n = Math.max(1, Math.ceil((c - a) / step));
-  return Array.from({ length: n + 1 }, (_, i) => a + ((c - a) * i) / n);
 }
 
 /**
@@ -238,13 +235,6 @@ function tower(b: Batch, plaques: Batch, z: number, name: THREE.Material) {
 
 /* ---------- The deck ---------- */
 
-/** The girders' runs along the deck: from the anchorages out to the towers and between them */
-const RUNS: [number, number][] = [
-  [ANCHORS[0].z[1], TOWERS[0] - TOWER.hz],
-  [TOWERS[0] + TOWER.hz, TOWERS[1] - TOWER.hz],
-  [TOWERS[1] + TOWER.hz, ANCHORS[2].z[0]],
-];
-
 function deck(b: Batch, low: boolean) {
   const lanterns: THREE.Vector3[] = [];
   const zs = cuts(Z0, Z1, 1);
@@ -279,8 +269,8 @@ function deck(b: Batch, low: boolean) {
             }
           });
       }
-    // Iron lanterns on the outer girders, both sides, their pools of light on the footway
-    for (const z of cuts(z0 + 1.5, z1 - 1.5, 6))
+    // Iron lanterns on the outer girders, both sides (their pools of light on the footway: bridges.ts)
+    for (const z of lanternsAt([z0, z1]))
       for (const e of [-1, 1]) {
         const u = (e * (GIRDER.outer[0] + GIRDER.outer[1])) / 2;
         const y = deckY(z) + GIRDER.h;
@@ -288,7 +278,6 @@ function deck(b: Batch, low: boolean) {
         box(b, HX + u - 0.13, y + 1.0, z - 0.13, HX + u + 0.13, y + 1.32, z + 0.13, BULB);
         box(b, HX + u - 0.17, y + 1.32, z - 0.17, HX + u + 0.17, y + 1.4, z + 0.17, IRON);
         lanterns.push(V(HX + u, y + 1.16, z));
-        addPool(HX + (e * (FOOTWAY[0] + FOOTWAY[1])) / 2, z, 2.4, deckY(z) + FOOT_H + 0.01);
       }
   }
   return lanterns;
@@ -333,10 +322,8 @@ function cables(b: Batch, low: boolean) {
     }
 }
 
-export function buildHarbourBridge(scene: THREE.Scene, opts: { low: boolean }): { spot: Spot } {
-  const group = new THREE.Group();
-  group.name = 'harbour';
-  scene.add(group);
+/** The bridge into its place's group (bridges.ts) */
+export function drawHarbourBridge(group: THREE.Group, opts: { low: boolean }) {
   const b = new Batch();
   const plaques = new Batch();
   const name = lit(new THREE.MeshBasicMaterial({ map: nameTex(), toneMapped: true }), 0.95, 1.2);
@@ -348,12 +335,4 @@ export function buildHarbourBridge(scene: THREE.Scene, opts: { low: boolean }): 
   // The lanterns' halos (points, always facing the camera), only at night
   const haloMat = lit(new THREE.PointsMaterial({ color: '#ffe2a0', map: glowTex, size: 0.9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), 0, 0.4);
   group.add(fx(new THREE.Points(new THREE.BufferGeometry().setFromPoints(lanterns), haloMat)));
-
-  // The hover ring on the water round the north tower's pier, and the pin over its top
-  const ring = new THREE.Mesh(new THREE.RingGeometry(10.6, 10.76, 96), glowMat(PAL.cyan, 0, null));
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(HX, WATER_Y + 0.06, TOWERS[0]);
-  group.add(fx(ring));
-  const spot: Spot = { id: 'harbour', group, focus: V(HX, 5, MID), size: 46, pin: V(HX, TOWER.saddle + 1.6, TOWERS[0]), ring };
-  return { spot };
 }
