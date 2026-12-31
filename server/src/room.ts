@@ -45,6 +45,7 @@ import {
   WARP_GAP,
   cleanKit,
   cleanMods,
+  cleanParked,
   cleanVehicle,
   sameVehicle,
   inWorld,
@@ -60,6 +61,7 @@ import {
   type ServerMsg,
   type SnapRow,
   type TargetRow,
+  type Parked,
   type Vehicle,
 } from '../../src/scripts/net/protocol';
 import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, hitBody, landed, pickSpawn, VEH_BODY, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
@@ -116,6 +118,8 @@ interface Player {
   warpAt: number;
   /** What they're in (their car, bike, kart, aircraft or the hire boat), for everyone else to draw */
   veh: Vehicle | null;
+  /** What they've left parked, for everyone else to see: gone when they are */
+  parked: Parked[];
   /** Their last second of snapshots, as everyone else was sent them */
   track: Track[];
   /** The server time their screen had the others at, with their last controls */
@@ -197,7 +201,7 @@ export class City {
 
   private info(p: Player): PlayerInfo {
     const weapon = this.sim.players.get(String(p.id))?.weapon ?? p.me.weapon;
-    return { id: p.id, name: p.me.name, ...(p.me.typed ? { typed: true as const } : {}), look: p.me.look, skin: p.me.skin, rank: p.me.rank, weapon, veh: p.veh, kd: this.kd(p) };
+    return { id: p.id, name: p.me.name, ...(p.me.typed ? { typed: true as const } : {}), look: p.me.look, skin: p.me.skin, rank: p.me.rank, weapon, veh: p.veh, ...(p.parked.length ? { parked: p.parked } : {}), kd: this.kd(p) };
   }
 
   private async join(ws: WebSocket, msg: Extract<ClientMsg, { t: 'hello' }>): Promise<Player | null> {
@@ -246,6 +250,7 @@ export class City {
       fixAt: 0,
       warpAt: 0,
       veh: null,
+      parked: [],
       track: [],
       view: 0,
     };
@@ -614,6 +619,16 @@ export class City {
         this.soon(p, 'veh', 250, () => {
           if (sameVehicle(v, p.veh)) return;
           p.veh = v;
+          this.broadcast({ t: 'info', p: this.info(p) }, p.id);
+        });
+        break;
+      }
+      case 'parked': {
+        // Their car, bike or kart left somewhere, moved or taken home: everyone else sees it there
+        const v = cleanParked(m.v);
+        this.soon(p, 'parked', 250, () => {
+          if (JSON.stringify(v) === JSON.stringify(p.parked)) return;
+          p.parked = v;
           this.broadcast({ t: 'info', p: this.info(p) }, p.id);
         });
         break;
