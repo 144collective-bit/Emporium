@@ -3,8 +3,8 @@
 > The deeds experiment's branch only ([deeds-plan](deeds-plan.md)): Phases 4 and 5 of it, in more detail. Asked for by the owner,
 > 2026-12-28: a menu "where players can view the homes available and their prices", a Buy button that opens the home's own page on
 > Mintra, and an estate agent's in the city. **Steps 1 and 2, the menu and the office, are built (the owner's "Build the menu" and
-> "Use Page Turners", 2026-12-31), a preview, and on `emporium-estate`. The office's inside and the show home (steps 2c
-> and 2d) are built, not live. The rest waits
+> "Use Page Turners", 2026-12-31), a preview, and on `emporium-estate`. So are the office's inside and the show home
+> (steps 2c and 2d). The rest waits
 > for the owner.**
 
 ## In four lines
@@ -111,7 +111,7 @@ with a desk can come later.
   he looks at is the prompt, by its address, and opens that home's page (`cardLookedAt()`); "Price to come" for the noughts; the A-board
   moved off the window to the pillar, the office's name on it; live on `emporium-estate` the same day; and online the hub's top line says "Online: you can still be hit"
   (or "safe in here", in a home), not "Paused". Rounds 2 and 3 are steps 2c and 2d. Safe at the office's door was offered: not taken, so PvP is everywhere still.
-- [x] **2c. The inside, round 2** (built 2026-12-31, the owner's "Build round 2 with your picks once round 1 is live"; not live). The door
+- [x] **2c. The inside, round 2** (built 2026-12-31, the owner's "Build round 2 with your picks once round 1 is live"; live on `emporium-estate` the same day). The door
   fades him into a room of its own under the shop, as the homes' do: the sixteen homes big on the side walls (look at one, Use, its
   page), a model of Endswood with every home on it (look at one, Use, the way marked), the four colour schemes on a board, a sofa, and
   **Marnie Lark** behind the desk, which opens the menu. Open to everybody, no wallet needed; no prices on the walls. The owner's
@@ -119,7 +119,7 @@ with a desk can come later.
   for 10 s to anybody who's fired, hit out or been hurt**, so nobody runs in out of a fight; and 3 s of protection on the way out,
   ended by a shot. Those two are the server's (`pvp-sim.ts` `mayHide()`, `cameOut()`; `room.ts` `input()`), tried with two scripted
   players on the server run here. Players in there see each other. The room's 10 draws, Marnie among them (136 in all on a phone).
-- [x] **2d. A show home, round 3** (built 2026-12-31, the owner's "Build round 3 with your picks straight after round 2"; not live). A pink
+- [x] **2d. A show home, round 3** (built 2026-12-31, the owner's "Build round 3 with your picks straight after round 2"; live on `emporium-estate` the same day). A pink
   door in the office's back wall fades him into the homes' own inside, open to everybody; none of the sixteen is used for it. A **paint
   chart** by its front door has the four schemes, each over the homes that have it: look at one, Use, and the whole home's repainted; look
   at the one it's in, Use, and the menu opens at those four. The owner's picks, all A: behind a door in the office; the chart; the
