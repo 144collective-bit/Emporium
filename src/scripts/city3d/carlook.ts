@@ -117,6 +117,7 @@ export interface KitFit {
  */
 export const MADE: Partial<Record<CarSpec['id'], { nose: number; noseW: number; sill: number; arch: number; doorTop: number }>> = {
   super: { nose: 1.23, noseW: 0.78, sill: 0.515, arch: 0.46, doorTop: 0.42 },
+  coupe: { nose: 1.24, noseW: 0.84, sill: 0.45, arch: 0.5, doorTop: 0.44 },
 };
 
 /** Where each part of the kit goes on a model */

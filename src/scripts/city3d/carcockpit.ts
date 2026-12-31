@@ -134,7 +134,12 @@ const BANDS: [from: number, to: number, hex: string][] = [
   [12, 15, UNDER],
 ];
 
-export function cockpit(n: Interior): Cockpit {
+/** Where the Hyper Comet's driver sits, whose dash this is: another car's goes where its own driver does */
+const FITTED = [-0.02, 0.18];
+
+export function cockpit(at: Interior): Cockpit {
+  const [dx, dy] = [at.hip[0] - FITTED[0], at.hip[1] - FITTED[1]];
+  const n = { ...at, floor: at.floor - dy };
   const parts: THREE.BufferGeometry[] = [];
   const lights: THREE.BufferGeometry[] = [];
   const put = (g: THREE.BufferGeometry, hex: string, to = parts, crease = 0.6) => {
@@ -154,7 +159,7 @@ export function cockpit(n: Interior): Cockpit {
     const end = new THREE.ShapeGeometry(new THREE.Shape(dashLine(1).map(([x, y]) => new THREE.Vector2(side < 0 ? -x : x, y))));
     put((side < 0 ? end.rotateY(Math.PI) : end).translate(0, 0, side * HALF), UNDER);
   }
-  box(0.02, 0.41 - n.floor, 2 * WALL, [0.45, (0.41 + n.floor) / 2, 0], UNDER);
+  box(0.02, 0.41 - n.floor, 2 * (dx ? 0.41 : WALL), [0.45, (0.41 + n.floor) / 2, 0], UNDER);
   // (a corner each side, from its top up behind the windscreen's trim and round to the pillar's foot: the body's own
   // paint and the road showed between them)
   for (const side of [-1, 1]) {
@@ -274,6 +279,10 @@ export function cockpit(n: Interior): Cockpit {
   put(new THREE.CylinderGeometry(0.013, 0.017, 0.03, 6).rotateZ(0.2).translate(0.033, foot.y + 0.064, 0), HOOD, parts, 0.3);
   put(new THREE.CylinderGeometry(0.0135, 0.0135, 0.004, 6).rotateZ(0.2).translate(0.03, foot.y + 0.081, 0), RED, parts, 0.3);
 
+  if (dx || dy) {
+    for (const g of [...parts, ...lights]) g.translate(dx, dy, 0);
+    for (const g of gauges) g.set(g.x + dx, g.y + dy, g.z);
+  }
   return { parts, lights, gauges };
 }
 

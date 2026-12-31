@@ -87,6 +87,8 @@ import type { ShopFocus } from './home';
 /** Where the workshop's camera looks for each part picked, and each mod fitted */
 const PART_FOCUS: Partial<Record<keyof CarLook, ShopFocus>> = { splitter: 'nose', skirts: 'side', diffuser: 'tail', spoiler: 'tail' };
 const MOD_FOCUS: Record<CarModId, ShopFocus> = { engine: 'nose', turbo: 'nose', tyres: 'wheels', rack: 'roof' };
+/** The colour a model comes in till you pick another (paint is free): the Street GT's white, under its red stripes */
+const STANDARD: Partial<Record<PlayerCar, MyCar['paint']>> = { coupe: 'white' };
 const TAB_FOCUS: Record<string, ShopFocus> = { model: 'whole', paint: 'whole', wheels: 'wheels', kit: 'whole', livery: 'side', glow: 'low' };
 
 function saveCar(c: MyCar) {
@@ -246,6 +248,8 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
   let part: ShopFocus | null = null;
   let saved = loadCar();
   let pick: MyCar = { ...saved };
+  /** The paint you last chose: a model without a standard colour is shown in it */
+  let usual = saved.paint;
   /** Showing the cars or the bikes; your bike as saved and as picked */
   let kind: 'car' | 'bike' = 'car';
   let bsaved = loadBike();
@@ -484,7 +488,11 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
   }
 
   function select(c: MyCar) {
-    if (c.model !== pick.model) asking = false;
+    if (c.model !== pick.model) {
+      asking = false;
+      const own = STANDARD[c.model];
+      c = { ...c, paint: !own ? usual : c.model === saved.model ? saved.paint : own };
+    } else usual = c.paint;
     pick = c;
     d.preview(pick);
     paint();
@@ -568,6 +576,7 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
     open = true;
     saved = loadCar();
     pick = { ...saved };
+    usual = saved.paint;
     bsaved = loadBike();
     bpick = { ...bsaved };
     kind = 'car';

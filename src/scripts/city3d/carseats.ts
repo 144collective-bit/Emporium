@@ -5,7 +5,8 @@
  * the steering wheel, flat at its foot; and the engine under the glass
  * behind them. The code-built cars keep carcabin.ts's own.
  *
- * In the car's drawn numbers, fitted to the Hyper Comet.
+ * In the car's drawn numbers, fitted to the Hyper Comet; the Street GT's in red
+ * and black (`sport()`).
  */
 import * as THREE from 'three';
 import type { Interior } from './carinside';
@@ -16,6 +17,19 @@ const BOLSTER = '#e3d2b0';
 const PIPE = '#b98247';
 const SHELL = '#23212c';
 const BRASS = '#d9a441';
+
+/** The Street GT's: red between black bolsters, where the Hyper Comet's is cream */
+const SPORT: Record<string, string> = { [CREAM]: '#c4263a', [BOLSTER]: SHELL, [PIPE]: '#e8e6f2' };
+export function sport(parts: THREE.BufferGeometry[]) {
+  const c = new THREE.Color();
+  const to = new Map(Object.entries(SPORT).map(([from, hex]) => [new THREE.Color(from).getHex(), new THREE.Color(hex)]));
+  for (const { attributes: { color } } of parts)
+    for (let i = 0; i < color.count; i++) {
+      const as = to.get(c.fromBufferAttribute(color as THREE.BufferAttribute, i).getHex());
+      if (as) color.setXYZ(i, as.r, as.g, as.b);
+    }
+  return parts;
+}
 
 type Put = (g: THREE.BufferGeometry, hex: string, crease?: number) => void;
 const putter = (to: THREE.BufferGeometry[]): Put => (g, hex, crease = 0.6) => {

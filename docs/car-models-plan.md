@@ -216,8 +216,34 @@ slow, and the pedals were on or off.
 Top speeds, pick-up, grip and the tightest turns are as they were, and so are
 the karts, the bikes and the traffic.
 
-## Phase 3: the other cars (only on the owner's word)
+## Phase 3: the Street GT, your own (built 2026-12-31, waits on the owner's word)
 
-The other seventeen cars, a few at a time, each from a mesh of the owner's:
-the ones you can own first (the Street GT next), then the traffic's. The
+The owner uploaded a mesh for the Street GT and chose: made our own, its big
+engine kept but lower, white with red stripes.
+
+1. **The converter**: `scripts/street-gt.mjs`, with its drawn parts in
+   `street-gt-parts.mjs` and the tools it shares with the Hyper Comet's in
+   `car-tools.mjs`. The mesh is close to a real make, so it isn't in the
+   repository and only its stance is used: the body, flares, roof and bonnet,
+   its scoops, dents and badges ironed out (`SMOOTHED`, `LUMPS`). Its picture
+   isn't used at all.
+2. **Ours**: the full-width grille with slanted twin lamps and a
+   plain red bar for a badge, the tail's four blades of light, the wing, the slats over the back
+   window, the gills, the wheels with a red line on their tyres, and the V8.
+3. **The engine** stands out of the bonnet with its scoop's top about level
+   with his eyes: the road's seen over it (tests/carmesh.test.ts holds it).
+4. **Its stripes** are parts of their own: red on a pale or black car, white
+   on a bright one (`stripeOn()` in carmesh.ts); a livery paints over them.
+   The garage shows it in white till you pick a paint (`STANDARD`).
+5. **Its cabin** is the Hyper Comet's, moved to where its driver sits
+   (`FITTED` in carcockpit.ts), in red and black (`sport()`).
+6. **Unchanged**: how it drives, its size and price, and the traffic's, the
+   parked and the far ones, which are the code-built Street GT still.
+
+To do, on the owner's word: its traffic's version, as Phase 2.
+
+## Phase 4: the other cars (only on the owner's word)
+
+The other sixteen cars, a few at a time, each from a mesh of the owner's:
+the ones you can own first, then the traffic's. The
 traffic keeps its two draw calls a model.
