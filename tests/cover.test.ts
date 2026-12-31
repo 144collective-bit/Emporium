@@ -1,10 +1,11 @@
-// Parked cars as cover (cover.ts): a shot stops on one, over the bonnet it goes by, and the car behind the shooter
-// never stops theirs.
+// Parked cars, bikes and karts as cover (cover.ts): a shot stops on one, over the bonnet it goes by, and the one
+// behind the shooter never stops theirs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carBoxes, clearOf, coverFrom, rayParked, type Left } from '../src/scripts/city3d/cover';
+import { BIKE_BOXES, carBoxes, clearOf, coverFrom, inCar, KART_BOXES, rayParked, type Left } from '../src/scripts/city3d/cover';
 import { CARS } from '../src/scripts/city3d/carspec';
-import { PLAYER_CARS } from '../src/scripts/city3d/vehicleids';
+import { KART_SIZE } from '../src/scripts/city3d/mykart';
+import { PLAYER_BIKES, PLAYER_CARS, PLAYER_KARTS } from '../src/scripts/city3d/vehicleids';
 import { exposed } from '../src/scripts/city3d/grenade';
 import { CHEST, EYE, clearShot, type Low, type V } from '../src/scripts/city3d/pvp-sim';
 
@@ -30,11 +31,10 @@ test('over the bonnet it goes by; through the cabin it does not', () => {
   assert.equal(rayParked({ x: 0, y: cabin[4] + 0.05, z: 0 }, Z, 50, [car('sedan', 0, 10)]), 50, 'over the roof');
 });
 
-test('the nearest of two, up to where the shot ends anyway; bikes, karts and a car it starts in do not count', () => {
+test('the nearest of two, up to where the shot ends anyway; a car it starts in does not count', () => {
   const two = [car('van', 0, 20), car('van', 0, 10)];
   assert.ok(rayParked({ x: 0, y: 0.35, z: 0 }, Z, 50, two) < 10);
   assert.equal(rayParked({ x: 0, y: 0.35, z: 0 }, Z, 5, two), 5);
-  assert.equal(rayParked({ x: 0, y: 0.35, z: 0 }, Z, 50, [{ k: 'bike', id: 'scooter', at: [0, 0, 10, 0] }, { k: 'kart', id: 'zip', at: [0, 0, 12, 0] }]), 50);
   assert.equal(rayParked({ x: 0, y: 0.35, z: 10 }, Z, 50, [car('van', 0, 10)]), 50);
 });
 
@@ -81,4 +81,58 @@ test('a car shelters whoever is behind it from a grenade, all of them crouched; 
   assert.equal(reach({ x: 0, y: 0.06, z: 3 }, feet, [car('van', 0, 0.8), car('van', 0, 3)]), 0);
   // A bike's no shelter
   assert.equal(reach({ x: 0, y: 0.06, z: 1.9 }, feet, [{ k: 'bike', id: 'scooter', at: [0, 0, 0.8, 0] }]), 1);
+});
+
+test('a shot stops on a parked bike or kart as it is drawn: not over it, not past its ends, nor where you can see through it', () => {
+  const left = (k: string, id: string, yaw = 0): Left => ({ k, id, at: [0, 0, 10, yaw] });
+  const far = (x: number, y: number, v: Left) => rayParked({ x, y, z: 0 }, Z, 50, [v]);
+  for (const id of PLAYER_BIKES) {
+    assert.ok(far(-0.35, 0.25, left('bike', id)) < 10, `${id}: its back end`);
+    assert.ok(far(0, 0.3, left('bike', id, Math.PI / 2)) < 10, `${id}: end on`);
+    assert.equal(far(0, 0.75, left('bike', id)), 50, `${id}: over it`);
+    assert.equal(far(0.8, 0.3, left('bike', id)), 50, `${id}: past its end`);
+  }
+  assert.equal(far(0.03, 0.35, left('bike', 'scooter')), 50, "over the scooter's footboard");
+  for (const id of PLAYER_KARTS) {
+    assert.ok(far(0, 0.08, left('kart', id)) < 10, `${id}: its deck`);
+    assert.equal(far(0, CHEST, left('kart', id)), 50, `${id}: over it, at the chest`);
+    for (const b of KART_BOXES[id]) assert.ok(b[0] >= -KART_SIZE.L / 2 && b[3] <= KART_SIZE.L / 2 && Math.max(-b[2], b[5]) <= KART_SIZE.W / 2, `${id}: no bigger than it is`);
+  }
+  // Standing behind one your legs are safe, and your chest is not
+  const feet = { x: 0, y: 0, z: 0 };
+  const aim = (y: number) => coverFrom(feet, { x: -0.3, y, z: -2 }, Z, 40, [{ k: 'bike', id: 'streetbike', at: [0, 0, 5, 0] }]);
+  assert.ok(aim(0.3) < 8);
+  assert.equal(aim(CHEST), 40);
+  // Shots only: a grenade does not bounce off one
+  assert.ok(!inCar({ k: 'bike', id: 'atv', at: [0, 0, 0, 0] }, { x: 0, y: 0.2, z: 0 }));
+});
+
+test("a bike's boxes are its drawn outline, from the side", async () => {
+  const { bikeGeometry } = await import('../src/scripts/city3d/bikes');
+  const STEP = 0.04;
+  for (const id of PLAYER_BIKES) {
+    const drawn = new Set<string>();
+    const g = bikeGeometry(id);
+    for (const geo of [g.paint, g.detail]) {
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i += 3)
+        for (let a = 0; a <= 12; a++)
+          for (let b = 0; b <= 12 - a; b++) {
+            const at = (f: 'getX' | 'getY') => (p[f](i) * a + p[f](i + 1) * b + p[f](i + 2) * (12 - a - b)) / 12;
+            drawn.add(`${Math.floor(at('getX') / STEP)},${Math.floor(at('getY') / STEP)}`);
+          }
+    }
+    // (seen through where the drawing is, and solid where it isn't: neither by more than a step)
+    const boxed = (x: number, y: number) => BIKE_BOXES[id].some((b) => (x + 0.5) * STEP > b[0] && (x + 0.5) * STEP < b[3] && (y + 0.5) * STEP > b[1] && (y + 0.5) * STEP < b[4]);
+    const ink = (x: number, y: number) => drawn.has(`${x},${y}`);
+    const near = (is: typeof ink, x: number, y: number) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => is(x + i, y + j)));
+    let cells = 0;
+    let off = 0;
+    for (let x = -20; x < 20; x++)
+      for (let y = 0; y < 20; y++) {
+        if (ink(x, y) || boxed(x, y)) cells++;
+        if ((ink(x, y) && !near(boxed, x, y)) || (boxed(x, y) && !near(ink, x, y))) off++;
+      }
+    assert.ok(off / cells < 0.05, `${id}: ${off} of ${cells} out`);
+  }
 });
