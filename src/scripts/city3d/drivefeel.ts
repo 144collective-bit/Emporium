@@ -13,7 +13,7 @@
 import type { DriveInput } from './drive-sim';
 
 /** How fast the wheel goes on, comes back, and goes over the other way (all of it, per second), at a stop and flat out; the stick's curve flat out */
-export const WHEEL = { on: [16, 4.5], back: [18, 8], over: [24, 12], curve: 0.6 } as const;
+export const WHEEL = { on: [16, 7.5], back: [18, 11], over: [24, 17], curve: 0.35 } as const;
 /** The pedals' squeeze (all of it, per second): on, off, and the brake, the quickest */
 export const PEDAL = { on: 9, off: 12, brake: 16 } as const;
 

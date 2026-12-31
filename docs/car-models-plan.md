@@ -203,8 +203,9 @@ of a key swung the Hyper Comet 8.8 degrees, more than the same tap did when
 slow, and the pedals were on or off.
 
 1. **The wheel** (`drivefeel.ts`, every car of yours): it goes on more gently
-   the faster you go (that tap is now about 3.6 degrees; a full turn is
-   reached in 0.25 s, was 0.15), comes back quicker, and over the other way
+   the faster you go (that tap was put at about 3.6 degrees and a full turn
+   at 0.25 s, from 0.15; the owner's "make the steering snappier" the same
+   day took them to 5.9 and 0.20: `WHEEL`), comes back quicker, and over the other way
    quickest of all. Slow, it's as it was. A stick a little over turns less at
    speed.
 2. **The pedals** squeeze on and off in about a tenth of a second.

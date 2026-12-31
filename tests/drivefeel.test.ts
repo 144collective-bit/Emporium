@@ -29,7 +29,7 @@ test('a tap of the wheel at speed is a nudge, not a swerve; slow, it does what i
   const tap = (t: number) => inp(t < 0.1 - 1e-9 ? 1 : 0, 0.5);
   for (const id of PLAYER_CARS) {
     const [was, now] = [false, true].map((e) => Math.abs(drive(id, 0.95, tap, 1, e).yaw));
-    assert.ok(now < was * 0.6 && now > 0.02, `${id}: ${now.toFixed(3)} of ${was.toFixed(3)}`);
+    assert.ok(now < was * 0.75 && now > 0.02, `${id}: ${now.toFixed(3)} of ${was.toFixed(3)}`);
     const [slowWas, slowNow] = [false, true].map((e) => Math.abs(drive(id, 0.15, tap, 1, e).yaw));
     assert.ok(slowNow > slowWas * 0.7, `${id} slow: ${slowNow.toFixed(3)} of ${slowWas.toFixed(3)}`);
   }
