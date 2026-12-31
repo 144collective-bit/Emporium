@@ -188,6 +188,8 @@ keep it up to date when what it describes changes.
   Its dash, gauges, screen and console are `carcockpit.ts`'s (`cockpit()`,
   `dashLine()`), not the boxes carcabin.ts lays in the others; its quilted
   seats, steering wheel and the engine under its glass are `carseats.ts`'s.
+  His hands on any car's wheel, and the wheel's easing, are `wheelgrip.ts`'s: put the rim where `HOLD` has it if his
+  hand or the rim changes, and `tests/wheelgrip.test.ts` holds them to it.
   Its doors' shut lines, window seals and inner cards are drawn by the
   converter (`DOORWAY`, `WINDOW`, `seal()`, `card()`), not the mesh's own;
   so are its paint's edges, vents, lamps, windscreen and engine cover

@@ -41,7 +41,8 @@ import { dress } from './carstyle';
 import { cockpit } from './carcockpit';
 import { engine, seats, steering } from './carseats';
 import { MODELS, carShape, wear, type Worn } from './carmesh';
-import { ANKLE_H, HIP_HEIGHT, holdOn, reachArm, reachLeg, torsoFrame } from './skeleton';
+import { ANKLE_H, HIP_HEIGHT, reachLeg, torsoFrame } from './skeleton';
+import { closeHands, holdWheel } from './wheelgrip';
 
 type V2 = [number, number];
 
@@ -604,7 +605,7 @@ const dashMat = () => (theDash ??= lit(new THREE.MeshBasicMaterial({ vertexColor
 let theDash: THREE.MeshBasicMaterial | null = null;
 
 const X = new THREE.Vector3(1, 0, 0);
-const grip = new THREE.Vector3();
+const seated = new THREE.Vector3();
 const ankle = new THREE.Vector3();
 
 /** Your car's pieces that move (carride.ts drives them) */
@@ -723,15 +724,18 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
   let driver: Degen | null = null;
   const toTorso = new THREE.Matrix4();
   const onWheel = new THREE.Matrix4().compose(new THREE.Vector3(...n.wheel), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -n.wheelTilt)), new THREE.Vector3(1, 1, 1));
-  // His hands at a quarter to three (arm 0, the rig's -x, is on the car's right, +z), the wheel turned `turn`
+  // His hands on it (wheelgrip.ts), the wheel turned `turn`; his chest goes round with it a little, his head to where he's going
+  const inTorso = new THREE.Matrix4();
   const hands = (turn: number) => {
     if (!driver) return;
-    for (const i of [0, 1] as const) {
-      grip.set(0, 0, (i === 0 ? 1 : -1) * n.wheelR).applyAxisAngle(X, turn).applyMatrix4(onWheel).applyMatrix4(toTorso);
-      reachArm(driver.pose, i, grip);
-    }
-    holdOn(driver.pose);
+    const p = driver.pose;
+    p.twist = -turn * 0.05;
+    p.headYaw = -turn * 0.16;
+    const g = driver.g;
+    inTorso.compose(seated.set(n.hip[0], g.position.y, n.hip[2]), g.quaternion, g.scale).multiply(torsoFrame(p, toTorso)).invert().multiply(onWheel);
+    holdWheel(p, inTorso, n.wheelR, turn);
     driver.update();
+    closeHands(driver.rig.bones, turn);
   };
   // A car made from a model has a real one's low roof: he's let into its cushion and a little smaller in it, so the
   // tallest of his hats (the cap back to front) stays under it
@@ -765,7 +769,6 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
       // (toes up on the pedal)
       l.foot = -0.25;
     }
-    toTorso.compose(g.position, g.quaternion, g.scale).multiply(torsoFrame(p, toTorso.clone())).invert();
     hands(0);
   };
   const rest = wheels.map((w) => w.position.y);

@@ -204,7 +204,9 @@ test('its dash is fitted to it: between the doors, under the windscreen, the gau
   for (const g of c.gauges) assert.ok(slope(g) > slope(top), 'a gauge over the rim');
   for (let i = 0; i < p.count; i++) {
     at.fromBufferAttribute(p, i);
-    if (at.x > 0.15) assert.ok(slope(at) < -0.17, 'under his view of the road');
+    // (its corners stand up behind the windscreen's trim, at the pillars)
+    if (at.x > 0.15 && Math.abs(at.z) < 0.28) assert.ok(slope(at) < -0.17, 'under his view of the road');
+    assert.ok(at.x < 0.3 || at.y < 0.48 || Math.abs(at.z) < 0.4, 'its corners under the trim');
   }
   const n3 = (g: THREE.BufferGeometry[]) => g.reduce((t, q) => t + tris(q), 0);
   assert.ok(n3(c.parts) + n3(c.lights) < 4500, `${n3(c.parts) + n3(c.lights)} triangles`);

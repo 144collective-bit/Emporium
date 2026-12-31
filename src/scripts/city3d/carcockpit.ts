@@ -39,6 +39,9 @@ const WALL = 0.46;
 const LIP = 0.196;
 const TOP = 0.4;
 
+/** The top edge of the dash's corners, under the windscreen's trim: from in front of him round to the pillar */
+const CORNER: V3[] = [[0.455, 0.462, 0.29], [0.44, 0.472, 0.34], [0.4, 0.476, 0.38], [0.36, 0.476, 0.4], [0.335, 0.468, 0.41]];
+
 /** What goes with the inside's drawing (lit by the city), what glows, and where the gauges' middles are */
 export interface Cockpit {
   parts: THREE.BufferGeometry[];
@@ -152,6 +155,15 @@ export function cockpit(n: Interior): Cockpit {
     put((side < 0 ? end.rotateY(Math.PI) : end).translate(0, 0, side * HALF), UNDER);
   }
   box(0.02, 0.41 - n.floor, 2 * WALL, [0.45, (0.41 + n.floor) / 2, 0], UNDER);
+  // (a corner each side, from its top up behind the windscreen's trim and round to the pillar's foot: the body's own
+  // paint and the road showed between them)
+  for (const side of [-1, 1]) {
+    const row = CORNER.map(([x, y, z]): V3 => [x, y, side * z]);
+    put(skin([row, row.map(([x], k): V3 => [x - 0.05, k < 3 ? TOP - 0.005 : TOP + 0.012, row[k][2]])], side > 0), UNDER);
+    // (and a strip up the pillar's back edge, over the door's)
+    const strip = ([[0.36, 0.446, 0.403], [0.3, 0.495, 0.383], [0.24, 0.541, 0.366], [0.18, 0.583, 0.35]] as V3[]).map(([x, y, z]): V3[] => [[x + 0.004, y + 0.007, side * z], [x - 0.006, y - 0.008, side * (z + 0.002)]]);
+    put(skin(strip, side < 0), UNDER);
+  }
   // The light in the groove, on both sides of the screen
   for (const [z0, z1] of [[-HALF + 0.03, -0.085], [0.085, HALF - 0.03]]) {
     const at = Array.from({ length: 9 }, (_, i) => z0 + ((z1 - z0) * i) / 8);

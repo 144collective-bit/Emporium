@@ -174,6 +174,28 @@ file may be 270 KB, it was 220).
 
 The street's file is the same to the byte.
 
+## Phase 2f: the driver's seat on a phone (built 2026-12-31, waiting on their look)
+
+The owner's "fix all three and ensure his hands grip the wheel correctly and
+add animations to make steering look smooth turning", after a check on three
+phone sizes:
+
+1. **The dash's corners** (`carcockpit.ts` `CORNER`): panels up behind the
+   windscreen's trim and a strip up each pillar, where the body's paint and
+   the road showed through.
+2. **The controls card** goes soon after you pull away on touch
+   (`cardFrame()` in walk.ts); asked for, it still stays.
+3. **News** ("Fast travel open") goes under the speed and Get out on an
+   upright phone at the wheel, the card out of its way (walk.css).
+4. **His hands** (`wheelgrip.ts`, every car of yours): they were fists inside
+   the rim. Now each palm is on its outside, the fingers round it and the
+   thumb along it, the forearm turning with the hand. They go round with the
+   rim as far as an arm likes to, then ease to a stop, the fingers loosening
+   as it runs on through them; his chest and head go a little with the turn.
+5. **The steering wheel** eases after the driving's steering
+   (`turnWheel()`), the same at any frame rate. The driving itself is as it
+   was, and under reduced motion the wheel follows at once.
+
 ## Phase 3: the other cars (only on the owner's word)
 
 The other seventeen cars, a few at a time, each from a mesh of the owner's:

@@ -1194,7 +1194,8 @@ export function createWalk(d: WalkDeps) {
         showCard(m, true);
       } else hideCard();
     }
-    if (cardLeft > 0 && (cardLeft -= dt) <= 0) hideCard();
+    // (on touch it's over the road: gone soon after you pull away)
+    if (cardLeft > 0 && (cardLeft -= inputKind === 'touch' && drive.state?.speed ? dt * 4 : dt) <= 0) hideCard();
   }
   cardEl?.querySelector('[data-ctrlcard-close]')?.addEventListener('click', hideCard);
   root.querySelector('[data-ctrlcard-open]')?.addEventListener('click', () => {

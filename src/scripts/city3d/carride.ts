@@ -31,13 +31,13 @@ import type { Moving } from './carcabin';
 import { INTERIORS } from './carinside';
 import { SPRINGS, newSprings, stepSprings, wheelsOf } from './suspension';
 import { fx, glowTex, lit } from './kit';
+import { turnWheel, type Eased } from './wheelgrip';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const now = () => performance.now() / 1000;
 
-/** How far the steering wheel turns for the front wheels' turn, and how far his hands go round with it */
-const STEER_RATIO = 3;
-const HANDS_MOST = 1.3;
+/** How far the steering wheel turns for the front wheels' turn (his hands go with it: wheelgrip.ts) */
+const STEER_RATIO = 2.6;
 /** A door opening or shutting (seconds); how soon after he's in it shuts behind him; sliding over from the passenger's seat */
 const DOOR_T = 0.35;
 const DOOR_SHUT = 0.3;
@@ -184,6 +184,8 @@ export function rideOn(car: Car, m: Moving) {
   const cabin = new THREE.Vector3((rb[0] + fb[0]) / 2, (rb[1] + fr[1]) / 2, 0);
   const roomy = (fb[0] - rb[0]) / 2 + 0.35;
   let turned = NaN;
+  /** The steering wheel, eased after the driving's steering */
+  const wheel: Eased = { at: 0, v: 0 };
   let wipe = 0;
   const settle = () => {
     Object.assign(sp, newSprings());
@@ -293,10 +295,9 @@ export function rideOn(car: Car, m: Moving) {
       if (g) g.position.z = -n.hip[2] + 2 * n.hip[2] * ease(slid);
     }
     // The wheel and his hands on it; the needles
-    const turn = st.steer * STEER_RATIO;
+    const turn = reduced ? st.steer * STEER_RATIO : turnWheel(wheel, st.steer * STEER_RATIO, dt);
     m.steer.rotation.x = turn;
-    const hold = Math.max(-HANDS_MOST, Math.min(HANDS_MOST, turn));
-    if (!(Math.abs(hold - turned) < 0.003)) m.hands((turned = hold));
+    if (!(Math.abs(turn - turned) < 0.002)) m.hands((turned = turn));
     const [speedo, rev] = m.needles;
     if (speedo) speedo.rotation.x += (-SWEEP + 2 * SWEEP * Math.min(1, Math.abs(st.speed) / (top * 1.05)) - speedo.rotation.x) * Math.min(1, dt * 10);
     if (rev) rev.rotation.x += (-SWEEP + 2 * SWEEP * revs - rev.rotation.x) * Math.min(1, dt * 12);
