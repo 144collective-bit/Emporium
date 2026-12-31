@@ -164,6 +164,7 @@ keep it up to date when what it describes changes.
 - `tests/officeroom.test.ts` (the same branch, docs/estate-agent-plan.md step 2c): the homes' office's inside: clear of every home's
   room, everything in it reached on foot, each home picked by looking at its picture or its house on the model, the way out, and
   that nobody gets in out of a fight and coming out is safe for a moment; Marnie's lines, once a visit, and which way Marnie turns.
+- `tests/arrivals.test.ts` (the same branch): fading in at the office's doors: a spot each, a body apart, clear of the walls and tables.
 - `tests/showhome.test.ts` (the same branch, step 2d): the show home: clear of the office and every home, walked as one with the
   office, one safe place with it, its door clear, the paint chart picked by looking, and its homes the cards' own; a
   scheme changes the home's colours and none of its shapes, so the paint goes on a bit at a time.

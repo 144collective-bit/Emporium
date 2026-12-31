@@ -104,15 +104,29 @@
   outline: 2px solid var(--m-coin);
   outline-offset: 2px;
 }
-.homes-looks i {
-  display: flex;
+.homes-dabs {
+  display: inline-flex;
 }
-.homes-looks s {
+.homes-facts .homes-dabs {
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+.homes-dabs s {
   width: 8px;
   height: 16px;
 }
-.homes-back {
-  justify-self: start;
+.homes-bar,
+.homes-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.homes-steps span {
+  min-width: 48px;
+  color: var(--m-dim);
+  font: 400 12px/1 var(--font-mono);
+  text-align: center;
 }
 .homes-one {
   display: grid;

@@ -131,7 +131,7 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         at: () => walk.position,
         still,
       });
-      const office = createOffice({ ...door, brush: () => sfx('brush', 0.8), camera, low, at: () => walk.position, still, fighting: () => mp.fighting, inColours: (look) => menuHere(0, look) }, deeds.enter);
+      const office = createOffice({ ...door, brush: () => sfx('brush', 0.8), camera, low, at: () => walk.position, still, me: () => mp.id, fighting: () => mp.fighting, inColours: (look) => menuHere(0, look) }, deeds.enter);
       const openHomes = putHomes(root, { ...door, seeInside: office.seeInside });
       /** The menu opened where he stands */
       const menuHere = (n: number, look?: LookId) => {

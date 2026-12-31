@@ -679,6 +679,49 @@
     gap: 3px 8px;
   }
 }
+/* A phone, on foot: two jobs a row (three on a long one's side), so every one's on the card at once, over the door's prompt; the way
+   marked waits till it's gone, and online, upright, the health goes up beside the missions' tick (pvp.css) */
+@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+  .city[data-mode="walk"]:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding, .is-flying, .is-golfing)) .ctrl-card {
+    top: calc(var(--head-h) + 58px);
+    width: min(520px, calc(100% - 24px));
+    max-height: 46vh;
+  }
+  .city[data-mode="walk"]:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding, .is-flying, .is-golfing)) .ctrl-card-list {
+    grid-template-columns: repeat(2, auto 1fr);
+  }
+  .city[data-mode="walk"]:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding, .is-flying, .is-golfing)):has(.ctrl-card:not([hidden])) .wm-compass {
+    display: none;
+  }
+}
+/* (on its side: along the top between the health and View, clear of both thumbs' buttons) */
+@media (pointer: coarse) and (max-height: 500px) {
+  .city[data-mode="walk"]:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding, .is-flying, .is-golfing)) .ctrl-card {
+    top: calc(var(--head-h) + 10px);
+    right: calc(env(safe-area-inset-right) + 72px);
+    left: calc(env(safe-area-inset-left) + 178px);
+    width: auto;
+    max-width: 520px;
+    max-height: 52vh;
+    transform: none;
+  }
+}
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 740px) {
+  .city[data-mode="walk"]:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding, .is-flying, .is-golfing)) .ctrl-card-list {
+    grid-template-columns: repeat(3, auto 1fr);
+  }
+}
+@media (pointer: coarse) and (max-width: 359px) {
+  .city[data-mode="walk"]:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding, .is-flying, .is-golfing)) .ctrl-card {
+    font-size: 10px;
+  }
+  .city[data-mode="walk"]:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding, .is-flying, .is-golfing)) .ctrl-card-list {
+    gap: 2px 5px;
+  }
+  .city[data-mode="walk"]:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding, .is-flying, .is-golfing)) .ctrl-card-foot {
+    display: none;
+  }
+}
 
 /* The pedals follow the finger (walk.ts, touchdrive.ts): lit by the pedal pressed, so a thumb rolled from Gas onto
    Brake lights Brake and leaves Gas dark, whatever the browser's :active says */

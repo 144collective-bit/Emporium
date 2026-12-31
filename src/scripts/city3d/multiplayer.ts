@@ -485,6 +485,9 @@ export function createMultiplayer(d: MultiplayerDeps) {
       return online();
     },
     /** Seconds until he's out of the fight he was last in (0: he's not in one), a moment over the server's own count */
+    get id() {
+      return myId;
+    },
     get fighting() {
       return online() ? Math.max(0, PVP.hideAfter + 0.5 - (performance.now() - fought) / 1000) : 0;
     },

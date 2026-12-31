@@ -25,10 +25,11 @@
  */
 import * as THREE from 'three';
 import { FIGURE_SCALE } from './skeleton';
-import { HOLDING, RELAXED, createDegen, headsReady, loadHeads, lookOutfit, type Degen } from './character';
+import { CROWD_VIEW, HOLDING, RELAXED, createDegen, headsReady, loadHeads, lookOutfit, type Degen } from './character';
 import { copyPose, createLocomotion, placeRoot, type Locomotion, type Root } from './locomotion';
 import type { Animator } from './animator';
 import type { MoData } from './mocap';
+import { onLens } from './lens';
 import { heardFrom, pace, stepLoud, type Heard } from './finish';
 import { newMove, stepMove, type MoveState } from './movesim';
 import { wrap } from './inertia';
@@ -601,6 +602,9 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
           r.root0.pivot = r.loco.root.pivot;
           placeRoot(r.fig.g, x, y, z, face + wrap(r.anim.face - face) * w, SCALE, r.root0);
         } else placeRoot(r.fig.g, x, y, z, face, SCALE, r.loco.root);
+        // (with the lens inside them, as the crowd: not drawn that frame rather than seen from inside, lens.ts)
+        const eye = CROWD_VIEW.eye;
+        if (dist < 2 && onLens(x - eye.x, y + 0.6 * SCALE - eye.y, z - eye.z, CROWD_VIEW.near, SCALE)) r.fig.g.visible = r.pivot.visible = false;
 
         placeTag(r, x, y, z, dist, dt, w, h);
       }

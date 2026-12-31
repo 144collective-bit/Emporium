@@ -7,7 +7,8 @@
  * away. That's the server's rule (pvp-sim.ts `mayHide()`); here it only says so.
  */
 import * as THREE from 'three';
-import { addressOf, DEED_DOORS, homeInside } from './deeddoors';
+import { arrive, type Arrival } from './arrivals';
+import { DEED_DOORS, homeInside } from './deeddoors';
 import { lookOf, type LookId } from './deedlooks';
 import { ROOM } from './deedroom';
 import type { Deeds } from './deed-ui';
@@ -36,6 +37,8 @@ export interface OfficeDeps {
   go(to: { x: number; z: number; y: number; yaw: number }, arrived: string): void;
   at(): P3;
   still(from: P3): boolean;
+  /** His number in the city, 0 on his own */
+  me(): number;
   /** Seconds left of the fight he's in (multiplayer.ts), 0 out of one */
   fighting(): number;
   /** The menu at the homes in a scheme */
@@ -61,6 +64,9 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
   /** The home he asked to see inside from the menu, till he's shown it */
   let wanted: string | null = null;
   let last = 0;
+  const walls = bothRooms(sealRoom(officeRoom()), sealRoom(showRoom()));
+  /** His own spot by a door, so two through it together aren't in each other's way */
+  const spot = (to: Arrival) => arrive(to, d.me(), (x, z) => to.y < -1 && walls.wall(x, z, 0.2));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const street = (home: string) => {
     const h = DEED_DOORS.find((q) => q.home === home)!;
@@ -103,7 +109,7 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
         both.add(show.home.g);
       }
       wear(next);
-      d.go(showIn(), inHome(wanted, next));
+      d.go(spot(showIn()), inHome(wanted, next));
       wanted = null;
     } catch {
       // (what won't load, lazy() has said)
@@ -127,7 +133,7 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
       if (!d.still(from) || d.fighting() > 0) return;
       if (!room) both.add((room = m.createOfficeRoom(homes, d.low, still)).g);
       line = visitLines();
-      enter(both, bothRooms(sealRoom(officeRoom()), sealRoom(showRoom())), comingIn(), marnie(wanted ? readyFor(street(wanted)) : MARNIE.hello[visits++ % MARNIE.hello.length]));
+      enter(both, walls, spot(comingIn()), marnie(wanted ? readyFor(street(wanted)) : MARNIE.hello[visits++ % MARNIE.hello.length]));
     } catch {
       // (what won't load, lazy() has said)
     } finally {
@@ -164,17 +170,17 @@ export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
     /** A door, a home on the model or a scheme on the chart used: true if it was one of those */
     use(id: string) {
       if (id === OFFICE_DOOR.id) void goIn();
-      else if (id === OUT_ID) d.go(comingOut(), OFFICE.name);
+      else if (id === OUT_ID) d.go(spot(comingOut()), OFFICE.name);
       else if (id === SHOW_IN) void goShow();
-      else if (id === SHOW_OUT) d.go(comingBack(), line('back') ?? OFFICE.name);
+      else if (id === SHOW_OUT) d.go(spot(comingBack()), line('back') ?? OFFICE.name);
       else if (id.startsWith(PAINT_ID)) wear(id.slice(PAINT_ID.length) as LookId);
       else if (id.startsWith(SAME_ID)) d.inColours(id.slice(SAME_ID.length) as LookId);
       else if (id.startsWith(PIN_ID)) {
         const h = homes[+id.slice(PIN_ID.length)];
-        hubHooks.map?.pin({ x: h.door[0] + h.out[0] * 1.3, z: h.door[1] + h.out[1] * 1.3 }, addressOf(h));
+        hubHooks.map?.pin({ x: h.door[0] + h.out[0] * 1.3, z: h.door[1] + h.out[1] * 1.3 }, street(h.home));
         const said = line('marked');
         if (said) room?.nod();
-        d.toast(said ?? `Way marked · ${addressOf(h)}`, 3000);
+        d.toast(said ?? `Way marked · ${street(h.home)}`, 3000);
       } else return false;
       return true;
     },

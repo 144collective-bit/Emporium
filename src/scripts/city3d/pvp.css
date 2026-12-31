@@ -243,6 +243,19 @@
   .pvp-hp span {
     width: 84px;
   }
+  /* (an upright phone: down a row while the way marked on the map has that one, controls.css) */
+  @media (max-width: 640px) {
+    .city:has(.wm-compass:not([hidden])) .pvp-hp {
+      top: calc(env(safe-area-inset-top) + var(--head-h) + 108px);
+    }
+  }
+  /* (an upright phone: up beside the missions' tick while the controls' card is there, controls.css) */
+  @media (max-width: 640px) {
+    .city:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding, .is-flying, .is-golfing)):has(.ctrl-card:not([hidden])) .pvp-hp {
+      top: calc(env(safe-area-inset-top) + var(--head-h) + 10px);
+      left: calc(env(safe-area-inset-left) + 66px);
+    }
+  }
   /* (a round button like the others, controls.css; pvp-view.ts puts it by Crouch) */
   .city .pvp-nade.tc {
     display: grid;

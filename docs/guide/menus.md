@@ -319,6 +319,8 @@ keep it up to date when what it describes changes.
   in the settings record), asked by walk.ts at every press of
   sprint, aim, crouch and block on every input (touch: `holdButton()`).
   A new held or toggled job goes in `HOLD_JOBS`.
+  On a phone on foot the card's in columns, all of it at once: upright over the door's prompt, with the way marked waiting and the
+  health (online, `pvp.css`) up beside the missions' tick; on its side along the top, between the health and View. The other modes' is as it was.
 - **Settings** (the owner's call, 2026-11-21: "rebuild the settings menus,
   keep the style", planned and built in `docs/settings-plan.md`, waiting on
   the owner's sign-off): the hub's Settings tab has sub-tabs Game ·

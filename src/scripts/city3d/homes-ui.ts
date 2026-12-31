@@ -8,7 +8,7 @@
  * - A preview for now: what it shows is made up (homesale.ts), and it says so at the top. The Mintra buttons only say what
  *   they'll do. **Take me there** is real: a waypoint at the home's gate.
  */
-import { addressOf, type DeedDoor } from './deeddoors';
+import type { DeedDoor } from './deeddoors';
 import { LOOKS, lookOf, type LookId } from './deedlooks';
 import { OFFICE, OFFICE_PLACE } from './homeoffice';
 import { homesNow, MINTRA, PREVIEW, SAYS, TO_COME, type HomeForSale } from './homesale';
@@ -62,15 +62,34 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   const row = (k: string, v: string) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
   const list = (of: readonly HomeForSale[]) => `<ul class="homes-list">${of.map(card).join('')}</ul>`;
 
+  /** A scheme's paints, as the chips and a home's page show them */
+  const dabs = (id: LookId) => {
+    const l = LOOKS[id];
+    return `<i class="homes-dabs" aria-hidden="true">${[l.wall, l.feature, l.door].map((c) => `<s style="background:${c}"></s>`).join('')}</i>`;
+  };
+  /** The homes on the list: all of them, or those in the scheme picked */
+  const listed = () => (section === 'yours' ? homes.filter((h) => h.state === 'yours') : only ? homes.filter((h) => lookOf(h.door.home) === only) : homes);
+  /** On a home's page: which it is of the list he came from, and the ones either side of it, round and round */
+  function steps(h: HomeForSale) {
+    const all = listed();
+    const at = all.indexOf(h);
+    if (at < 0 || all.length < 2) return '';
+    const to = (by: number, name: string, mark: string) => {
+      const n = all[(at + by + all.length) % all.length];
+      return `<button type="button" class="mk-btn is-small" data-homes-step="${n.n}" data-homes-by="${by}" aria-label="${name}: ${n.door.no} ${esc(n.door.street)}">${mark}</button>`;
+    };
+    return `<div class="homes-steps">${to(-1, 'Previous', '‹')}<span>${at + 1} / ${all.length}</span>${to(1, 'Next', '›')}</div>`;
+  }
+
   function oneHome(h: HomeForSale) {
     const look = lookOf(h.door.home);
     const mintra = MINTRA[h.state];
-    return `<button type="button" class="mk-btn is-small homes-back" data-homes-back>‹ Back</button>
+    return `<div class="homes-bar"><button type="button" class="mk-btn is-small homes-back" data-homes-back>All homes</button>${steps(h)}</div>
       <div class="homes-one">
         <div class="homes-shot">${shot(h)}</div>
         <div class="homes-about">
           <h3 class="homes-name" tabindex="-1">${h.door.no} ${esc(h.door.street)}</h3>
-          <dl class="homes-facts">${row('Area', 'Endswood')}${row('Type', 'Bungalow')}${row('Inside', `${look[0].toUpperCase()}${look.slice(1)} colours`)}${row('Now', says(h))}${h.state === 'sale' ? row('Price', h.price ? `<b>${esc(h.price)}</b>` : 'To come') : ''}</dl>
+          <dl class="homes-facts">${row('Area', 'Endswood')}${row('Type', 'Bungalow')}${row('Inside', `${dabs(look)}${look[0].toUpperCase()}${look.slice(1)} colours`)}${row('Now', says(h))}${h.state === 'sale' ? row('Price', h.price ? `<b>${esc(h.price)}</b>` : 'To come') : ''}</dl>
           ${mintra ? `<button type="button" class="mk-btn is-main" data-homes-mintra>${mintra} ↗</button>` : ''}
           <button type="button" class="mk-btn" data-homes-inside>See inside</button>
           <button type="button" class="mk-btn" data-homes-go>Take me there</button>
@@ -81,14 +100,12 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   }
   /** The schemes' chips: pressed, the homes painted that way */
   const chip = (id: LookId | null) => {
-    const l = id && LOOKS[id];
-    const dabs = l ? `<i aria-hidden="true">${[l.wall, l.feature, l.door].map((c) => `<s style="background:${c}"></s>`).join('')}</i>` : '';
-    return `<button type="button" data-homes-look="${id ?? ''}" aria-pressed="${id === only}">${dabs}${id ? `${id[0].toUpperCase()}${id.slice(1)}` : 'All'}</button>`;
+    return `<button type="button" data-homes-look="${id ?? ''}" aria-pressed="${id === only}">${id ? dabs(id) : ''}${id ? `${id[0].toUpperCase()}${id.slice(1)}` : 'All'}</button>`;
   };
   const chips = () => `<div class="homes-looks" role="group" aria-label="Colours inside">${[null, ...(Object.keys(LOOKS) as LookId[])].map(chip).join('')}</div>`;
-  const shown = () => chips() + list(only ? homes.filter((h) => lookOf(h.door.home) === only) : homes);
+  const shown = () => chips() + list(listed());
   const yours = () => {
-    const mine = homes.filter((h) => h.state === 'yours');
+    const mine = listed();
     return `${mine.length ? list(mine) : '<p class="hub-text">No homes yet</p>'}
       <button type="button" class="mk-btn" data-homes-bought>I've just bought a home</button>
       <p class="homes-note" role="status">${esc(note)}</p>
@@ -120,6 +137,13 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     body.scrollTop = 0;
     focus('.homes-name');
   }
+  /** To the one before or after it, the button pressed still under his finger */
+  function step(n: number, by: string) {
+    looking = n;
+    note = '';
+    paint();
+    focus(`[data-homes-by="${by}"]`);
+  }
   function back() {
     const n = looking;
     looking = null;
@@ -127,6 +151,8 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     paint();
     body.scrollTop = was;
     focus(`[data-home="${n}"]`);
+    // (he may have stepped on from the one he opened)
+    page.querySelector(`[data-home="${n}"]`)?.scrollIntoView({ block: 'nearest' });
   }
   /** Says why a button does nothing yet, with the keyboard left on it */
   function say(text: string, sel: string) {
@@ -145,6 +171,7 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     const h = homes.find((x) => x.n === looking);
     if (b.dataset.homesSection) pick(b.dataset.homesSection as Section);
     else if (b.dataset.home) look(+b.dataset.home);
+    else if (b.dataset.homesStep) step(+b.dataset.homesStep, b.dataset.homesBy!);
     else if ('homesBack' in b.dataset) back();
     else if ('homesBought' in b.dataset) say('Preview: this will check your wallet again', '[data-homes-bought]');
     else if ('homesMintra' in b.dataset) say("Preview: this will open the home's own page on Mintra", '[data-homes-mintra]');
@@ -160,7 +187,7 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
       if (!there) d.waypoint(OFFICE_PLACE.at, OFFICE.name);
     } else if ('homesGo' in b.dataset && h) {
       hub.querySelector<HTMLElement>('[data-hub-close]')!.click();
-      d.waypoint(gate(h.door), addressOf(h.door));
+      d.waypoint(gate(h.door), `${h.door.no} ${h.door.street}`);
     }
   });
   // Esc on a home's page goes back to the list; from there it's the hub's, which closes
