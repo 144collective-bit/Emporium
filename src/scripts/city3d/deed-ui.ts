@@ -12,7 +12,7 @@ import { lookOf } from './deedlooks';
 import { ROOM, roomAt } from './deedroom';
 import { lazy } from './lazy';
 import { inSealed, setSealed } from './sealed';
-import { sealRoom } from './sealedroom';
+import { sealRoom, type SealedRoom } from './sealedroom';
 
 type Spot = { x: number; y: number; z: number };
 export interface DeedDeps {
@@ -50,6 +50,7 @@ export function createDeeds(d: DeedDeps) {
   const who = pretendName(new URLSearchParams(location.search).get('deeds'));
   let asking = false;
   let far: number | null = null;
+  /** The room he's in or was last in: a home's, or the homes' office's */
   let drawn: THREE.Group | null = null;
   let room: ReturnType<typeof import('./deedroom3d').createDeedRoom> | null = null;
   let plates: THREE.Mesh | null = null;
@@ -60,8 +61,16 @@ export function createDeeds(d: DeedDeps) {
     const { createDeedRoom } = await loadRoom();
     const look = lookOf(home);
     if (room) room.wear(look);
-    else d.scene.add((drawn = (room = createDeedRoom(look)).g));
+    else room = createDeedRoom(look);
     return room.g;
+  }
+  /** Into a room under the ground: its drawing `g`, its walls, and where the fade puts him in it */
+  function enter(g: THREE.Group, walls: SealedRoom, to: { x: number; z: number; y: number; yaw: number }, arrived: string) {
+    if (drawn && drawn !== g) drawn.visible = false;
+    if (!g.parent) d.scene.add(g);
+    drawn = g;
+    setSealed(sealRoom(walls));
+    d.go(to, arrived);
   }
 
   /** The house numbers by the doors, drawn while one's near enough to read */
@@ -109,14 +118,14 @@ export function createDeeds(d: DeedDeps) {
       const g = await roomFor(door.home).catch(() => null);
       if (!g || !d.still(from)) return;
       g.position.set(door.mid[0], ROOM.floor, door.mid[1]);
-      setSealed(sealRoom(roomAt(door.mid)));
-      d.go(goingIn(door), `Your home · ${addressOf(door)}`);
+      enter(g, roomAt(door.mid), goingIn(door), `Your home · ${addressOf(door)}`);
     } finally {
       asking = false;
     }
   }
 
   return {
+    enter,
     prompts: () => {
       const p = d.at();
       return deedPrompts(p.x, p.z, p.y);

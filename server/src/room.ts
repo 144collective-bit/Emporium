@@ -30,6 +30,7 @@ import { RACK } from '../../src/scripts/city3d/layout';
 import { rayBoxes } from '../../src/scripts/city3d/solids';
 import { clearOf, coverFrom, rayParked } from '../../src/scripts/city3d/cover';
 import { homeInside } from '../../src/scripts/city3d/deeddoors';
+import { officeHas } from '../../src/scripts/city3d/officerect';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
 import { ARMS } from '../../src/scripts/city3d/avenue';
 import { EMOTES, PHRASES } from '../../src/scripts/net/chat';
@@ -92,7 +93,7 @@ const SPAWNS = [...PLACES.filter((p) => p.at.y === undefined && p.kind !== 'tube
 /** Their feet, and whether they're crouched */
 const stand = (p: Player) => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, low: lowOf(p.flags, p.speed) });
 const sheltered = (fl: number) => ['ride', 'kart', 'fight'].includes(modeOf(fl));
-/** In a home a deed opens (deeddoors.ts): its room's under the street, where no wall or ground here is in a shot's way. Nobody in one hurts anyone, or is hurt */
+/** In a home a deed opens or the homes' office (deeddoors.ts): its room's under the street, where no wall or ground here is in a shot's way. Nobody in one hurts anyone, or is hurt */
 const indoors = (p: { x: number; y: number; z: number }) => homeInside(p.x, p.z, p.y) !== null;
 const MELEE_GAP = ((MOVES.jab.startup + MOVES.jab.active) * 1000) / 60;
 
@@ -724,6 +725,16 @@ export class City {
     }
     // (their protection counts from here, not from the loading screen they joined behind)
     if (!p.posAt) this.pvp.back(String(p.id));
+    // The homes' office: nobody in out of a fight, and a moment's protection on the way out
+    const [was, is] = [!!p.posAt && officeHas(p.pos.x, p.pos.z, p.pos.y), officeHas(x, z, y)];
+    if (is && !was && !this.pvp.mayHide(String(p.id))) {
+      if (now - p.fixAt > 500) {
+        p.fixAt = now;
+        send(p.ws, { t: 'fix', p: v3(p.pos) });
+      }
+      return;
+    }
+    if (was && !is) this.pvp.cameOut(String(p.id));
     p.pos.set(x, y, z);
     p.posAt = now;
     p.face = m.f;

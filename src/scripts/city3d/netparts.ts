@@ -13,12 +13,17 @@ import { hubHooks } from './hubhooks';
 import { lazy } from './lazy';
 import { stayedPut } from './moments';
 import { createMultiplayer, type MultiplayerDeps } from './multiplayer';
+import { createOffice } from './office-ui';
+import { DESK_ID } from './officeroom';
 import { createOnlineSwitch } from './online';
 import { PLACE_IDS, PLACES } from './places';
 
 // The homes' office on the world map (index.ts loads this before the save, which keeps only the places it knows as walked to)
 PLACES.push(OFFICE_PLACE);
 PLACE_IDS.push(OFFICE_PLACE.id);
+
+/** What the city asks of the homes' doors and the office's (index.ts) */
+export type Doors = Omit<Deeds, 'enter'>;
 
 export interface NetPartsDeps {
   scene: THREE.Scene;
@@ -35,7 +40,7 @@ export interface NetPartsDeps {
   go: DeedDeps['go'];
 }
 
-/** The homes menu (homes-ui.ts): its button on the hub's Map tab, under the world map's, and what opens it from the office's door */
+/** The homes menu (homes-ui.ts): its button on the hub's Map tab, under the world map's, and what opens it from the office's window and inside it */
 function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast'>) {
   const hub = root.querySelector<HTMLElement>('[data-hub]')!;
   const load = lazy(() => import('./homes-ui').then((m) => m.createHomesMenu(hub, { waypoint: (at, name) => hubHooks.map?.pin(at, name) })), 'the homes');
@@ -84,7 +89,7 @@ function officeWindow(scene: THREE.Scene) {
 
 /**
  * The hub's top line, "Paused" in the solo city: online nothing's paused, so it says others can still get at him, or that
- * he's safe, in a home a deed opens (the server's rule: `homeInside()`)
+ * he's safe, in a home a deed opens or the homes' office (the server's rule: `homeInside()`)
  */
 function hubLine(root: HTMLElement) {
   const line = root.querySelector<HTMLElement>('.mk-kind [data-hub-walk]')!;
@@ -112,6 +117,7 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
     /** Once walk mode and the profile exist */
     plugIn({ scene, camera, low, sfx, walk, profile, walking, ...door }: NetPartsDeps) {
       const mp = createMultiplayer({ root, scene, camera, low, sfx, walk, combat: walk.combat, profile, online, wallet, opened: () => walking() && walk.releaseMouse() });
+      const still = (from: { x: number; y: number; z: number }) => walking() && walk.onFoot && stayedPut(from, walk.position);
       const deeds = createDeeds({
         ...door,
         server,
@@ -121,8 +127,9 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         login: () => wallet.account.token,
         loggedOut: () => wallet.account.expired(),
         at: () => walk.position,
-        still: (from) => walking() && walk.onFoot && stayedPut(from, walk.position),
+        still,
       });
+      const office = createOffice({ ...door, camera, low, at: () => walk.position, still, fighting: () => mp.fighting }, deeds.enter);
       const openHomes = putHomes(root, door);
       const cards = officeWindow(scene);
       const line = hubLine(root);
@@ -130,21 +137,22 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         mp,
         /** The homes' doors, and the office's with them */
         deeds: {
-          prompts: () => [...deeds.prompts(), officePrompt(walk.position, camera)],
+          prompts: () => (office.inside() ? office.prompts() : [...deeds.prompts(), officePrompt(walk.position, camera)]),
           use(id: string) {
             const n = cardHome(id);
-            if (id !== OFFICE_DOOR.id && !n) return deeds.use(id);
+            if (id !== DESK_ID && !n) return office.use(id) || deeds.use(id);
             const from = { ...walk.position };
-            openHomes(() => walking() && walk.onFoot && stayedPut(from, walk.position), n);
+            openHomes(() => still(from), n);
             return true;
           },
           frame(on: boolean) {
             const inside = deeds.frame(on);
+            office.frame(inside && office.inside());
             cards(walk.position, on && !inside);
             line(mp.connected, inside);
             return inside;
           },
-        } satisfies Deeds,
+        } satisfies Doors,
       };
     },
   };

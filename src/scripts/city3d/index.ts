@@ -121,7 +121,7 @@ import type { Tube } from './tube3d';
 import { HALL_Y, PLAT_DOOR, PLAT_Y, SOUTH_STATIONS, lineAt } from './southline';
 import type { SkyLiftUI } from './skylift-ui';
 import { flatDoors, setFlatOpen, skyLiftDoors } from './southsky';
-import type { Deeds } from './deed-ui';
+import type { Doors } from './netparts';
 import { LOAD_PAD, inComplex, setComplexOpen, setCxSave } from './complexplan';
 import { FLAT, setDeckLook } from './southblocks';
 import type { Lot9Story } from './lot9story3d';
@@ -1170,7 +1170,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const canvas = renderer.domElement;
 
   // The homes a deed opens (deed-ui.ts, docs/deeds-plan.md: this branch's experiment only), made once walk mode exists
-  let deeds: Deeds | null = null;
+  let deeds: Doors | null = null;
 
   /* ---------- Walk mode ---------- */
   // The metro's station card and rides (made once walk mode exists; its doors are walk mode's prompts)

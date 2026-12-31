@@ -3,7 +3,8 @@
 > The deeds experiment's branch only ([deeds-plan](deeds-plan.md)): Phases 4 and 5 of it, in more detail. Asked for by the owner,
 > 2026-12-28: a menu "where players can view the homes available and their prices", a Buy button that opens the home's own page on
 > Mintra, and an estate agent's in the city. **Steps 1 and 2, the menu and the office, are built (the owner's "Build the menu" and
-> "Use Page Turners", 2026-12-31), a preview: the menu is on `emporium-estate`, the office isn't yet. The rest waits for the owner.**
+> "Use Page Turners", 2026-12-31), a preview, and on `emporium-estate`. The office's inside (step 2c) is built, not live. The rest waits
+> for the owner.**
 
 ## In four lines
 
@@ -22,7 +23,7 @@
 - Mintra's fee is 0% on a sale in PLS. A sale in its own token carries 1.5%. A creator's royalty can be set, up to 10% through
   Mintra, and can only go down after.
 - The listings are in a public contract (Marketplace V2), so the game's server should be able to read a price from PulseChain itself.
-  **Not tried:** this workspace can't reach PulseChain. No price service of Mintra's own is in its docs.
+  **Not tried:** nobody has read one yet (PulseChain itself answers from the workspace since 2026-12-31). No price service of Mintra's own is in its docs.
 - Mintra's terms: 18 or over, and not under sanctions.
 
 ## Buying
@@ -107,9 +108,18 @@ with a desk can come later.
   within 30 of it), both reached from `netparts.ts`: a build with no game server has the sign and a bare board, no door.
 - [x] **2b. Polish, round 1** (the owner's "Build round 1, then put it all live together", 2026-12-31): stood at the window, the card
   he looks at is the prompt, by its address, and opens that home's page (`cardLookedAt()`); "Price to come" for the noughts; the A-board
-  moved off the window to the pillar, the office's name on it; and online the hub's top line says "Online: you can still be hit"
-  (or "safe in here", in a home), not "Paused". Later rounds, the owner's to ask for: 2, an inside, safe as the homes are; 3, a show
-  home anyone can look round. Safe at the office's door was offered: not taken, so PvP is everywhere still.
+  moved off the window to the pillar, the office's name on it; live on `emporium-estate` the same day; and online the hub's top line says "Online: you can still be hit"
+  (or "safe in here", in a home), not "Paused". Rounds 2 and 3 are steps 2c and 2d. Safe at the office's door was offered: not taken, so PvP is everywhere still.
+- [x] **2c. The inside, round 2** (built 2026-12-31, the owner's "Build round 2 with your picks once round 1 is live"; not live). The door
+  fades him into a room of its own under the shop, as the homes' do: the sixteen homes big on the side walls (look at one, Use, its
+  page), a model of Endswood with every home on it (look at one, Use, the way marked), the four colour schemes on a board, a sofa, and
+  **Marnie Lark** behind the desk, which opens the menu. Open to everybody, no wallet needed; no prices on the walls. The owner's
+  picks, all A: the door goes in (the window's cards and the hub's Map tab still open the menu); Marnie, made up; **the door's shut
+  for 10 s to anybody who's fired, hit out or been hurt**, so nobody runs in out of a fight; and 3 s of protection on the way out,
+  ended by a shot. Those two are the server's (`pvp-sim.ts` `mayHide()`, `cameOut()`; `room.ts` `input()`), tried with two scripted
+  players on the server run here. Players in there see each other. The room's 10 draws, Marnie among them (136 in all on a phone).
+- [ ] **2d. A show home, round 3** (the owner's "Build round 3 with your picks straight after round 2", 2026-12-31): behind a door in the
+  office, the homes' own inside, open to everybody; a paint chart that repaints it for whoever's looking.
 - [ ] **3. Linking all sixteen** (instead of the deeds desk's one at a time): one setting, the collection's address. The numbers are
   settled, so that ties every home at once. The server checks each NFT is there and named as its home before it counts.
 - [ ] **4. Real prices and links:** the server reads the listings, keeps the answers a minute or two, and makes the links. Tried on

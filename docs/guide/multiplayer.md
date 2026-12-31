@@ -94,12 +94,19 @@ keep it up to date when what it describes changes.
   homethumbs`, off the NFT cards). A preview: who holds what is made up, a home for sale says "Price to come", its Mintra buttons go nowhere. *Take me
   there* is a waypoint (`hubHooks.map.pin()`, which takes a spot and a name).
 - **The homes' office** (the same plan's step 2), Endswood Homes on the High Road (`shop-16`, the trade `homes` in `highroaddress.ts`): its
-  door's prompt opens the menu (`netparts.ts` joins it to the deeds' `prompts()` and `use()`), its window's cards are
+  door goes inside (below; `netparts.ts` joins it to the deeds' `prompts()` and `use()`), its window's cards are
   `homewindow.ts` (one mesh, one picture, `src/assets/homes-window.webp`, `npm run homethumbs`), drawn within 30 of it once the street's
   own chunk is in. `homeoffice.ts` writes its door and windows down rather than read the street's data (the test holds the two together),
   and nothing lazy but `netparts.ts` imports it, so it stays out of the boot. `netparts.ts` adds its place to `PLACES` as it
   loads, before the save is read. Stood at a window, the prompt is the card he's looking at (`cardLookedAt()`, off the camera), and opens
   that home's page. Its A-board (`BOARD`; the street's, by the pillar) has its name from the same picture as the cards.
+- **The office's inside** (the same plan's step 2c): `officerect.ts` where it is (all the server needs: `homeInside()` says
+  `homes:office` in it), `officeroom.ts` its layout, what he's looking at (`lookedAt()`: a picture, or a house on the model) and Marnie's
+  lines, `officeroom3d.ts` its drawing (a chunk loaded with the first visit; its pictures one sheet, `homes-room.webp`, half the size on
+  phones: `npm run homethumbs`), `office-ui.ts` the door, the prompts and the way out, through the homes' own fade and camera
+  (`deed-ui.ts` `enter()`). `roompaint.ts` is the painting it shares with the homes' rooms. Safe as a home is, but anyone can go in,
+  so the server keeps out whoever's in a fight (`PVP.hideAfter`) and protects whoever comes out (`cameOut()`); the page only says so
+  (`multiplayer.ts` `fighting`).
 - **The hub's top line** (`hubLine()`, `netparts.ts`): "Paused" in the solo city; in a city with others "Online: you can still be hit", or
   "safe in here" in a home a deed opens. Nothing pauses for the others while a menu's open.
 - **On the homes' Workers alone** (`emporium-estate`, `emporium-test`) a player logged in with a wallet may type a screen name, nobody else's
