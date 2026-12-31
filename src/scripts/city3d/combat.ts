@@ -40,21 +40,24 @@ import type { ClientMsg, MeRow, NetEvent } from '../net/protocol';
 import { MOVES, type MoveId } from './fight-moves';
 import { SKINS, buildGun, gunSpec, type Gun, type SkinId } from './guns';
 import { holdGun, newStance } from './stance';
-import { FIT, RELOAD_CUES } from './gunfit';
+import { FIT, RELOAD_CUES, type ReloadCue } from './gunfit';
+import { heardAt, type Heard } from './finish';
+import { SHOT_CARRIES } from './gunsound';
 import { ADS, RECOIL, recoilAt } from './gunfeel';
 import type { Outfit, Pose } from './character';
 import { createViewmodel, type ViewState } from './viewmodel';
 import { gunMods, ownsGun } from './tycoon';
 import { applyGunMods } from './catalog';
+import { PVP, type BodyHit, type V as Point } from './pvp-sim';
 import type { GameDeps } from './ui';
 
 export { DUMMIES };
 
 export type Sfx =
   | 'shot' | 'shotSmg' | 'shotShotgun' | 'shotDmr' | 'shotRevolver' | 'shotBurst' | 'shotLmg'
-  | 'empty' | 'magout' | 'magin' | 'bolt' | 'hit' | 'hitMetal' | 'down' | 'boom' | 'gear' | 'draw' | 'holster' | 'unlock' | 'bump' | 'door'
+  | 'empty' | ReloadCue | 'shell' | 'pump' | 'hit' | 'hitMetal' | 'down' | 'boom' | 'gear' | 'draw' | 'holster' | 'unlock' | 'bump' | 'door' | 'houseDoor'
   /** The traffic's horn (a car held up by you: life.ts, traffic.ts); a bus's doors, a boat's horn and thunder (city life plan, Phase 4) */
-  | 'horn' | 'doors' | 'boatHorn' | 'thunder'
+  | 'horn' | 'doors' | 'boatHorn' | 'thunder' | 'rumble'
   /** The city's game: buying, upgrading, levelling up, missions, the kart park's countdown and finish */
   | 'buy' | 'denied' | 'upgrade' | 'levelup' | 'mission' | 'countdown' | 'go' | 'finish'
   /** The kart park: boosts, hits taken and landed, the shield, the item roulette and a throw, drifts and their sparks, the jump, the shortcut's gravel, beating your ghost */
@@ -69,6 +72,8 @@ export type Sfx =
   | 'golfDrive' | 'golfClap'
   /** The Emporium's retro museum and skill alley (Phase 10): square-wave chips, a blip, a hit, a score, a loss, a power-up */
   | 'chipBlip' | 'chipHit' | 'chipScore' | 'chipLose' | 'chipPower'
+  /** Online PvP: a round into someone, into you, a body coming apart, a neck snapped, somebody running close by, a cry when they're hit and when they die */
+  | 'flesh' | 'hurt' | 'gib' | 'neck' | 'step' | 'grunt' | 'death'
   /** Tallow Row (docs/lot9-story-plan.md Phase 2): a gas lamp catching, water dripping, its slow bell */
   | 'lampOn' | 'drip' | 'rowBell';
 
@@ -81,14 +86,22 @@ export interface CombatDeps {
   ground: number;
   /** Distance along the ray to the first building or the ground */
   rayWorld(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
-  /** `gain` 0..1 for sounds from further away (other players) */
-  sfx(kind: Sfx, gain?: number): void;
+  /** `gain` 0..1 for sounds from further away (other players); `from`, where from */
+  sfx(kind: Sfx, gain?: number, from?: Heard): void;
   /** The city's game: the save says which guns are bought and what mods they carry (made after walk mode; only read once walking) */
   game: GameDeps;
   /** One of your takedowns (XP and counters for the city's game); `hand`, with his fists (brawl.ts) */
   onTakedown(kind: TargetKind, hand: boolean): void;
   /** The third-person gun's pivot, where the stand-in made it already (combat-lazy.ts: it's parented to Degen's chest before this chunk is in) */
   pivot?: THREE.Group;
+}
+
+/** Online: the other players as drawn, so our own shots stop on them before the server says so (remote.ts) */
+export interface Foes {
+  hit(from: THREE.Vector3, dir: THREE.Vector3, max: number): (BodyHit & { id: string }) | null;
+  aims(): Iterable<Point>;
+  /** How far a shot gets before a parked car stops it (cover.ts) */
+  cover(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
 }
 
 const ME = 'me';
@@ -287,6 +300,8 @@ export function createCombat(d: CombatDeps) {
   let held: { until: number; weapon: WeaponId; armed: boolean } | null = null;
   /** Online: the server's drone clock at the last snapshot */
   let serverPose: { pt: number; at: number } | null = null;
+  /** Dead (online): no gun drawn, fired or swapped until he's back */
+  let down = false;
   const hold = () => {
     if (net) held = { until: performance.now() + 1000, weapon: me.weapon, armed: me.armed };
   };
@@ -671,7 +686,7 @@ export function createCombat(d: CombatDeps) {
           vm.kick(Math.min(2.4, 0.7 + w.kick * 30));
         }
         tracer(e.to, e.dist);
-        if (e.target === null && e.dist < w.range) {
+        if (e.target === null && !e.foe && e.dist < w.range) {
           const few = w.pellets > 1;
           burst(e.to, few ? 2 : 5, ['#ffe9a8', '#ffb347'], 2.2, 1, true, 0.22);
           burst(e.to, few ? 1 : 4, ['#9a96b8', '#7a7590', '#b5b2c6'], 0.9, 1.4, false, 0.7);
@@ -722,8 +737,8 @@ export function createCombat(d: CombatDeps) {
         lastReload = 0;
         // A shell at a time: each push, and the pump when it's done or stopped by a shot
         if (e.player === ME && FIT[me.weapon].reload === 'shells') {
-          if (e.phase === 'shell') d.sfx('magin');
-          else if (e.phase === 'stop' || e.phase === 'done') d.sfx('bolt');
+          if (e.phase === 'shell') d.sfx('shell');
+          else if (e.phase === 'stop' || e.phase === 'done') d.sfx('pump');
         }
         break;
       case 'armed':
@@ -791,7 +806,7 @@ export function createCombat(d: CombatDeps) {
           if (g.position.y < d.ground + 0.1) {
             burst(g.position, 18, ['#ffb347', '#ff6a2f', '#ffe9a8'], 3, 1.2, true, 0.6);
             burst(g.position, 10, ['#3a3a48', '#5a5a68'], 1.2, 1.5, false, 1.2);
-            if (camera.position.distanceTo(g.position) < 30) d.sfx('boom');
+            if (camera.position.distanceTo(g.position) < 30) d.sfx('boom', 0.5);
             L.fall = null;
             g.visible = false;
           }
@@ -831,7 +846,7 @@ export function createCombat(d: CombatDeps) {
    */
   function draw(id: WeaponId) {
     applyMods();
-    if (!guns().includes(id) || !owns(id)) return false;
+    if (down || !guns().includes(id) || !owns(id)) return false;
     if (!me.geared) {
       sim.equip(ME, id);
       net?.send({ t: 'kit', l: guns(), w: id, m: netMods() });
@@ -918,7 +933,7 @@ export function createCombat(d: CombatDeps) {
     },
     /** Take a gun at the store counter (the same one again refills its ammo) */
     equip(id: WeaponId) {
-      if (!owns(id)) return false;
+      if (down || !owns(id)) return false;
       applyMods();
       sim.equip(ME, id);
       net?.send({ t: 'equip', w: id, m: netMods(), l: guns() });
@@ -957,7 +972,7 @@ export function createCombat(d: CombatDeps) {
      * through them (1 next, -1 previous). Each gun keeps its own ammo.
      */
     swap(to: WeaponId | 1 | -1 = 1) {
-      if (!me.geared) return false;
+      if (down || !me.geared) return false;
       const list = guns();
       let id: WeaponId | undefined;
       if (typeof to === 'string') id = list.includes(to) ? to : undefined;
@@ -976,6 +991,7 @@ export function createCombat(d: CombatDeps) {
       return true;
     },
     toggleHolster() {
+      if (down) return;
       applyMods();
       // Not geared up yet: G draws from the loadout (the gun he carried last, or gun 1)
       const k = guns();
@@ -991,6 +1007,28 @@ export function createCombat(d: CombatDeps) {
       sim.setArmed(ME, !me.armed);
       net?.send({ t: 'arm', on: me.armed });
       hold();
+    },
+    /** He's dead, or back: the gun out of his hands, and nothing drawn until then */
+    setDown(on: boolean) {
+      if (on) {
+        trigger = touchFire = pulled = false;
+        sim.setArmed(ME, false);
+        held = null;
+      }
+      down = on;
+    },
+    /** One of your shots on another player, as the server has it */
+    foeHit(at: THREE.Vector3, damage: number, kill: boolean) {
+      hitT = 0.15;
+      const from = heardAt(d.camera, at);
+      d.sfx('flesh', 1, from);
+      if (!kill) d.sfx('grunt', 1, from);
+      showNumber(at, damage, kill);
+    },
+    foeKilled(label: string, streak: number) {
+      killT = 0.3;
+      popup(`+${PVP.kill}`, label);
+      if (streak >= 2) popup(STREAKS[Math.min(streak, 5)] || `x${streak}`, `x${streak} kills`, 'is-streak');
     },
     trigger(on: boolean, touch = false) {
       if (touch) touchFire = on && me.armed;
@@ -1120,12 +1158,13 @@ export function createCombat(d: CombatDeps) {
      * Multiplayer on (a link to the server) or off (null). Online, the server
      * decides hits, health, ammo and score; this browser predicts its own shots.
      */
-    setNet(link: { send(m: ClientMsg): void } | null, onSkin: ((id: SkinId) => void) | null = null) {
+    setNet(link: { send(m: ClientMsg): void } | null, onSkin: ((id: SkinId) => void) | null = null, foes: Foes | null = null) {
+      down = false;
       net = link;
       held = null;
       serverPose = null;
       requestSkin = onSkin;
-      sim = createSim({ ground: d.ground, rayWorld: d.rayWorld, authority: !link });
+      sim = createSim({ ground: d.ground, rayWorld: d.rayWorld, authority: !link, ...(foes ? { foe: (_, from, dir, max) => foes.hit(from, dir, max), foeAims: () => foes.aims(), cover: (_, from, dir, max) => foes.cover(from, dir, max) } : {}) });
       me = sim.addPlayer(ME);
       me.weapon = profile.weapon;
       // A fresh sim knows no mods: the save's are read again on the next frame
@@ -1182,7 +1221,8 @@ export function createCombat(d: CombatDeps) {
           const weapon = WEAPON_IDS[e[9]] ?? 'rifle';
           tracer(to, 0, start);
           if (e[8] === -1 && to.distanceTo(camera.position) < 40) burst(to, e[10] ? 1 : 4, ['#ffe9a8', '#ffb347'], 2.2, 1, true, 0.22);
-          if (e[10] === 0 && dist < 45) d.sfx(SHOT_SOUND[weapon], Math.max(0.08, 1 - dist / 45) * 0.7);
+          // Heard from where it was fired, further off than it can hit (gunsound.ts)
+          if (e[10] === 0 && dist < SHOT_CARRIES) d.sfx(SHOT_SOUND[weapon], 0.8, heardAt(camera, start));
         } else if (e[0] === 'h') {
           onEvent({ type: 'hit', player: who, target: e[2], damage: e[3], at: new THREE.Vector3(e[4], e[5], e[6]), hp: e[7] });
         } else if (e[0] === 'k') {

@@ -212,3 +212,10 @@ test("the page never loads the server's rule or its list of homes, and only a bu
   // (nothing here may ask a wallet for anything)
   assert.ok(!/eth_|wallet|sendTransaction/i.test(read('deed-ui.ts').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')));
 });
+
+test('online, a home is safe: on the server nobody in one shoots, punches, throws, or is hurt', () => {
+  const room = readFileSync('server/src/room.ts', 'utf8');
+  assert.match(room, /if \(!me \|\| indoors\(me\.pos\)\) return \[\];/);
+  assert.match(room, /if \(!s \|\| indoors\(s\) \|\| indoors\(p\.pos\)/);
+  assert.equal(room.match(/\|\| indoors\(p\.pos\) \|\| !this\.(pvp\.open|allow)\(/g)?.length, 3, 'shots and fists, a blast, a throw');
+});

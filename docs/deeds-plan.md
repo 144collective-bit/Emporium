@@ -377,10 +377,16 @@ its holder; visitors by invitation.
   doors and log-ins as before, names off, and of two players in one city, the one who went down to Tallow Row and walked
   along it was where the other's browser was told. `main` has one newer change (its faster start's last polish), not in.
 - 2026-12-28: the owner's "Plan Phase 3". Written as [deeds-check-plan](deeds-check-plan.md), with six questions. Nothing built.
+- 2026-12-28: joined with the `multiplayer` branch (the owner's "Homes into multiplayer"): PvP, grenades and the kill
+  leaderboards in one build with the homes. The server starts `multiplayer`'s way (`server/src/door.ts`: a city loads as
+  its room opens), as PvP needs the city's own ground and places; the packed walls went. A home is safe: nobody inside
+  one hurts anyone, or is hurt. On `emporium-test` the same day.
 - 2026-12-28: the owner's "Accept all six and build". Phase 3 built and tried here against a pretend PulseChain; not deployed.
 - 2026-12-28: the owner's "Deploy emporium-estate". Phase 3 out, its start 18 ms. On the live address: the login names
   PulseChain, `bungalow-14` says nobody holds it (no `DEEDS_TEST` yet), the made-up homes as before. For the first minute
   the old version still answered now and then. PulseChain itself hasn't been asked yet: that starts with the owner's setting.
+- 2026-12-28: Phase 3 brought into `multiplayer`. `emporium-test` keeps made-up holders for all its homes; only
+  `emporium-estate` asks PulseChain.
 - 2026-12-28: before making any NFTs the owner asked for a picture of each home and an address for it. Homes only for now, the
   sixteen bungalows first ([home-cards-plan](home-cards-plan.md)): number plates, addresses, sixteen cards and their words made
   for the owner to approve. Nothing uploaded, minted or deployed.
@@ -389,6 +395,8 @@ its holder; visitors by invitation.
   address all sixteen doors say their address, inside 320 px; the homes' answers as before. PulseChain still not asked: no `DEEDS_TEST`.
 - 2026-12-28: the owner looked round the sixteen homes on the live site: "All looks right". Next, one NFT the owner already holds
   linked to `bungalow-14` (`DEEDS_TEST`, the owner's to type in).
+- 2026-12-28: the addresses, number plates and cards brought into `multiplayer`. It has its own fix for the server's slow start
+  (`server/src/door.ts`, `scripts/bake-server.mjs`), so `serverwalls.mjs`, `net/walls.ts` and their test stay out of it.
 - 2026-12-28: before linking a real NFT the owner asked for an estate agent's: a menu of homes and prices, Buy on Mintra, and an
   office in the city. Written as [estate-agent-plan](estate-agent-plan.md), with seven questions. It takes in Phases 4 and 5. Nothing built.
 - 2026-12-31: the owner: "Build the menu". Endswood Homes built as [estate-agent-plan](estate-agent-plan.md)'s step 1, a preview with made-up owners and

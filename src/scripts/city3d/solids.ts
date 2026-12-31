@@ -383,8 +383,6 @@ export const SOLID_GRID = new BoxGrid(SOLIDS);
 export const CAMERA_GRID = new BoxGrid([...SOLIDS, ...CAMERA_ONLY, ...(DECK_CAMERA as Box[])]);
 /** What bullets stop on */
 const SHOT_GRID = new BoxGrid([...SHOT_SOLIDS, ...CAMERA_ONLY, ...SHOT_COVER]);
-/** Everything bullets stop on (the game server's walls are packed from it: wallsfrom.ts) */
-export const SHOT_BOXES = (): readonly Box[] => SHOT_GRID.boxes;
 /** Every grid that holds the solids (walk.ts adds the car's, which leaves out the turntable) */
 export const SOLID_GRIDS: BoxGrid[] = [SOLID_GRID, CAMERA_GRID, SHOT_GRID];
 

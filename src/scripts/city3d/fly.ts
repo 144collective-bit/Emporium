@@ -54,7 +54,7 @@ export interface FlyDeps {
   traffic(): { kind: AircraftKind; pose: Pose }[];
   sfx(kind: Sfx, gain?: number): void;
   /** The engine's voice: revs 0..1, negative for off */
-  aero(kind: 'prop' | 'jet' | 'heli', revs: number): void;
+  aero(id: PlaneId, revs: number): void;
   bounds: Box;
 }
 
@@ -64,7 +64,6 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const KMH = 1.8 * 3.6;
 const METRES = 1.8;
 const MODEL: Record<PlaneId, ModelKind> = { prop: 'prop', bizjet: 'bizjet', heli: 'heli', fighter: 'fighter', chopper: 'utility' };
-const VOICE: Record<PlaneId, 'prop' | 'jet' | 'heli'> = { prop: 'prop', bizjet: 'jet', heli: 'heli', fighter: 'jet', chopper: 'heli' };
 /** The nose camera: just ahead of the nose (forward, up), clear of the propeller and the rotor */
 const NOSE: Record<PlaneId, [number, number]> = { prop: [3.05, 1.2], bizjet: [4.7, 1.25], heli: [2.05, 1.2], fighter: [5.3, 1.5], chopper: [3.1, 1.5] };
 /** Where Degen climbs out: forward along the left side, clear of the fuselage or the skids (the jet's by its ladder,
@@ -344,7 +343,7 @@ export function createFly(d: FlyDeps) {
       root.classList.remove('is-driving', 'is-flying');
       delete root.dataset.plane;
       setPedals(false);
-      d.aero(VOICE[craft.id], -1);
+      d.aero(craft.id, -1);
       d.sfx('door');
       // Out of the left side by the door if there's room, else the right, behind or ahead
       const [u, side] = DOOR[craft.id];
@@ -373,7 +372,7 @@ export function createFly(d: FlyDeps) {
       root.classList.remove('is-driving', 'is-flying');
       delete root.dataset.plane;
       setPedals(false);
-      d.aero(VOICE[craft.id], -1);
+      d.aero(craft.id, -1);
       // (on a joyride it goes back to its stand, and yours stays where you left it)
       if (borrowed) return giveBack();
       craft = dress('own', p, home(p.model));
@@ -432,7 +431,7 @@ export function createFly(d: FlyDeps) {
       }
       const status = T.kind === 'heli' ? (s.ground ? (s.spool < 0.7 ? 'Rotor' : 'Ready') : Math.hypot(s.vx, s.vz) > 2 ? 'Flying' : 'Hover') : s.ground ? (s.speed > T.rotate * 0.6 ? 'Rotate' : 'Taxi') : s.y > CEILING - 2 ? 'Ceiling' : 'Flying';
       if (stateEl.textContent !== status) stateEl.textContent = status;
-      d.aero(VOICE[craft.id], T.kind === 'plane' ? Math.min(1, 0.1 + s.spool * 0.62 + (Math.abs(s.speed) / T.top) * 0.28) : Math.min(1, s.spool * 0.82 + (Math.abs(s.vy) / T.climb) * 0.1 + (Math.abs(s.speed) / T.top) * 0.1));
+      d.aero(craft.id, T.kind === 'plane' ? Math.min(1, 0.1 + s.spool * 0.62 + (Math.abs(s.speed) / T.top) * 0.28) : Math.min(1, s.spool * 0.82 + (Math.abs(s.vy) / T.climb) * 0.1 + (Math.abs(s.speed) / T.top) * 0.1));
 
       // Cameras
       lookIdle += dt;

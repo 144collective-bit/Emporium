@@ -37,7 +37,7 @@ keep it up to date when what it describes changes.
   players in their vehicles. What you're in goes to the room as a `veh`
   message (protocol.ts `Vehicle`: kind, model, paint; `cleanVehicle()` on
   the server, the ids from `vehicleids.ts`, DOM-free; `PlayerInfo.veh`;
-  `PROTOCOL` 5), and in a vehicle the controls carry its place and heading
+  `PROTOCOL` 5; 6 since PvP, 7 since grenades, 8 with the homes, 9 with the finishing move, 10 with parked vehicles), and in a vehicle the controls carry its place and heading
   (`walk.netState()`, `vehFace()` / `faceYaw()`, an aircraft's height and
   `FLAG.gear`). `remoteveh.ts` draws it from their snapshots: the car
   steering and braking, the bike leaning with its rider, the kart with its
@@ -47,22 +47,31 @@ keep it up to date when what it describes changes.
   snapshots (`jumped()`) is drawn as a jump. Check it on a local Worker:
   build with `PUBLIC_GAME_SERVER=http://localhost:8787`, run `wrangler dev`
   in `server/` with `ALLOWED_ORIGINS` set to it (and without the config's
-  `build` step).
+  `build` step, so run `node scripts/bake-server.mjs` first).
+- **Kill leaderboards** (the owner's picks, 2026-12-27): Today, This week and
+  All time in the hub's Online tab while you're online: ten places by kills,
+  with deaths and the best streak (kills in one life), and your own row
+  wherever it is. A day ends at midnight UTC, a week with Sunday; no prizes.
+  Kills of the same player count `SAME_MAX` (5) times a day, so nobody farms a
+  friend (deaths always count). What both sides share is `net/boards.ts`;
+  the counting is `server/src/boarddb.ts` (SQL, tested on Node's own SQLite in
+  `tests/boards.test.ts`), kept by the one `Boards` Durable Object
+  (`boards.ts`). A room sends it kills, leavers and new names every 5 s and
+  before anyone reads a board (`tell()` in `room.ts`); players are known there
+  by their profile's key, which never goes to a browser. The view is
+  `boards-ui.ts` with `boards.css`, in the multiplayer's chunk; it asks only
+  while it's on screen, every 10 s.
 - The plan and decisions are in `docs/multiplayer-plan.md`; keep it up to
-  date. Phase 1 (hangout, player profiles, shared target practice) is built;
-  leaderboards and south-bank PvP come next.
+  date. Phase 1 (hangout, player profiles, shared target practice) and PvP's
+  first version and the kill leaderboards are built.
 - The game server lives in `server/` (Cloudflare Worker + Durable Objects:
   Lobby, Room per city of 16, Profile per player, Accounts for wallet
-  logins). See `server/README.md`.
+  logins, Boards for the kill leaderboards). See `server/README.md`.
   The server decides hits, scores and profiles; browsers only predict their
   own shots. New rules go in `combat-sim.ts` (shared), never only in the view.
 - Shared code the server bundles must stay free of DOM and scene code:
-  `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`. On the deeds
-  experiment's branch the server doesn't load `solids.ts` or any of the
-  city's ground: it reads them ready made (`net/walls.ts` `openWalls()`,
-  packed by `city3d/wallsfrom.ts` when it's built, `npm run server:walls`),
-  as working them out took it 13 seconds to start and Cloudflare allows
-  one. What a shot meets is `shotray.ts`, run by both.
+  `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`. What a shot
+  meets is `shotray.ts`, which `solids.ts` `rayBoxes()` runs.
   The server's type check (`npm run check --prefix server`, in the "Deploy
   game server" Action) follows type-only imports too: a rules file names a
   type from a drawing file's neighbour, never the drawing file (a crowd's
@@ -70,9 +79,9 @@ keep it up to date when what it describes changes.
   `server/src/env.d.ts` declares the `import.meta.url` that `baked.ts` reads.
   `src/scripts/net/protocol.ts` is the wire format; bump `PROTOCOL` when it
   changes incompatibly.
-- **On the deeds experiment's branch** the city's online parts are one chunk (`netparts.ts`: the switch, multiplayer, the
-  homes' doors, the wallet card's hooks), and the page's wallet start another (`walletstart.ts`).
-- **A home with a deed** (the same branch, `docs/deeds-check-plan.md`): the page sends its login to `GET /deeds/door` and gets
+- **On the branch with the homes** the city's online parts are one chunk (`netparts.ts`: the switch, multiplayer, the
+  homes' doors), and the page's wallet start another (`walletstart.ts`).
+- **A home with a deed** (`emporium-estate` only, `docs/deeds-check-plan.md`): the page sends its login to `GET /deeds/door` and gets
   one word back (`net/door.ts`, with what each says); `server/src/deeds.ts` proves the login, `chain.ts` reads the NFT's
   holder from PulseChain, `holders.ts` keeps the answer. Never an address in an answer or a log. A wallet is only ever
   asked for its address and a signed login: `wallet.ts` has no payment in it, and asks WalletConnect for no leave to send one.
@@ -84,7 +93,7 @@ keep it up to date when what it describes changes.
   which home and what a home can say in `homesale.ts` (DOM-free); its styles `homes.css`, its pictures `src/assets/homes` (`npm run
   homethumbs`, off the NFT cards). A preview: who holds what is made up, its prices noughts, its Mintra buttons go nowhere. *Take me
   there* is a waypoint (`hubHooks.map.pin()`, which takes a spot and a name).
-- **On the deeds experiment's Worker alone** a player logged in with a wallet may type a screen name, nobody else's
+- **On the homes' Workers alone** (`emporium-estate`, `emporium-test`) a player logged in with a wallet may type a screen name, nobody else's
   (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
   `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also
   logs out everywhere and deletes the profile. Nothing else typed ever shows:
@@ -115,11 +124,16 @@ keep it up to date when what it describes changes.
   player name, rank, lifetime score, the wallet (short) and network, and the
   with New name and Log out. Only the visitor sees their own address; other
   players only see the player name. Logging in needs the city Online.
-- The site only shows the Online pill and the Online / Offline switch when
+- The site only shows the hub's Online tab when
   built with `PUBLIC_GAME_SERVER` (set by the Worker's build). Only pages in
   `ALLOWED_ORIGINS`
   (`server/wrangler.jsonc`) can connect.
-- **The Online / Offline switch** (`online.ts`, `[data-online-switch]` in the
+- **Nobody plays alone** on a site with a game server (the owner's call, 2026-12-28: `SOLO` in `net/solo.ts`, false; true
+  brings it all back): Single player, the switch below and the Online tab's Leave are hidden, and an Offline remembered
+  from before counts for nothing. With no switch to show it, a player who loses his city is told (`lostNote()`, a toast
+  that stays till he's back): a dropped connection rejoins by itself, full cities are tried every 10 s, and what the
+  server closed on purpose (another tab) waits for the Online tab's Rejoin.
+- **The Online / Offline switch**, while `SOLO` is true (`online.ts`, `[data-online-switch]` in the
   mode header, remembered as `degen-city-online-v1`, online by default) is
   one choice for the whole city. Online: walking joins the shared city
   (`multiplayer.ts` connects only while walking). Offline: solo walking, and
@@ -128,5 +142,128 @@ keep it up to date when what it describes changes.
   unreachable. It reads "On / Off" up to 900px wide; up to 420px only the
   current side shows (a tap flips it) and City / Walk are icons, so
   the mode header keeps the title.
-- PvP will only ever happen across the river (south bank), in the Fight
-  Club's ring; the city north of the bridges stays a safe hangout.
+- **A quicker way in** (2026-12-30, about 14.5 s to 12 on a machine with no
+  graphics card): the city's files are named in the page's head, so they come
+  beside the page's script (`scripts/preload-city.mjs`); the page asks the
+  server for `/health?city` as it opens, which opens the next player's city
+  (`door.ts` `ready()`) before he joins; and behind the title screen it's his
+  street in The Trenches that's built and drawn, not Degen's house or the City
+  view, with every other district after it (`makeReady()`, index.ts). Leaving
+  that hidden drawing out altogether was tried: the wait came back as a 2.5 s
+  freeze just after he's in.
+- **A part missing in an update** (2026-12-30): for some seconds after a
+  deploy a file can answer 404 (24 s on the test server, old and new page
+  taking turns). While the city loads, the page reloads to pick it up
+  (`Base.astro`'s head), but only once `ready()` has fetched the page as it is
+  now and every file it names; till then it asks every 2 s and says the city
+  is being updated. Once the 3D city is up (`data-view="3d"`),
+  the part is asked for again instead: every `import()` goes through Vite's
+  preload helper, which `scripts/retry-load.mjs` changes in the build to call
+  the page's `__cityLoad`. In the city it tries for half a minute, then its
+  caller hears it failed (`lazy.ts`'s toast; a district is asked for again);
+  stepping in, for 7.5 s, then the page may reload. Nobody in the city is ever
+  reloaded for a missing file. Before, a check joining as the estate updated was
+  put back to the loading screen 2 s after getting in.
+  `tests/reloads.test.ts`. An update of Vite that words its helper another way
+  stops the build (`withRetry()`).
+- **The server's start** (`server/src/door.ts`): Cloudflare turns away a Worker
+  that takes over a second to load, and the city's walls and hills take longer
+  (and crashed it outright without the golf course's baked ground). So a city
+  loads inside its Durable Object as it opens (`City` in `room.ts`), with the
+  site's baked data handed over first (`server/src/baked.gen.json`, written by
+  `scripts/bake-server.mjs` in the server's build; not in the repo). Never import
+  `room.ts`, or anything that loads `solids.ts`, from `index.ts`, the lobby, the
+  profiles or the accounts.
+
+- **Trying a branch**: `emporium-test` (`env.test` in `server/wrangler.jsonc`,
+  `server/README.md` "A test copy") is a Worker of its own, so a test never
+  overwrites the official one or its players. First deployed 2026-12-27, on
+  the owner's go for the test only; the official one stays paused.
+
+## Coming in (the owner's call, 2026-12-28)
+
+What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is true). `index.ts`
+`wake(true)` sets `multi` (and `.is-multi` on the root) for the visit:
+
+- **On a street in The Trenches**, one of the sixteen pavement spots in `trenchstart.ts` (DOM-free,
+  `tests/trenchstart.test.ts`: clear all round, open street ahead, 20 tiles apart). The browser picks its own by the
+  id the server gave it (`startSpot()`), past any with somebody by it; the districts within 40 tiles are loaded behind
+  the loading screen. `?spawn=` still wins. The server brings the dead back to them too when they fall near
+  (`SPAWNS`), and the 3 s of protection counts from the first move heard, not from the loading screen.
+- **First person to start with** (`startWalking()`), every visit; V, R3, the wheel and the View button switch as ever.
+- **No City view**: `stopWalking()` does nothing, the header's City / Walk buttons and "Back to City view" are put away
+  (`pvp.css`), its keys leave Settings, and Esc opens and closes the menu.
+- Getting started's "Head out" counts as done: he's out already.
+- **Other players' shots** are heard from where they're fired, `SHOT_CARRIES` tiles off (gunsound.ts), further than any gun hits.
+- **Hits and deaths are heard** from where they are: the round going in, a grunt from whoever lives, a yell from whoever
+  dies unless it's the head or the neck (`pvp-view.ts`, `combat.ts` `foeHit()`; docs/sound-plan.md "The recordings").
+- **Sound comes on with Play** (the owner's call, 2026-12-29), so somebody running up is heard: the page makes the audio
+  context in that tap, `wake()` hands it to `soundlazy.ts` `start()`. Turned off in Settings it stays off, that visit and
+  the next (`quiet` in the settings record); Settings on the title screen says what Play will do.
+
+## PvP (the owner's call, 2026-12-27: everywhere, full gore)
+
+- Online only: the single-player city has none of it, and `pvp-view.ts`,
+  `gore.ts` and `pvp.css` load only with multiplayer.
+- **The rules are `pvp-sim.ts`'s** (DOM-free, `tests/pvp.test.ts`): the numbers
+  (`PVP`), a body as six boxes (`hitBody()`: limbs x0.75; a car's or an
+  aircraft's box lets half through), the last second of snapshots (`at()`), what
+  comes off (`gore()`), health, deaths and protection (`createPvp()`), where you
+  come back (`pickSpawn()`, among `PLACES` at street level).
+- **The guns against players** are `GUNS` and `landed()` there too (the owner's
+  picks, 2026-12-27), never `weapons.ts`'s damage, which the practice targets
+  go by. Fast kills (hits to the body up close: Rifle 4, SMG 8, Belt Feeder 5,
+  Tri-Tap 5, Hand Cannon 2, Long Shot 2), any bullet to the head kills from any
+  distance, the Street Sweeper kills in one blast within about two tiles (its
+  pellets count double on the head, so a stray one doesn't kill), and each gun
+  weakens past its own distance, measured from the shooter, not the camera.
+- **The server decides** (`room.ts` "Player against player"). The shared sim asks
+  it who a shot meets (`SimOptions.foe`); it looks where the shooter's screen had
+  everyone (`rt` in the controls, at most half a second back), and only allows a
+  hit somebody could see from where the shooter stands (`clearShot()`: the camera
+  looks over walls). Fists are `swing()`. Events: `'w'` a wound, `'d'` a death,
+  `'b'` back; the `spawn` message stands you somewhere. The dead can only talk.
+- **On screen** (`pvp-view.ts`): health, red edges and an arrow to whoever hit
+  you, the kill feed, the death card; `walk.die()` / `rise()` take him out of
+  whatever he's in and stand him up again, the camera on his body meanwhile
+  `deathcam.ts`'s (in this chunk, not the boot's). The wallet card's hooks and the
+  online switch are wired in `multiplayer.ts` for the same reason. Tags go yellow while protected.
+- **Grenades** (the owner's call, 2026-12-28: two each life, refilled when you
+  come back; cars stay as they are). The rules are `grenade.ts`'s (DOM-free,
+  `tests/grenade.test.ts`): the throw (`toss()`), the flight in fixed ticks off
+  walls and over the city's ground (`flyGrenade()`, `grenadeWorld()`), the blast
+  by distance (`BLAST`: death in the open within about four tiles, nothing past
+  8; drawn to match, `BIG` in `nadeview.ts`), what covers you (`exposed()`: a wall saves you, low cover part of you, and a parked car is either, `cover.ts`; it bounces off one too) and
+  what comes off (`blastGore()`). The browser asks (`nade`, on foot only) and the
+  server throws it from where it has you, sends the start (`'g'`), flies it and
+  says where it went off (`'x'`); every browser flies the same one from the same
+  rounded numbers. A blast hurts everyone near it, whoever threw it too (their own:
+  a death, no kill, on the boards as well), and the dummies and drones; never the
+  crowd, traffic or buildings. Weapon `-2` in `'w'` and `'d'`. The last number
+  in a snapshot's `me` is how many you've left.
+- **The finishing move** (the owner's call, 2026-12-28: a neck snapped from behind,
+  whatever their health; the one doing it can be hurt meanwhile). The rule is
+  `finish.ts`'s (DOM-free, `tests/finish.test.ts`), read by the browser to offer it (F,
+  Y or a tap on "Snap neck") and by the server to allow it (`finish()` in `room.ts`):
+  close behind them and facing them where his screen had them, both on foot and on the
+  ground, nothing between, room to stand. Running up to somebody is heard (`stepLoud()`: a sprint from about
+  13 tiles, a run from about 9; walking, crouching and aiming make no sound), a step at a
+  time from `remote.ts`, and from the side they're on by the way you're looking, duller from behind (`heardFrom()`;
+  `sfx()`'s `from` in `sound.ts`, on the ground they're on, `stepOf()` in `footsteps.ts`: a mono speaker, as many phones have, only gets how loud and how dull). `'n'` starts it: the server holds the two where
+  they are, neither can fight, and after 1.5 s it's a death by weapon `-3` (no blood).
+  Either of them killed or gone first: `'u'`, and the other's free; leaving with a hand
+  over your mouth is still a kill. Everyone's screen draws the two with figures of its
+  own (`finishview.ts`), the real ones out of sight; the two in it watch it through
+  `walk.die()`'s hook and are stood up again with `rise()`.
+- **Homes are safe** (`homeInside()`, `deeddoors.ts`): a home's room is under the
+  street, where nothing here stops a shot, so nobody inside one hurts anyone, or is
+  hurt, and no grenade's thrown there (`indoors()` in `room.ts`; `pvp.onFoot`).
+- **Throwing**: B, LB with a gun out and not aiming, or the button by Crouch on a
+  touch screen (`pvp-view.ts` `place()`: over it, beside it on a phone on its side).
+  `keymap.ts` lists it; a build without a game server leaves it out. The arm is
+  `nadeview.ts` `throwArm()`, laid on through `walk.layer` (you) and remote.ts (the
+  others); the fireball, smoke, rubble and scorch are instanced meshes there, no
+  lights. A blast rolls the camera, never turns it. It's heard `BLAST_CARRIES` tiles off, from where it went off (gunsound.ts). Reduced motion: one still puff.
+- **The blood** (`gore.ts`): drops, meat and stains are one instanced mesh each,
+  bodies are figures of their own (8 at once, 3 on phones, 25 s each); a bone is
+  shut to take a limb off. Under reduced motion nothing flies.

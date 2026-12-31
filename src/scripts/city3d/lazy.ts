@@ -6,8 +6,9 @@
  * nothing. `lazy(load, what)` wraps the import: the same promise while it's
  * in flight and once it's in, a toast "Couldn't load <what> · reload" once
  * on a failure, and the next call tries the fetch again (polish plan Phase
- * 4). The page's own `vite:preloadError` handler reloads once for a stale
- * chunk; this is for the rest.
+ * 4). In the city the page has asked for it again for half a minute before
+ * that (`__cityLoad`, Base.astro); before he's in, its `vite:preloadError`
+ * handler reloads for a stale chunk. This is for the rest.
  */
 type Toast = (text: string, ms?: number) => void;
 let toast: Toast | null = null;

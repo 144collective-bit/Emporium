@@ -107,8 +107,13 @@ All in the owner's Meshy account (API), 49 credits:
   the side, skipped), the triangles, the head fit.
 - **Left for later:** a white ring of the shirt's collar shows round his
   neck from behind (his neck is thinner than the code neck the collars
-  fit); bare forearms (the tee) are the code skin tone, his hands Meshy's
-  paler one; his hands still don't close (no finger bones).
+  fit); his hands still don't close (no finger bones). (Bare forearms, the
+  tee, were the code skin tone and his hands Meshy's paler two, with a scrap
+  of the sleeve painted on his picture at each wrist. Since 2026-12-30 his
+  hands and wrists are in one skin, the arms', whatever he wears:
+  `bareShare()`, `evenHands()`. Under a sleeve his wrist is hidden from just
+  above its end, `sleeveEnd()`: it came through the shirt's and the
+  blazer's.)
 
 ## Phase 4: the clothes remade from the owner's model (built 2026-12-26, for the owner's OK)
 
@@ -238,3 +243,38 @@ triangles:
   its 775 KB.
 - **Tests:** `tests/playerfig.test.ts` (the files' reader, which outfits he
   wears as the model, his hands on a wheel and on bars).
+
+## Phase 5: his arms (built 2026-12-30, for the owner's look)
+
+The owner: "they seem too long and hang a little like an ape". Two causes:
+
+- **Too long.** `retarget()` put his joints on the game's, whose arm is 31%
+  longer than the model's own, shoulder to wrist (the forearm 41%), so his
+  hands hung by his knees. Now what's drawn has his own length
+  (`degenarms.ts`, DOM-free): his body and every garment are shortened at
+  rest (`shorten()`), and each frame the drawn arm is worked out from the
+  game's bones (`fitArm()`, `ownArms()`). The bones stay
+  the game's, so guns, wheels, climbs and the first person's arms are as
+  they were. A hand holding on to something (placed by `reachArm()`, on a
+  wall or a rail by `HOLDS`, or with something put in it) is exactly where
+  the game's is: the elbow straightens first, and only what's still out of
+  reach stretches the arm.
+- **Elbows wide.** The idles' actor stands with his elbows out and his hands
+  turned back. `STANCE` (animator.ts) now brings the arms most of the way to
+  hanging by his sides: everyone on the motion capture, other players too.
+
+Everyone else's after his (2026-12-30, "Fix everyone's arms"): other players,
+the crowd, the fighters and Degen with his fists up.
+
+- **The code body** keeps its shapes; the bones it's drawn by shorten them.
+  `degenarms.ts` loads after the boot (with the crowd pack) and hands itself
+  to who draws figures through `ARMS` (skeleton.ts), so a figure made before
+  it's in takes the shorter arms at its next pose.
+- **Fists.** A closed hand that isn't hanging is exactly where the fight has
+  it, so a punch lands on what it hits and a guard is where it was. It's
+  Degen's own model's rule too.
+- **The crowd** has it baked into its rows (`crowdArms()`): walking, standing
+  and talking the arms are free; on a phone, bars, oars or a club the hands
+  are where they were.
+- **Letting go.** A hand put on something close by was left marked as holding
+  after it let go, its arm long for good; `set()` (poses.ts) clears it now.

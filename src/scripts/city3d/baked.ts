@@ -54,7 +54,8 @@ const early = (globalThis as WithEarly).__cityBakedP;
 export const FROM_BUILD: Baked = BAKED_URL
   ? await (early ?? loadBaked())
   : // (the tests: scripts/test.mjs bakes once a run and hands every test file the result, so each doesn't work the
-    // city's data out again; the tests of what's baked, tests/baked.test.ts first, get none and call `make()`)
+    // city's data out again; the tests of what's baked, tests/baked.test.ts first, get none and call `make()`;
+    // the game server's cities are handed theirs the same way: server/src/door.ts)
     ((globalThis as { __cityTestBaked?: Baked }).__cityTestBaked ?? {});
 /** A bake run's record of what each key made (scripts/bake.mjs sets it before loading the modules) */
 const BAKING = (globalThis as { __cityBake?: Map<string, unknown> }).__cityBake ?? null;

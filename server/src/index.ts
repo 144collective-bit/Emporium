@@ -1,7 +1,7 @@
 /*
  * Sector 7 game server (Cloudflare Worker).
  *
- * - GET /health: a quick "ok".
+ * - GET /health: a quick "ok" (`?city`: and the next player's city opened).
  * - GET /play (WebSocket): the Lobby picks a city with room (16 players each,
  *   more cities open as they fill) and the connection is handed to that city's
  *   Room, which runs the game and talks to each player's Profile.
@@ -17,18 +17,20 @@
 import { doorAnswer, testDeed } from '../../src/scripts/net/deeds';
 import type { DoorAnswer } from '../../src/scripts/net/door';
 import { Accounts, bearer } from './accounts';
+import { Boards } from './boards';
 import { Deeds } from './deeds';
 import { Lobby } from './lobby';
 import { Profile } from './profile';
-import { Room } from './room';
+import { Room } from './door';
 
-export { Accounts, Deeds, Lobby, Profile, Room };
+export { Accounts, Boards, Deeds, Lobby, Profile, Room };
 
 export interface Env {
   LOBBY: DurableObjectNamespace<Lobby>;
   ROOMS: DurableObjectNamespace<Room>;
   PROFILES: DurableObjectNamespace<Profile>;
   ACCOUNTS: DurableObjectNamespace<Accounts>;
+  BOARDS: DurableObjectNamespace<Boards>;
   /** The deeds experiment's Worker only */
   DEEDS?: DurableObjectNamespace<Deeds>;
   /** The built website (wrangler.jsonc "assets") */
@@ -55,9 +57,16 @@ export interface Env {
 const allowed = (origin: string | null, env: Env) => !!origin && env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).includes(origin);
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
-    if (url.pathname === '/health') return new Response('ok', { headers: { 'Access-Control-Allow-Origin': '*' } });
+    if (url.pathname === '/health') {
+      // (`?city`: the page has just opened, and the city its player would get opens now, not as he joins)
+      if (url.searchParams.has('city'))
+        ctx.waitUntil(
+          (async () => env.ROOMS.get(env.ROOMS.idFromName(await env.LOBBY.get(env.LOBBY.idFromName('main')).next())).ready())().catch(() => {})
+        );
+      return new Response('ok', { headers: { 'Access-Control-Allow-Origin': '*' } });
+    }
     if (url.pathname === '/play') {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
       if (!allowed(req.headers.get('Origin'), env)) return new Response('Forbidden', { status: 403 });

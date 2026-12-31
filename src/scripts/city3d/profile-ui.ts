@@ -11,6 +11,7 @@
  * that wallet's own profile: it starts fresh, and its look isn't saved over
  * the one this browser keeps for playing as a guest.
  */
+import { SOLO } from '../net/solo';
 import { DEFAULT_LOOK, RANKS, cleanLook, rankFor, type Look } from '../net/profile-data';
 import type { OwnProfile } from '../net/protocol';
 import { lookOutfit, type Outfit } from './character';
@@ -55,7 +56,9 @@ export function createProfileUI(root: HTMLElement, d: { setLook(o: Outfit): void
       ? 'Wallet profile · works in any browser'
       : online
         ? 'Guest profile · this browser only'
-        : 'Go online for a player name';
+        : import.meta.env.PUBLIC_GAME_SERVER && !SOLO
+          ? 'Your player name shows once you’re in a city'
+          : 'Go online for a player name';
   }
 
   /** Apply a look: dress Degen, save it here, and tell the server when online */

@@ -9,15 +9,15 @@ dist/
 # Dev scratch
 scratch/
 
-# The game server's walls, worked out by its build (npm run server:walls)
-server/walls.txt
-
 # Cloudflare dev state
 .wrangler/
 
 # Built site zips (download from the "Build site" Action instead)
 *.zip
 .test-build/
+
+# The game server's copy of the city's baked data (scripts/bake-server.mjs, run by its build)
+server/src/baked.gen.json
 .claude/worktrees/
 
 # The blending plan's review shots at full size (npm run shots; the contact sheets go in docs/blend-shots/)

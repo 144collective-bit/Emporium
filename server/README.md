@@ -1,6 +1,6 @@
 # Degen City game server
 
-The multiplayer server for Degen City: a Cloudflare Worker with four kinds
+The multiplayer server for Degen City: a Cloudflare Worker with five kinds
 of Durable Object. (Plot sales for PLS were retired: district plots are
 bought with Dorras in the city's own game, in the browser.) The same Worker also serves the website
 (a static build) at https://emporium.144collective.workers.dev.
@@ -9,10 +9,13 @@ bought with Dorras in the city's own game, in the browser.) The same Worker also
 | --- | --- |
 | `src/index.ts` | The Worker: `/health`, and `/play` (WebSocket) which asks the Lobby for a city and hands the connection to it. Only pages in `ALLOWED_ORIGINS` (wrangler.jsonc) can connect. |
 | `src/lobby.ts` | One for the whole game: picks a city with a free spot (16 players each; "City 2" opens when "City 1" is full). |
-| `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. |
+| `src/door.ts` | The way into a city: its Durable Object, which loads `room.ts` as it opens (Cloudflare gives the Worker's own start a second). |
+| `src/opening.ts` | A city that fails to load isn't kept shut: the next player in opens it again (`tests/opening.test.ts`). |
+| `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. Player against player: `src/scripts/city3d/pvp-sim.ts`'s rules. |
 | `src/namebook.ts`, `src/namerules.ts` | Typed screen names: who has which, held and blocked ones, reports; and what a name may be. |
 | `src/profile.ts` | One per player: player name, wardrobe look, rifle finish, lifetime score (rank comes from the score). Addressed by a hash of the browser's secret guest token, or of the wallet address once logged in (`src/keys.ts`). |
 | `src/accounts.ts` | One for the game: logging in with a wallet (`/auth/nonce`, `/auth/session`, `/auth/me`, `/auth/rename`, `/auth/logout`). The wallet signs a one-time message (no gas); the session token (30 days, only its hash stored) opens the wallet's profile in the rooms. |
+| `src/boards.ts`, `src/boarddb.ts` | The kill leaderboards: one Durable Object for the whole game, and its counting in SQL (`docs/guide/multiplayer.md`). |
 
 Shared with the site (bundled in): `src/scripts/net/` (protocol, names, ranks,
 wardrobe, emotes, phrases, the sign-in message), `src/scripts/city3d/combat-sim.ts`
@@ -45,6 +48,21 @@ the site is built against that address. With this
 in place, the GitHub Action route below isn't needed (leave its secrets unset
 so only one system deploys).
 
+## A test copy
+
+`emporium-test` (`env.test` in `wrangler.jsonc`) is a Worker of its own at
+https://emporium-test.144collective.workers.dev, for trying a branch before it
+goes to `main`: its own players, cities and accounts, and the official one is
+never touched. **The owner's go, 2026-12-27, is for this one only**: the official
+one stays paused. Either:
+
+- GitHub: *Actions* → **Deploy game server** → *Run workflow*, the branch
+  picked, target `test` (needs the two secrets below); or
+- by hand, logged in to Cloudflare: `npx wrangler deploy --env test` in `server/`.
+
+Then `/health` there should say `ok`. To take it down again:
+`npx wrangler delete --env test`.
+
 ## One-time setup with GitHub Actions instead (the owner)
 
 1. **Create a Cloudflare account** (free) at https://dash.cloudflare.com/sign-up.
@@ -76,15 +94,11 @@ automatically.
 ## The deeds experiment's Worker (this branch only)
 
 `wrangler.estate.jsonc` is a second Worker, **emporium-estate** (`docs/deeds-plan.md`), with an address and storage of
-its own. On this branch the "Deploy game server" Action deploys that one and nothing else: *Actions* → **Deploy game
-server** → *Run workflow* → pick this branch. By hand: `npx wrangler deploy --config wrangler.estate.jsonc`. Always
+its own. On this branch the "Deploy game server" Action deploys `emporium-test` (with the homes) or, target `estate`,
+this one, never the official `emporium`: *Actions* → **Deploy game server** → *Run workflow* → pick this branch. By hand: `npx wrangler deploy --config wrangler.estate.jsonc`. Always
 name the config: a plain `npx wrangler deploy` (or `npm run deploy`) is `emporium`.
 
-**Its start is kept short** (Cloudflare refuses a Worker that needs over a second): the city's walls and ground are worked
-out by its build (`npm run server:walls` at the repo root writes `walls.txt` here, not kept in git) and opened by the
-first room. Never import the city's own `solids.ts` or `terrain.ts` here (`tests/serverwalls.test.ts` checks). Without
-`walls.txt` nothing bundles: run `npm run server:walls` first when working without the config's `build` step. `emporium`'s
-config has no such step, so that Worker can't be built from this branch.
+Its start is kept short as `emporium`'s is (`src/door.ts`; `tests/serverstart.test.ts` checks).
 
 `GET /deeds/door?home=<id>&as=<name>` answers whether a home opens (`src/scripts/net/deeds.ts`), only where
 `DEEDS_PRETEND` is set (made-up holders, `bungalow-0=tester` and so on), so `emporium` never has it.
@@ -132,5 +146,8 @@ Then build the site against it from the repo root:
 ```sh
 PUBLIC_GAME_SERVER=http://localhost:8787 npm run build && npx astro preview
 ```
+
+The server needs the city's baked data (`src/baked.gen.json`): the build makes it; running without the
+config's `build` step, make it with `node scripts/bake-server.mjs` from the repo root.
 
 `npm run check` type-checks the server.

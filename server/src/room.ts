@@ -7,22 +7,33 @@
  *   a jump such as fast travel at most once a second) and snaps impossible
  *   moves back; checks shots start near the shooter and gear-ups happen at a
  *   gun store's counter (the Armoury's, Trench Arms' hatch).
+ * - PvP, everywhere (pvp-sim.ts): shots and fists land on other players where the
+ *   shooter's screen had them (their last second of snapshots is kept), if the
+ *   shooter could see the hit from where they stand; health, deaths, what comes
+ *   off, and coming back a few seconds later at a place nearby.
+ * - Grenades (grenade.ts): flown here, their blast weighed by distance and by
+ *   what stands in between, on other players, the targets and whoever threw it.
+ * - The finishing move (finish.ts): the two of them held where they are while it plays, then the neck goes, unless
+ *   somebody stops it first.
  * - Sends everyone's positions 15 times a second, combat events as they
  *   happen, emotes and fixed phrases (rate-limited; nothing typed).
- * - Saves points to each player's Profile every few seconds.
+ * - Saves points to each player's Profile, and kills to the leaderboards
+ *   (boards.ts), every few seconds.
  *
  * Players who stop sending controls (not walking, tab hidden) drop out of the
  * snapshots after 3 s and come back wherever they reappear; after 90 s silent
  * they're disconnected.
  */
-import { DurableObject } from 'cloudflare:workers';
 import * as THREE from 'three';
 import { POINTS, WEAPON_IDS, createSim, weaponUnlocked, type SimEvent, type WeaponId } from '../../src/scripts/city3d/combat-sim';
 import { RACK } from '../../src/scripts/city3d/layout';
-import { openWalls } from '../../src/scripts/net/walls';
+import { rayBoxes } from '../../src/scripts/city3d/solids';
+import { clearOf, coverFrom, rayParked } from '../../src/scripts/city3d/cover';
+import { homeInside } from '../../src/scripts/city3d/deeddoors';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
 import { ARMS } from '../../src/scripts/city3d/avenue';
 import { EMOTES, PHRASES } from '../../src/scripts/net/chat';
+import { isBoard, type Board } from '../../src/scripts/net/boards';
 import {
   FLAG,
   GROUND,
@@ -35,9 +46,12 @@ import {
   WARP_GAP,
   cleanKit,
   cleanMods,
+  cleanParked,
   cleanVehicle,
   sameVehicle,
   inWorld,
+  lowOf,
+  jumped,
   modeOf,
   moveOk,
   r2,
@@ -49,15 +63,18 @@ import {
   type ServerMsg,
   type SnapRow,
   type TargetRow,
+  type Parked,
   type Vehicle,
 } from '../../src/scripts/net/protocol';
-import WALLS from '../walls.txt';
+import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, heightOf, hitBody, landed, pickSpawn, VEH_BODY, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
+import { BLAST, NADE, blastDamage, blastDir, blastGore, exposed, flyGrenade, grenadeWorld, newGrenade, toss, type Grenade } from '../../src/scripts/city3d/grenade';
+import { FINISH, behind, graspAt, roomFor } from '../../src/scripts/city3d/finish';
+import { TRENCH_STARTS } from '../../src/scripts/city3d/trenchstart';
+import { PLACES } from '../../src/scripts/city3d/places';
+import type { BoardEvent } from './boarddb';
 import type { Env } from './index';
 import type { Profile } from './profile';
 import { guestKey, walletKey } from './keys';
-
-/** What shots meet: opened by the first room here, not as the server starts (Cloudflare allows that one second) */
-let walls: ReturnType<typeof openWalls> | null = null;
 
 const LOOP_HZ = 30;
 /** Silent this long: left out of snapshots, and free to reappear anywhere */
@@ -69,6 +86,14 @@ const IDLE_KICK = 90_000;
 const COUNTERS = [RACK, ARMS.counter];
 /** Fists: a punch or a kick of the fight's moves (not the dodge), and the shortest gap between two (ms: a jab's start-up and active frames) */
 const isStrike = (m: unknown): m is MoveId => typeof m === 'string' && m in MOVES && MOVES[m as MoveId].kind !== 'dodge';
+/** Where the dead come back: every place's arrival spot at street level (not up on a floor, nor down in the tube), and The Trenches' starts */
+const SPAWNS = [...PLACES.filter((p) => p.at.y === undefined && p.kind !== 'tube').map((p) => p.at), ...TRENCH_STARTS];
+/** Ways of getting about where nobody can fight back: a ride, a race, a game of their own */
+/** Their feet, and whether they're crouched */
+const stand = (p: Player) => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, low: lowOf(p.flags, p.speed) });
+const sheltered = (fl: number) => ['ride', 'kart', 'fight'].includes(modeOf(fl));
+/** In a home a deed opens (deeddoors.ts): its room's under the street, where no wall or ground here is in a shot's way. Nobody in one hurts anyone, or is hurt */
+const indoors = (p: { x: number; y: number; z: number }) => homeInside(p.x, p.z, p.y) !== null;
 const MELEE_GAP = ((MOVES.jab.startup + MOVES.jab.active) * 1000) / 60;
 
 interface Player {
@@ -97,6 +122,14 @@ interface Player {
   warpAt: number;
   /** What they're in (their car, bike, kart, aircraft or the hire boat), for everyone else to draw */
   veh: Vehicle | null;
+  /** What they've left parked, for everyone else to see: gone when they are */
+  parked: Parked[];
+  /** When they last changed (ms) */
+  parkedAt: number;
+  /** Their last second of snapshots, as everyone else was sent them */
+  track: Track[];
+  /** The server time their screen had the others at, with their last controls */
+  view: number;
 }
 
 const send = (ws: WebSocket, msg: ServerMsg) => {
@@ -110,16 +143,40 @@ const send = (ws: WebSocket, msg: ServerMsg) => {
 
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const finite = (...n: unknown[]) => n.every((x) => typeof x === 'number' && Number.isFinite(x));
+/** How long a car has stood before it's cover (ms) */
+const COVER_AFTER = 1000;
 const triple = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && finite(...v);
 
-export class Room extends DurableObject<Env> {
+/** One city's game, opened by its Durable Object (door.ts) */
+export class City {
+  constructor(private env: Env) {}
   private name = 'City 1';
   private players = new Map<number, Player>();
-  private sim = createSim({ ground: GROUND, rayWorld: (walls ??= openWalls(WALLS)) });
+  private sim = createSim({
+    ground: GROUND,
+    rayWorld: (from, dir, max) => rayBoxes(from, dir, max),
+    cover: (id, from, dir, max) => {
+      const me = this.players.get(Number(id));
+      return me ? coverFrom(me.pos, from, dir, max, this.cover()) : max;
+    },
+    foe: (id, from, dir, max) => this.foe(id, from, dir, max),
+    foeAims: (id) => this.others(Number(id)).map(({ stood }) => ({ x: stood.x, y: stood.y + heightOf(CHEST, stood.low), z: stood.z })),
+  });
+  private pvp = createPvp();
+  private world = grenadeWorld();
+  /** In the air or on the ground, their fuses burning */
+  private nades: { id: number; by: number; g: Grenade }[] = [];
+  private nadeId = 0;
+  /** Finishing moves going on: who has whom, and how long yet (s) */
+  private holds: { by: number; to: number; left: number }[] = [];
   private loop: ReturnType<typeof setInterval> | null = null;
   private last = 0;
   private frame = 0;
   private flushAt = 0;
+  /** What the leaderboards haven't been told yet */
+  private news: BoardEvent[] = [];
+  /** Events from between two steps (fists), sent with the next */
+  private pending: NetEvent[] = [];
   private origin = new THREE.Vector3();
   private dir = new THREE.Vector3();
 
@@ -156,7 +213,7 @@ export class Room extends DurableObject<Env> {
 
   private info(p: Player): PlayerInfo {
     const weapon = this.sim.players.get(String(p.id))?.weapon ?? p.me.weapon;
-    return { id: p.id, name: p.me.name, ...(p.me.typed ? { typed: true as const } : {}), look: p.me.look, skin: p.me.skin, rank: p.me.rank, weapon, veh: p.veh };
+    return { id: p.id, name: p.me.name, ...(p.me.typed ? { typed: true as const } : {}), look: p.me.look, skin: p.me.skin, rank: p.me.rank, weapon, veh: p.veh, ...(p.parked.length ? { parked: p.parked } : {}), kd: this.kd(p) };
   }
 
   private async join(ws: WebSocket, msg: Extract<ClientMsg, { t: 'hello' }>): Promise<Player | null> {
@@ -205,10 +262,15 @@ export class Room extends DurableObject<Env> {
       fixAt: 0,
       warpAt: 0,
       veh: null,
+      parked: [],
+      parkedAt: 0,
+      track: [],
+      view: 0,
     };
     this.players.set(id, p);
     // They carry the gun they picked last time once they gear up again
     this.sim.addPlayer(String(id)).weapon = me.weapon;
+    this.pvp.add(String(id));
     send(ws, { t: 'welcome', you: id, room: this.name, profile: me, players: [...this.players.values()].filter((o) => o !== p).map((o) => this.info(o)), pt: this.sim.poseNow });
     this.broadcast({ t: 'join', p: this.info(p) }, id);
     this.report();
@@ -243,10 +305,18 @@ export class Room extends DurableObject<Env> {
 
   private leave(p: Player) {
     if (this.players.get(p.id) !== p) return;
+    // (gone while somebody had them by the neck: that's a kill all the same. Gone while they had somebody: let go)
+    const held = this.holds.find((h) => h.to === p.id || h.by === p.id);
+    if (held) this.broadcastRaw(JSON.stringify({ t: 'ev', e: held.to === p.id ? this.snap(held) : this.loose(p.id) }));
     this.players.delete(p.id);
     this.sim.removePlayer(String(p.id));
+    this.pvp.remove(String(p.id));
+    // (gone with them: nobody's left to answer for it)
+    this.nades = this.nades.filter((n) => n.by !== p.id);
     this.broadcast({ t: 'leave', id: p.id });
     this.save(p);
+    this.news.push({ t: 'end', key: p.key });
+    this.tell();
     this.report();
     if (!this.players.size && this.loop) {
       clearInterval(this.loop);
@@ -258,6 +328,189 @@ export class Room extends DurableObject<Env> {
     this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
       .report(this.name, this.players.size)
       .catch(() => {});
+  }
+
+  /* ---------- Player against player ---------- */
+
+  private kd(p: Player): [number, number] {
+    const f = this.pvp.all.get(String(p.id));
+    return [f?.kills ?? 0, f?.deaths ?? 0];
+  }
+  private dead(p: Player) {
+    return (this.pvp.all.get(String(p.id))?.dead ?? 0) > 0;
+  }
+  /** Everyone player `id` could hurt, where their screen has them */
+  private others(id: number): { p: Player; stood: Stood; veh: VehBody | null }[] {
+    const me = this.players.get(id);
+    if (!me || indoors(me.pos)) return [];
+    const now = this.sim.poseNow;
+    const t = clamp(me.view, now - PVP.rewind, now);
+    const out: { p: Player; stood: Stood; veh: VehBody | null }[] = [];
+    for (const p of this.players.values()) {
+      if (p === me || !p.track.length || now - p.track[p.track.length - 1].t > 1) continue;
+      const s = trackAt(p.track, t, (a, b) => jumped(a, b, b.t - a.t, b.flags));
+      if (!s || indoors(s) || indoors(p.pos) || !this.pvp.open(String(p.id), sheltered(s.flags))) continue;
+      const mode = modeOf(s.flags);
+      const veh = (mode === 'drive' || mode === 'fly' || mode === 'kart') && p.veh ? p.veh.k : null;
+      out.push({ p, stood: s, veh });
+    }
+    return out;
+  }
+  /** The cars left parked, for shots to stop on (cover.ts): not one put down this second, so nobody drops a wall in front of a shot */
+  private cover(): Parked[] {
+    const since = Date.now() - COVER_AFTER;
+    return [...this.players.values()].flatMap((p) => (p.parkedAt < since ? p.parked : []));
+  }
+  /** The first player a shot meets: past the shooter themselves (the camera's behind them), and one they could see */
+  private foe(id: string, from: THREE.Vector3, dir: THREE.Vector3, max: number) {
+    const me = this.players.get(Number(id));
+    if (!me || modeOf(me.flags) !== 'walk') return null;
+    const past = Math.max(0, (me.pos.x - from.x) * dir.x + (me.pos.y + CHEST - from.y) * dir.y + (me.pos.z - from.z) * dir.z);
+    let best: (ReturnType<typeof hitBody> & { id: string }) | null = null;
+    for (const o of this.others(me.id)) {
+      const h = hitBody(from, dir, best ? best.dist : max, o.stood, o.veh);
+      if (h && h.dist >= past - 0.2) best = { ...h, id: String(o.p.id) };
+    }
+    if (!best) return null;
+    const at = { x: from.x + dir.x * best.dist, y: from.y + dir.y * best.dist, z: from.z + dir.z * best.dist };
+    const cover = this.cover();
+    if (!clearShot(stand(me), at, (f, d, m) => rayParked(f, d, rayBoxes(f, d, m), cover))) return null;
+    const gun = this.sim.players.get(id)?.weapon;
+    // (from where they stand, not from the camera behind them)
+    return gun ? { ...best, mult: landed(gun, best.zone, best.mult, best.dist - past) } : best;
+  }
+  /** A punch or a kick: the nearest player in front, inside the move's reach and arc */
+  private swing(p: Player, id: MoveId) {
+    const m = MOVES[id];
+    this.pvp.fired(String(p.id));
+    let best: { p: Player; stood: Stood } | null = null;
+    let bd = m.reach + 0.25;
+    for (const o of this.others(p.id)) {
+      const dx = o.stood.x - p.pos.x;
+      const dz = o.stood.z - p.pos.z;
+      const d = Math.hypot(dx, dz);
+      const off = Math.atan2(dx, dz) - p.face;
+      if (o.veh || d > bd || Math.abs(o.stood.y - p.pos.y) > 0.5) continue;
+      if (d > 0.35 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > m.arc) continue;
+      bd = d;
+      best = o;
+    }
+    if (!best) return null;
+    const s = best.stood;
+    return this.wound(p.id, best.p.id, m.damage, ZONE.body, { x: s.x, y: s.y + CHEST, z: s.z }, { x: Math.sin(p.face), y: 0, z: Math.cos(p.face) }, null);
+  }
+  /** In a finishing move, either end of it */
+  private held(id: number) {
+    return this.holds.some((h) => h.by === id || h.to === id);
+  }
+  /** Behind somebody's back, and a hand over their mouth: neither moves nor fights until the neck goes or it's stopped */
+  private finish(p: Player, to: number) {
+    const me = String(p.id);
+    if (modeOf(p.flags) !== 'walk' || p.flags & FLAG.air || !p.posAt || this.held(to) || !this.allow(p, 'finish', FINISH.every)) return;
+    const o = this.others(p.id).find((q) => q.p.id === to);
+    if (!o || o.veh || modeOf(o.p.flags) !== 'walk' || o.p.flags & FLAG.air) return;
+    // (where his screen had them, and not gone far since; held where they are now)
+    const now: Stood = { x: o.p.pos.x, y: o.p.pos.y, z: o.p.pos.z, face: o.p.face };
+    const mine: Stood = { x: p.pos.x, y: p.pos.y, z: p.pos.z, face: p.face };
+    if (!behind(mine, o.stood) || Math.hypot(now.x - o.stood.x, now.z - o.stood.z) > FINISH.lag || Math.abs(now.y - mine.y) > FINISH.step || !roomFor(mine, now)) return;
+    this.pvp.fired(me);
+    const [x, y, z] = v3(now);
+    const face = r2(now.face);
+    const g = graspAt({ x, y, z, face });
+    o.p.pos.set(x, y, z);
+    p.pos.set(g.x, g.y, g.z);
+    o.p.face = p.face = face;
+    for (const q of [p, o.p]) {
+      q.speed = 0;
+      const s = this.sim.players.get(String(q.id));
+      if (s) s.input.fire = false;
+    }
+    this.holds.push({ by: p.id, to, left: FINISH.snap });
+    this.pending.push(['n', p.id, to, x, y, z, face]);
+  }
+  /** The neck goes */
+  private snap(h: { by: number; to: number }): NetEvent[] {
+    this.holds = this.holds.filter((o) => o !== h);
+    const v = this.players.get(h.to);
+    if (!v) return [];
+    return this.wound(h.by, h.to, PVP.hp, ZONE.head, { x: v.pos.x, y: v.pos.y + CHEST, z: v.pos.z }, { x: Math.sin(v.face), y: 0, z: Math.cos(v.face) }, 'neck');
+  }
+  /** Broken off, with `id` at one end of it: whoever's left is free */
+  private loose(id: number): NetEvent[] {
+    const gone = this.holds.filter((h) => h.by === id || h.to === id);
+    this.holds = this.holds.filter((h) => !gone.includes(h));
+    return gone.map((h) => ['u', h.by, h.to]);
+  }
+  /** Someone's hurt: what everyone's told of it */
+  private wound(from: number, to: number, damage: number, zone: Zone, at: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, weapon: WeaponId | 'grenade' | 'neck' | null): NetEvent[] {
+    const blast = weapon === 'grenade';
+    const r = this.pvp.hurt(String(from), String(to), damage, blast);
+    if (!r) return [];
+    const neck = weapon === 'neck';
+    const w = blast ? -2 : neck ? -3 : weapon ? WEAPON_IDS.indexOf(weapon as WeaponId) : -1;
+    const out: NetEvent[] = [['w', from, to, Math.round(damage), zone, ...v3(at), ...v3(dir), Math.ceil(r.hp), w]];
+    if (!r.killed) return out;
+    out.push(...this.loose(to));
+    out.push(['d', from, to, zone, ...v3(at), ...v3(dir), blast ? blastGore(damage, Math.random()) : gore(neck ? null : (weapon as WeaponId | null), zone, damage, Math.random()), w, r.streak]);
+    const s = this.sim.players.get(String(to));
+    if (s) {
+      s.input.fire = false;
+      this.sim.setArmed(String(to), false);
+    }
+    const killer = this.players.get(from);
+    if (killer && from !== to) killer.owed += PVP.kill;
+    const dead = this.players.get(to);
+    if (killer && dead) this.news.push({ t: 'kill', at: Date.now(), by: { key: killer.key, name: killer.me.name }, to: { key: dead.key, name: dead.me.name } });
+    const k = this.sim.players.get(String(from));
+    if (k && from !== to) k.score += PVP.kill;
+    return out;
+  }
+  /** A grenade thrown, from where the server has them, along their look */
+  private throwNade(p: Player, d: [number, number, number]) {
+    if (modeOf(p.flags) !== 'walk' || !p.posAt || indoors(p.pos) || !this.allow(p, 'nade', NADE.gap) || !this.pvp.throws(String(p.id))) return;
+    const { p: at, v } = toss(p.pos, { x: d[0], y: d[1], z: d[2] });
+    // (flown from the rounded numbers everyone's sent, so every browser's flies the same way)
+    const a = v3(at);
+    const b = v3(v);
+    this.nadeId = (this.nadeId % 9999) + 1;
+    this.nades.push({ id: this.nadeId, by: p.id, g: newGrenade({ x: a[0], y: a[1], z: a[2] }, { x: b[0], y: b[1], z: b[2] }) });
+    this.pending.push(['g', this.nadeId, p.id, ...a, ...b]);
+  }
+  /** One goes off: everyone near it, the targets, and whoever threw it */
+  private blast(by: number, id: number, at: { x: number; y: number; z: number }): NetEvent[] {
+    const out: NetEvent[] = [['x', id, by, ...v3(at)]];
+    // (behind a parked car is behind a wall)
+    const cars = clearOf({ x: at.x, y: at.y + 0.12, z: at.z }, this.cover());
+    const ray = (f: Stood | { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, m: number) => rayParked(f, d, rayBoxes(f, d, m), cars);
+    const now = Date.now();
+    for (const p of [...this.players.values()]) {
+      if (!p.posAt || now - p.posAt > AWAY || indoors(p.pos) || !this.pvp.open(String(p.id), sheltered(p.flags))) continue;
+      const dist = Math.hypot(p.pos.x - at.x, p.pos.y + heightOf(CHEST, lowOf(p.flags, p.speed)) - at.y, p.pos.z - at.z);
+      if (dist >= BLAST.far) continue;
+      const mode = modeOf(p.flags);
+      const veh = (mode === 'drive' || mode === 'fly' || mode === 'kart') && p.veh ? VEH_BODY[p.veh.k].pass : 1;
+      const dmg = blastDamage(dist) * exposed(at, stand(p), ray) * veh;
+      if (dmg >= 1) out.push(...this.wound(by, p.id, dmg, ZONE.body, { x: p.pos.x, y: p.pos.y + CHEST, z: p.pos.z }, blastDir(at, p.pos), 'grenade'));
+    }
+    const s = this.sim.players.get(String(by));
+    if (s) this.sim.blast(s, (t) => blastDamage(Math.hypot(t.x - at.x, t.y + (t.kind === 'dummy' ? CHEST : 0) - at.y, t.z - at.z)) * exposed(at, { x: t.x, y: t.kind === 'dummy' ? t.y : t.y - CHEST, z: t.z }, ray));
+    return out;
+  }
+  /** Their wait's over: on their feet at a place nearby, their guns full */
+  private revive(p: Player) {
+    const id = String(p.id);
+    const s = pickSpawn(SPAWNS, p.pos, [...this.players.values()].filter((o) => o !== p && o.posAt && !this.dead(o)).map((o) => o.pos), Math.random());
+    p.pos.set(s.x, GROUND, s.z);
+    p.track = [];
+    p.veh = null;
+    // (their last few messages from where they fell are still on the way: no snap-back for those)
+    p.fixAt = Date.now() + 500;
+    p.flags = 0;
+    p.speed = 0;
+    this.pvp.back(id);
+    const sp = this.sim.players.get(id);
+    if (sp?.geared) this.sim.equip(id, sp.weapon);
+    send(p.ws, { t: 'spawn', x: r2(s.x), z: r2(s.z), yaw: r2(s.yaw) });
   }
 
   /* ---------- Messages ---------- */
@@ -290,6 +543,8 @@ export class Room extends DurableObject<Env> {
       return;
     }
     const id = String(p.id);
+    // The dead can talk, and nothing else but wait (nor can the two in a finishing move)
+    if ((this.dead(p) || this.held(p.id)) && ['equip', 'kit', 'swap', 'arm', 'reload', 'melee', 'nade', 'finish'].includes(m?.t)) return;
     switch (m?.t) {
       case 'in':
         this.input(p, m, now);
@@ -357,7 +612,18 @@ export class Room extends DurableObject<Env> {
         // Fists on the street: a punch or a kick of the fight's moves, on foot, from where the server has them,
         // no faster than the quickest move comes round (a jab's start-up and active frames)
         if (!isStrike(m.m) || modeOf(p.flags) !== 'walk' || !this.allow(p, 'melee', MELEE_GAP)) break;
-        this.sim.melee(id, p.pos.x, p.pos.y, p.pos.z, p.face, m.m);
+        if (this.sim.players.get(id)?.armed) break;
+        {
+          const hit = this.swing(p, m.m);
+          if (hit) this.pending.push(...hit);
+          else this.sim.melee(id, p.pos.x, p.pos.y, p.pos.z, p.face, m.m);
+        }
+        break;
+      case 'nade':
+        if (triple(m.d)) this.throwNade(p, m.d);
+        break;
+      case 'finish':
+        if (Number.isInteger(m.id)) this.finish(p, m.id);
         break;
       case 'emote':
         if (EMOTES.some((e) => e.id === m.e) && this.allow(p, 'chat', 1200)) this.broadcast({ t: 'emote', id: p.id, e: m.e }, p.id);
@@ -378,11 +644,28 @@ export class Room extends DurableObject<Env> {
         });
         break;
       }
+      case 'parked': {
+        // Their car, bike or kart left somewhere, moved or taken home: everyone else sees it there
+        const v = cleanParked(m.v);
+        this.soon(p, 'parked', 250, () => {
+          if (JSON.stringify(v) === JSON.stringify(p.parked)) return;
+          p.parked = v;
+          p.parkedAt = Date.now();
+          this.broadcast({ t: 'info', p: this.info(p) }, p.id);
+        });
+        break;
+      }
       case 'skin':
         this.soon(p, 'skin', 400, () => this.changed(p, p.profile.setSkin(m.skin) as Promise<OwnProfile>));
         break;
       case 'rename':
         if (this.allow(p, 'rename', 2500)) this.changed(p, p.profile.rename() as Promise<OwnProfile>);
+        break;
+      case 'board':
+        // (this city's latest kills first: the board you open has the one you just made)
+        if (!isBoard(m.b) || !this.allow(p, `board-${m.b}`, 1000)) break;
+        this.tell();
+        (this.boards().read(m.b, p.key) as unknown as Promise<Board>).then((b) => send(p.ws, { t: 'board', ...b })).catch(() => {});
         break;
       case 'report': {
         // A name its player typed (a made-up one can't be bad): the owner hears of it, once from each of us
@@ -405,11 +688,13 @@ export class Room extends DurableObject<Env> {
   }
 
   private async changed(p: Player, next: Promise<OwnProfile>) {
+    const was = p.me.name;
     try {
       p.me = await next;
     } catch {
       return;
     }
+    if (p.me.name !== was) this.news.push({ t: 'name', who: { key: p.key, name: p.me.name } });
     send(p.ws, { t: 'you', profile: p.me });
     this.broadcast({ t: 'info', p: this.info(p) }, p.id);
   }
@@ -418,7 +703,13 @@ export class Room extends DurableObject<Env> {
     if (!triple(m.p) || !triple(m.o) || !triple(m.d) || !finite(m.f, m.k, m.s, m.fl, m.pt)) return;
     const [x, y, z] = m.p;
     if (!inWorld(x, y, z)) return;
+    // Dead: they lie where they fell until they're placed (still here, though: not away, not idle). In a finishing move: held there
+    if (this.dead(p) || this.held(p.id)) {
+      p.posAt = now;
+      return;
+    }
     const fl = m.fl | 0;
+    p.view = finite(m.rt) ? m.rt! : this.sim.poseNow;
     // Faster than anyone can go the way they say they're moving: put them back where they were.
     // A jump (fast travel, the end of a ride or a race) is let through, once a second at most.
     if (p.posAt && now - p.posAt < AWAY && !moveOk(p.pos, { x, z }, (now - p.posAt) / 1000, fl)) {
@@ -431,6 +722,8 @@ export class Room extends DurableObject<Env> {
         return;
       }
     }
+    // (their protection counts from here, not from the loading screen they joined behind)
+    if (!p.posAt) this.pvp.back(String(p.id));
     p.pos.set(x, y, z);
     p.posAt = now;
     p.face = m.f;
@@ -471,10 +764,28 @@ export class Room extends DurableObject<Env> {
       }
       for (const kind in p.later) if ((p.next[kind] ?? 0) <= now) p.later[kind]();
     }
-    this.sim.advance((now - this.last) / 1000);
+    const dt = Math.min(0.25, (now - this.last) / 1000);
+    this.sim.advance(dt);
     this.last = now;
-    const out: NetEvent[] = [];
+    const out: NetEvent[] = this.pending.splice(0);
+    for (const id of this.pvp.step(dt)) {
+      const p = this.players.get(Number(id));
+      if (!p) continue;
+      this.revive(p);
+      out.push(['b', p.id]);
+    }
+    for (const h of [...this.holds]) if ((h.left -= dt) <= 0 && this.holds.includes(h)) out.push(...this.snap(h));
+    if (this.nades.length) this.world.cars = this.cover();
+    for (const n of this.nades.filter((o) => flyGrenade(o.g, dt, this.world))) {
+      this.nades.splice(this.nades.indexOf(n), 1);
+      out.push(...this.blast(n.by, n.id, n.g.p));
+    }
     for (const e of this.sim.drain()) {
+      if (e.type === 'wound') {
+        out.push(...this.wound(Number(e.player), Number(e.foe), e.damage, e.zone, e.at, e.dir, e.weapon));
+        continue;
+      }
+      if (e.type === 'shot' && e.pellet === 0) this.pvp.fired(e.player);
       const n = this.toNet(e);
       if (n) out.push(n);
     }
@@ -483,6 +794,7 @@ export class Room extends DurableObject<Env> {
     if (now - this.flushAt > 5000) {
       this.flushAt = now;
       for (const p of this.players.values()) this.save(p);
+      this.tell();
     }
     for (const p of this.players.values()) {
       if (now - Math.max(p.posAt, p.joinedAt) > IDLE_KICK) {
@@ -497,7 +809,7 @@ export class Room extends DurableObject<Env> {
     const p = this.players.get(pid);
     switch (e.type) {
       case 'shot':
-        return ['s', pid, ...v3(e.from), ...v3(e.to), e.target ?? -1, WEAPON_IDS.indexOf(e.weapon), e.pellet];
+        return ['s', pid, ...v3(e.from), ...v3(e.to), e.foe ? -2 : (e.target ?? -1), WEAPON_IDS.indexOf(e.weapon), e.pellet];
       case 'hit':
         if (p) p.owed += POINTS.hit;
         return ['h', pid, e.target, e.damage, ...v3(e.at), e.hp];
@@ -520,24 +832,45 @@ export class Room extends DurableObject<Env> {
 
   private snapshot(now: number) {
     const rows: SnapRow[] = [];
+    const pt = Math.round(this.sim.poseNow * 1000) / 1000;
     for (const p of this.players.values()) {
       if (!p.posAt || now - p.posAt > AWAY) continue;
       const s = this.sim.players.get(String(p.id));
-      const flags = (p.flags & ~(FLAG.armed | FLAG.reload)) | (s?.armed ? FLAG.armed : 0) | (s && s.reload > 0 ? FLAG.reload : 0);
-      rows.push([p.id, r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.face), r2(p.pitch), r2(p.speed), flags]);
+      const f = this.pvp.all.get(String(p.id));
+      const flags =
+        (p.flags & ~(FLAG.armed | FLAG.reload | FLAG.dead | FLAG.safe)) | (s?.armed ? FLAG.armed : 0) | (s && s.reload > 0 ? FLAG.reload : 0) | (f && f.dead > 0 ? FLAG.dead : 0) | (f && f.safe > 0 ? FLAG.safe : 0);
+      const row: SnapRow = [p.id, r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.face), r2(p.pitch), r2(p.speed), flags];
+      rows.push(row);
+      // (kept as sent: a shot at them is taken where the shooter's screen drew them between these)
+      p.track.push({ t: pt, x: row[1], y: row[2], z: row[3], face: row[4], flags, low: lowOf(flags, row[6]) });
+      if (p.track.length > SNAP_HZ) p.track.shift();
     }
     const tg: TargetRow[] = this.sim.targets.map((t) => [t.id, t.hp, t.down > 0 ? 1 : 0]);
     // The shared part once; each player gets their own ammo and score on the end
-    const head = `{"t":"snap","pt":${Math.round(this.sim.poseNow * 1000) / 1000},"p":${JSON.stringify(rows)},"tg":${JSON.stringify(tg)},"me":`;
+    const head = `{"t":"snap","pt":${pt},"p":${JSON.stringify(rows)},"tg":${JSON.stringify(tg)},"me":`;
     for (const p of this.players.values()) {
       const s = this.sim.players.get(String(p.id));
       if (!s) continue;
+      const f = this.pvp.all.get(String(p.id));
       try {
-        p.ws.send(`${head}${JSON.stringify([s.mag, s.reserve, s.reload > 0 ? 1 : 0, s.score, s.streak, s.armed ? 1 : 0, WEAPON_IDS.indexOf(s.weapon)])}}`);
+        p.ws.send(`${head}${JSON.stringify([s.mag, s.reserve, s.reload > 0 ? 1 : 0, s.score, s.streak, s.armed ? 1 : 0, WEAPON_IDS.indexOf(s.weapon), Math.ceil(f?.hp ?? PVP.hp), r2(f?.dead ?? 0), f?.nades ?? 0])}}`);
       } catch {
         /* closing */
       }
     }
+  }
+
+  private boards() {
+    return this.env.BOARDS.get(this.env.BOARDS.idFromName('main'));
+  }
+  /** The leaderboards hear what's happened here; what they didn't get goes again with the next */
+  private tell() {
+    if (!this.news.length) return;
+    const n = this.news;
+    this.news = [];
+    this.boards()
+      .record(n)
+      .catch(() => (this.news = [...n, ...this.news].slice(-2000)));
   }
 
   /** Bank a player's points in their profile; tell them (and everyone, if their rank went up) */

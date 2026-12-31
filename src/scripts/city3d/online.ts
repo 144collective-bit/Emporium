@@ -6,14 +6,18 @@
  * - Offline: solo walking. Nothing talks to the game server.
  *
  * The choice is remembered in this browser (degen-city-online-v1).
+ *
+ * Put away for now (`SOLO`, net/solo.ts, the owner's call, 2026-12-28): not shown, always Online, and an Offline kept in
+ * the browser from before counts for nothing.
  */
 import type { NetState } from '../net/client';
+import { SOLO } from '../net/solo';
 
 const KEY = 'degen-city-online-v1';
 
 function saved() {
   try {
-    return localStorage.getItem(KEY) !== 'off';
+    return !SOLO || localStorage.getItem(KEY) !== 'off';
   } catch {
     return true;
   }
@@ -25,6 +29,8 @@ export interface OnlineStatus {
   room: string;
   players: number;
 }
+
+export type OnlineSwitch = ReturnType<typeof createOnlineSwitch>;
 
 export function createOnlineSwitch(root: HTMLElement) {
   const el = root.querySelector<HTMLElement>('[data-online-switch]')!;
@@ -63,7 +69,7 @@ export function createOnlineSwitch(root: HTMLElement) {
   }
 
   function set(next: boolean) {
-    if (next === on) return;
+    if (next === on || !SOLO) return;
     on = next;
     try {
       localStorage.setItem(KEY, on ? 'on' : 'off');
@@ -84,7 +90,7 @@ export function createOnlineSwitch(root: HTMLElement) {
       const alone = !!b.getClientRects().length && btns.every((o) => o === b || !o.getClientRects().length);
       set(want === on && alone ? !on : want);
     });
-  el.hidden = false;
+  el.hidden = !SOLO;
   paint();
 
   return {

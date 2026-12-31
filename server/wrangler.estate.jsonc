@@ -17,9 +17,8 @@
     "run_worker_first": ["/play", "/health", "/auth/*", "/deeds/*"]
   },
   "build": {
-    // wrangler.jsonc's, but for the address (the site it serves talks to this Worker alone), and the city's walls worked
-    // out for the server (walls.txt), so it starts within the second Cloudflare allows
-    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-estate.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && npm run server:walls"
+    // wrangler.jsonc's, but for the address (the site it serves talks to this Worker alone)
+    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-estate.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs"
   },
   "durable_objects": {
     "bindings": [
@@ -27,12 +26,17 @@
       { "name": "ROOMS", "class_name": "Room" },
       { "name": "PROFILES", "class_name": "Profile" },
       { "name": "ACCOUNTS", "class_name": "Accounts" },
+      { "name": "BOARDS", "class_name": "Boards" },
       // (this Worker's alone: who holds the homes' NFTs, docs/deeds-check-plan.md)
       { "name": "DEEDS", "class_name": "Deeds" }
     ]
   },
   // A new Worker, so its storage starts at once with today's four (never the retired plot sales' `Land`)
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby", "Room", "Profile", "Accounts"] }, { "tag": "v2", "new_sqlite_classes": ["Deeds"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Lobby", "Room", "Profile", "Accounts"] },
+    { "tag": "v2", "new_sqlite_classes": ["Deeds"] },
+    { "tag": "v3", "new_sqlite_classes": ["Boards"] }
+  ],
   "vars": {
     // Pages allowed to connect: its own, and a local preview. Never degenemporium.com
     "ALLOWED_ORIGINS": "https://emporium-estate.144collective.workers.dev,http://localhost:4321",

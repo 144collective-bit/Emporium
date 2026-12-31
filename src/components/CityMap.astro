@@ -23,6 +23,7 @@ import { DEFAULTS as SET_DEFAULTS } from '../scripts/city3d/settings';
 import { AREAS, DIRECTORY, soonSplit } from '../scripts/city3d/maptab';
 import { label as setLabel, rowsOf, TABS, valueOf as setValue, type Row as SetRow } from '../scripts/city3d/settings-rows';
 import { FREE_PLAY } from '../scripts/city3d/freeplay';
+import { SOLO } from '../scripts/net/solo';
 import type { Spot, SpotId } from '../lib/city';
 import { X_URL, X_HANDLE, TELEGRAM_URL, SHOP_URL, SHOP_OPEN } from '../data/site';
 
@@ -109,6 +110,8 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' };
 // The commit this was built from (set by the Worker's build in server/wrangler.jsonc)
 // Connect wallet (account-ui.ts): only when the site has a game server
 const server = !!import.meta.env.PUBLIC_GAME_SERVER;
+// With one, everybody plays together: no log-in screen, no Single player, no Offline (net/solo.ts)
+const together = server && !SOLO;
 const build = (import.meta.env.PUBLIC_BUILD as string | undefined)?.slice(0, 7) ?? '';
 // The touch controls' pixel icons as one sprite (docs/controls-plan.md): `<use href="#tc-<name>">` in each button
 const tcSymbols = Object.entries(TC_ICONS).map(([id, rows]) => ({ id: `tc-${id}`, d: tcIconPath(rows) }));
@@ -174,12 +177,14 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
   {/* The title screen (start.css, in the menus' arcade kit): the game's logo, then Play as guest (the main button)
        over a quiet "Log in · coming soon" line (the owner's call, docs/polish-plan.md Phase 3), then the start menu.
        Logging in isn't built yet: the form's fields wait behind `hidden` for when it is, and its submit sends
-       nothing anywhere. Play as guest goes on to the menu with the save in this browser, as before. */}
+       nothing anywhere. Play as guest goes on to the menu with the save in this browser, as before.
+       With a game server it's one screen, Play and Settings (`together`); Single player stays in the page, hidden, for
+       the scripts that need the city to themselves (homecards.mjs). */}
   <div class="city-start" data-start role="dialog" aria-modal="true" aria-label="The Trenches">
     <div class="city-start-card">
       <Picture src={trenches} formats={['avif', 'webp']} fallbackFormat="webp" widths={[320, 480, 640, 960, 1280]} sizes="(max-width: 600px) 92vw, 560px" alt="The Trenches" loading="eager" fetchpriority="high" class="city-start-brand" />
       <div class="city-start-box">
-      <form class="city-start-login" data-start-login novalidate>
+      {!together && <form class="city-start-login" data-start-login novalidate>
         <button type="button" class="mk-btn is-main city-start-go" data-start-guest>Play as guest</button>
         <p class="city-start-soon">Log in · coming soon</p>
         <div class="city-start-fields" hidden>
@@ -194,22 +199,22 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
           <p class="city-start-msg" data-start-msg aria-live="polite" hidden></p>
           <button type="submit" class="mk-btn city-start-go">Log in</button>
         </div>
-      </form>
-      <div class="city-start-main" data-start-main hidden>
-        <button type="button" class="city-start-btn" data-start-single>
+      </form>}
+      <div class="city-start-main" data-start-main hidden={!together}>
+        <button type="button" class="city-start-btn" data-start-single hidden={together}>
           <span class="city-start-btn-name">Single player</span>
           <span class="city-start-btn-sub">Play solo</span>
         </button>
         <button type="button" class="city-start-btn" data-start-multi aria-disabled={server ? 'false' : 'true'}>
-          <span class="city-start-btn-name">Multiplayer</span>
-          <span class="city-start-btn-sub">{server ? 'Play with others' : 'Coming soon'}</span>
+          <span class="city-start-btn-name">{together ? 'Play' : 'Multiplayer'}</span>
+          <span class="city-start-btn-sub">{together ? 'With other players' : server ? 'Play with others' : 'Coming soon'}</span>
         </button>
         {/* The hub's own Settings over the title screen (docs/settings-plan.md: one copy of every setting) */}
         <button type="button" class="city-start-btn" data-start-settings aria-haspopup="dialog">
           <span class="city-start-btn-name">Settings</span>
           <span class="city-start-btn-sub">Graphics, sound, controls</span>
         </button>
-        <p class="city-start-who">Playing as guest</p>
+        {!together && <p class="city-start-who">Playing as guest</p>}
       </div>
       <p class="city-start-status" aria-live="polite"><span data-start-status>Loading the city…</span></p>
       <div class="city-start-bar" data-start-bar><span></span></div>
@@ -423,7 +428,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
             <p class="profile-name"><b data-profile-name>Degen</b> <span class="mp-rank" data-profile-rank data-rank="rookie">Rookie</span></p>
             <button type="button" class="walk-fp" data-profile-rename hidden>New name</button>
             <button type="button" class="walk-fp" data-account-open hidden>Log in with wallet</button>
-            <p class="walk-pad" data-profile-note>Go online for a player name.</p>
+            <p class="walk-pad" data-profile-note>{together ? 'Your player name shows once you’re in a city.' : 'Go online for a player name.'}</p>
           </div>
           {/* The rifle's finish (docs/header-plan.md): a ‹ value › picker (hubtabs-ui.ts) over combat.ts's own finish
               buttons, which stay out of sight and do the work (unlocked by lifetime score) */}
@@ -522,7 +527,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
                   {MODE_IDS.map((id) => (
                     <div class="km" data-km={id} data-km-name={KEYMAP[id].name} hidden={id !== 'foot'}>
                       <dl class="walk-keys km-list">
-                        {KEYMAP[id].binds.map((b) => (
+                        {KEYMAP[id].binds.filter((b) => server || b.job !== 'grenade').map((b) => (
                           <>
                             <dt class:list={[!b.keys.length && 'km-nokeys', !b.pad.length && 'km-nopad', !b.touch && 'km-notouch']}>
                               <span data-for="keys">{b.keys.length ? b.keys.map((k) => <kbd>{k}</kbd>) : '–'}</span>
@@ -564,9 +569,9 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
         </div>
       </div>
       <div class="mk-page hub-page" data-page="online" role="tabpanel" aria-label="Online" hidden>
-        <p class="walk-skins-head"><span>Multiplayer (beta) · <span data-mp-label>Go online</span></span><span data-mp-ping></span></p>
-          <p class="mp-status" data-mp-status>Play with others. Emotes only, no chat.</p>
-          <button type="button" class="walk-fp" data-mp-join>Go online</button>
+        <p class="walk-skins-head"><span>Multiplayer (beta) · <span data-mp-label>{together ? 'Not in a city' : 'Go online'}</span></span><span data-mp-ping></span></p>
+          <p class="mp-status" data-mp-status>Everyone can shoot everyone. Blood and gore. No chat.</p>
+          <button type="button" class="walk-fp" data-mp-join hidden={together}>Go online</button>
           {/* Phones: the emotes and phrases live here (hub.ts moves them out of the header, docs/controls-plan.md Phase 3) */}
           <div class="hub-emotes" data-hub-emotes></div>
           <ul class="mp-list" data-mp-list></ul>
@@ -1577,25 +1582,13 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
   }
 
   // A part of the city loaded when it's first used (the gun store, the garage's menu, the 3D city's own code...)
-  // that won't load is almost always a page opened before a new version went live, asking for a file the new
-  // version replaced: reload once to pick the new version up (the city's game is in this browser's save, so
-  // nothing is lost but where you stood). Not twice within a minute, so a file that's really missing can't loop it.
-  /** Reloads the page once a minute at most; true when it did */
-  function reloadOnce(): boolean {
-    const KEY = 'degen-city-reloaded-at';
-    let last = 0;
-    try {
-      last = Number(sessionStorage.getItem(KEY)) || 0;
-    } catch {}
-    if (Date.now() - last < 60_000) return false;
-    try {
-      sessionStorage.setItem(KEY, String(Date.now()));
-    } catch {}
-    location.reload();
-    return true;
-  }
+  // that won't load is almost always a page opened as a new version goes live, asking for a file the new version
+  // replaced, or one that isn't out yet: the page reloads to pick it up (the city's game is in this browser's save,
+  // so nothing is lost but where you stood). Base.astro says how often; true when it's reloading.
+  // Never once he's in the city: the part was asked for again already (__cityLoad there), and its caller hears it failed
+  const { __cityAgain: again, __cityPressed: early } = window as unknown as { __cityAgain(ask?: boolean): boolean; __cityPressed(): boolean };
   addEventListener('vite:preloadError', (e) => {
-    if (reloadOnce()) e.preventDefault();
+    if (again()) e.preventDefault();
   });
 
   if (root) {
@@ -1625,13 +1618,6 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     // Drop-open menus (the emotes) close with their ×, a tap outside or Esc (in 3D, index.ts handles Esc so it
     // can come before leaving a mode)
     const openMenus = () => root.querySelectorAll<HTMLDetailsElement>('[data-pop][open]');
-    // One drop-down at a time
-    const pops = root.querySelectorAll<HTMLDetailsElement>('[data-pop]');
-    pops.forEach((d) =>
-      d.addEventListener('toggle', () => {
-        if (d.open) pops.forEach((o) => o !== d && (o.open = false));
-      })
-    );
     root.addEventListener('click', (e) => {
       const menu = (e.target as HTMLElement).closest('[data-pop-close]')?.closest('details');
       if (!menu) return;
@@ -1654,10 +1640,12 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
 
     /* ---------- Connect wallet (made with the page; the 3D city plugs in when it starts) ---------- */
     const server = import.meta.env.PUBLIC_GAME_SERVER as string | undefined;
+    // (the server asked awake, and a city on it opened, while the city's code comes: joinscreen.ts takes the answer)
+    if (server) (window as { __cityUp?: Promise<boolean> }).__cityUp = fetch(server.replace(/^ws/, 'http').replace(/\/$/, '') + '/health?city', { cache: 'no-store', signal: AbortSignal.timeout(30_000) }).then((r) => r.ok, () => false);
     const wallet = server ? import('../scripts/city3d/walletstart').then((m) => m.startWallet(root, server)) : Promise.resolve(null);
 
     /* ---------- The 3D city ---------- */
-    let city: { stop(): void; start(): void; open(id: string): void; intro(): void; join(start: HTMLElement): Promise<boolean>; wake(): Promise<boolean> } | null = null;
+    let city: { stop(): void; start(): void; open(id: string): void; intro(): void; join(start: HTMLElement): Promise<boolean>; wake(online?: boolean, audio?: AudioContext): Promise<boolean> } | null = null;
     let booting = false;
     const NO_3D = 'The Trenches needs 3D graphics (WebGL 2).';
     /** No 3D here: the page says so, and so does the start menu (the header's Menu keeps the comic page and the links) */
@@ -1688,9 +1676,9 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
         const { bootCity } = await code;
         city = await bootCity(root!, await wallet, await hubReady);
       } catch (err) {
+        // (a chunk's missing and the page is about to reload: it waits as it is. The baked data's file gets the same)
+        if (again(true) || (err instanceof Error && err.message.startsWith('baked:') && again())) return new Promise<void>(() => {});
         console.error(err);
-        // (the baked data's file replaced by a new version: the same reload the code's own chunks get)
-        if (err instanceof Error && err.message.startsWith('baked:') && reloadOnce()) return;
       }
       booting = false;
       if (!city) return lab ? undefined : no3d();
@@ -1711,6 +1699,10 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     const loaderEl = root.querySelector<HTMLElement>('[data-loader]')!;
     let entering = false;
     let closed = false;
+    /** The city didn't start: Multiplayer again starts the page over */
+    let failed = false;
+    /** Made in Play's own tap, the only place a browser lets sound start (soundlazy.ts `start()`) */
+    let audio: AudioContext | undefined;
 
     // The loader's progress, mirrored under the menu
     new MutationObserver(() => startBar.style.setProperty('--p', loaderBar.style.getPropertyValue('--p') || '0')).observe(loaderBar, { attributes: true, attributeFilter: ['style'] });
@@ -1722,25 +1714,27 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     }).observe(loaderEl, { attributes: true, attributeFilter: ['class'] });
 
     // Play as guest comes first (no accounts yet: the log-in's fields wait hidden, and send or keep nothing), then the menu
-    const login = start.querySelector<HTMLFormElement>('[data-start-login]')!;
-    const loginMsg = login.querySelector<HTMLElement>('[data-start-msg]')!;
-    const pass = login.querySelector<HTMLInputElement>('input[type="password"]')!;
-    function showLogin(on: boolean) {
-      login.hidden = !on;
-      startMain.hidden = on;
-      (on ? login.querySelector<HTMLButtonElement>('[data-start-guest]') : start.querySelector<HTMLButtonElement>('[data-start-single]'))!.focus({ preventScroll: true });
-    }
-    login.addEventListener('submit', (e) => {
-      e.preventDefault();
-      pass.value = '';
-      loginMsg.textContent = 'Accounts are coming soon';
-      loginMsg.hidden = false;
-    });
-    start.querySelector('[data-start-guest]')!.addEventListener('click', () => {
-      pass.value = '';
-      loginMsg.hidden = true;
-      showLogin(false);
-    });
+    const multiBtn = start.querySelector<HTMLButtonElement>('[data-start-multi]')!;
+    const login = start.querySelector<HTMLFormElement>('[data-start-login]');
+    if (login) {
+      const loginMsg = login.querySelector<HTMLElement>('[data-start-msg]')!;
+      const pass = login.querySelector<HTMLInputElement>('input[type="password"]')!;
+      const guest = login.querySelector<HTMLButtonElement>('[data-start-guest]')!;
+      login.addEventListener('submit', (e) => {
+        e.preventDefault();
+        pass.value = '';
+        loginMsg.textContent = 'Accounts are coming soon';
+        loginMsg.hidden = false;
+      });
+      guest.addEventListener('click', () => {
+        pass.value = '';
+        loginMsg.hidden = true;
+        login.hidden = true;
+        startMain.hidden = false;
+        start.querySelector<HTMLButtonElement>('[data-start-single]')!.focus({ preventScroll: true });
+      });
+      guest.focus({ preventScroll: true });
+    } else multiBtn.focus({ preventScroll: true });
 
     // Settings: the hub's own, over the title screen (it shows only that tab there: hub.ts)
     start.querySelector('[data-start-settings]')!.addEventListener('click', () => void hubReady.then((hub) => hub.show('settings')));
@@ -1761,7 +1755,11 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     async function enter(multi: boolean, view = false) {
       if (entering) return;
       entering = true;
-      if (multi) start.classList.add('is-joining');
+      if (multi) {
+        start.classList.add('is-joining');
+        audio ??= new AudioContext();
+        void audio.resume();
+      }
       status.textContent = gl ? (multi ? 'Loading the city…' : 'Entering…') : NO_3D;
       await booted;
       // (Multiplayer: the bar carries on until the game server has him in a city, or he goes Back)
@@ -1769,13 +1767,26 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
         entering = false;
         return;
       }
-      const woke = city && !view ? await city.wake() : false;
+      // (Multiplayer never falls back on the City view: it stays here, to try again)
+      if (multi && !city && gl) {
+        failed = true;
+        status.textContent = 'The city didn’t start. Press ' + multiBtn.querySelector('.city-start-btn-name')!.textContent + ' to try again.';
+      }
+      const woke = city && !view ? await city.wake(multi, audio) : false;
+      // (no 3D here: on to the page that says so)
+      if (multi && !woke && gl) {
+        if (city) status.textContent = 'The city’s closed just now. Try again in a bit.';
+        start.classList.remove('is-joining');
+        entering = false;
+        return;
+      }
       closeStart();
       if (city && !woke) city.intro();
       entering = false;
     }
     start.querySelector('[data-start-single]')!.addEventListener('click', () => enter(false));
-    start.querySelector<HTMLButtonElement>('[data-start-multi]')!.addEventListener('click', (e) => {
+    multiBtn.addEventListener('click', (e) => {
+      if (failed) return location.reload();
       if (!server) {
         status.textContent = 'Multiplayer coming soon';
         (e.currentTarget as HTMLElement).classList.add('is-nudged');
@@ -1783,7 +1794,8 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
       }
       enter(true);
     });
-    showLogin(true);
+    // (pressed before this script was in, or before a reload: Base.astro)
+    if (early()) multiBtn.click();
 
     /* ---------- Live settings: maintenance and the owner's notice ---------- */
     const maint = root.querySelector<HTMLElement>('[data-maint]')!;

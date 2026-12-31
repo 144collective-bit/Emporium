@@ -1,4 +1,4 @@
-// The Degen City game server: one Worker, four kinds of Durable Object.
+// The Degen City game server: one Worker, five kinds of Durable Object.
 // (Plot sales for PLS were retired: the Land object is gone and plots are game property.)
 // It also serves the built website (the site's only home).
 // Cloudflare deploys it from GitHub on every push to main (Workers Builds); see README.md here.
@@ -21,15 +21,16 @@
     // Installs the website's packages first if the build machine hasn't (Cloudflare's build may only install server/'s),
     // then builds the site, makes its textures in a headless Chromium (scripts/bake-textures.mjs: Playwright's own,
     // fetched if it isn't there) and holds the start to its budgets (scripts/budget.mjs: on CI a build without the
-    // textures is red), as the "Build site" Action does
-    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget"
+    // textures is red), as the "Build site" Action does; last, the city's baked data for the server itself (src/door.ts)
+    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs"
   },
   "durable_objects": {
     "bindings": [
       { "name": "LOBBY", "class_name": "Lobby" },
       { "name": "ROOMS", "class_name": "Room" },
       { "name": "PROFILES", "class_name": "Profile" },
-      { "name": "ACCOUNTS", "class_name": "Accounts" }
+      { "name": "ACCOUNTS", "class_name": "Accounts" },
+      { "name": "BOARDS", "class_name": "Boards" }
     ]
   },
   // SQLite-backed Durable Objects are available on the Workers free plan
@@ -37,7 +38,8 @@
     { "tag": "v1", "new_sqlite_classes": ["Lobby", "Room", "Profile"] },
     { "tag": "v2", "new_sqlite_classes": ["Land"] },
     { "tag": "v3", "new_sqlite_classes": ["Accounts"] },
-    { "tag": "v4", "deleted_classes": ["Land"] }
+    { "tag": "v4", "deleted_classes": ["Land"] },
+    { "tag": "v5", "new_sqlite_classes": ["Boards"] }
   ],
   "vars": {
     // Pages allowed to connect (other sites can't embed the game)
@@ -45,5 +47,37 @@
     // The network wallets log in on. 943 = PulseChain Testnet v4, 369 = PulseChain mainnet.
     "AUTH_CHAIN_ID": "943"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // `wrangler deploy --env test`: a Worker of its own (emporium-test) to try a branch on. Its players, cities and
+  // accounts are its own and the official one isn't touched. What an environment doesn't take from above is repeated.
+  "env": {
+    "test": {
+      "name": "emporium-test",
+      // (on the branch with the homes: their doors answer here too, all held by made-up names: only emporium-estate asks PulseChain)
+      "assets": {
+        "directory": "../dist",
+        "binding": "ASSETS",
+        "not_found_handling": "404-page",
+        "run_worker_first": ["/play", "/health", "/auth/*", "/deeds/*"]
+      },
+      "define": { "__FREE_PLAY__": "true" },
+      "build": {
+        "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-test.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs"
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "LOBBY", "class_name": "Lobby" },
+          { "name": "ROOMS", "class_name": "Room" },
+          { "name": "PROFILES", "class_name": "Profile" },
+          { "name": "ACCOUNTS", "class_name": "Accounts" },
+          { "name": "BOARDS", "class_name": "Boards" }
+        ]
+      },
+      "vars": {
+        "ALLOWED_ORIGINS": "https://emporium-test.144collective.workers.dev",
+        "AUTH_CHAIN_ID": "943",
+        "DEEDS_PRETEND": "bungalow-0=tester,bungalow-1=tester,bungalow-2=tester,bungalow-3=tester,bungalow-4=tester,bungalow-5=tester,bungalow-6=tester,bungalow-7=tester,bungalow-8=tester,bungalow-9=tester,bungalow-11=tester,bungalow-13=tester,bungalow-14=tester,bungalow-15=tester,bungalow-10=neighbour"
+      }
+    }
+  }
 }

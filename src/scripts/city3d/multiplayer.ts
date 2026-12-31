@@ -6,6 +6,9 @@
  *   (position, facing, speed, flags, and the shot ray).
  * - Draws everyone else (remote.ts), hands combat over to the server
  *   (combat.setNet) and shows your server profile in the Profile panel.
+ * - PvP everywhere (pvp-view.ts): health, deaths and coming back, the kill feed
+ *   and the blood; each message says when the others were drawn, so the server
+ *   takes a shot at them where they were on this screen.
  * - Emote wheel and fixed phrases (T, or the Emote pill), player list with
  *   mute, a short toast when people join or leave.
  * - The city's Online / Offline switch (online.ts) decides: while it's on
@@ -18,47 +21,85 @@
 import * as THREE from 'three';
 import { joinScreen } from './joinscreen';
 import { createNetClient, type NetState } from '../net/client';
+import type { Heard } from './finish';
+import { FULL_AGAIN, lostNote, SOLO } from '../net/solo';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
-import { FLAG, INPUT_HZ, modeBits, moveOk, sameVehicle, v3, type Mode, type OwnProfile, type ServerMsg, type Vehicle } from '../net/protocol';
-import type { Combat } from './combat';
+import { coverFrom } from './cover';
+import { bodies } from './life';
+import { loadBike } from './mybike';
+import { loadCar } from './mycar';
+import { loadPlane } from './myplane';
+import { parkedBy } from './remoteveh';
+import type { PaintId } from './vehicleids';
+import { FLAG, INPUT_HZ, cm, modeBits, moveOk, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
+import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
+import { homeInside } from './deeddoors';
+import { createBoardsUi } from './boards-ui';
+import { createPvpView } from './pvp-view';
+import type { DeathCam } from './deathcam';
+import type { Pose } from './skeleton';
+import type { OnlineSwitch } from './online';
+import { startSpot } from './trenchstart';
+import type { Account } from './account';
+import type { AccountHooks, AccountUI } from './account-ui';
 
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
+
+/** One of our own on the road (drive.ts) */
+interface Own {
+  kind: 'car' | 'bike' | 'kart';
+  model: string;
+}
 
 interface Walker {
   readonly active: boolean;
   /** The motion capture and its animator, once walking has them (the animation revamp's Phase 5: other players move on it too) */
   readonly motion: Motion | null;
   /** In a vehicle: its place (an aircraft's height too), its heading as a facing (protocol.ts `vehFace()`), an aircraft's gear */
-  netState(): { pos: THREE.Vector3; face: number; pitch: number; speed: number; air: boolean; run: boolean; aim: boolean; mode: Mode; gear: boolean };
+  netState(): { pos: THREE.Vector3; face: number; pitch: number; speed: number; air: boolean; run: boolean; aim: boolean; mode: Mode; gear: boolean; low: boolean };
   /** What he's in, for the others to draw (null on foot) */
-  netVehicle(): Vehicle | null;
+  /** Our own vehicles (drive.ts): the one we're in, and those left parked in the city */
+  own: { readonly vehicle: Own | null; readonly left: (Own & { y: number; state: { x: number; z: number; yaw: number } })[] };
+  myKart(): { model: string; paint: PaintId };
+  /** Something of the other players' in our way on foot */
+  others: (x: number, z: number, pad: number, from: { x: number; y: number; z: number }) => boolean;
   fix(x: number, y: number, z: number): void;
   playEmote(id: string): void;
+  readonly position: THREE.Vector3;
+  readonly facing: number;
+  groundAt(x: number, z: number, y: number): number;
+  rayWorld(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
+  /** Killed: out of whatever he's in, and the camera on where he fell; and back on his feet at a place */
+  die(cam: DeathCam): void;
+  rise(at: { x: number; z: number; yaw: number }): void;
+  /** Something more of his upper body, over the rest: a grenade's throw */
+  layer: (P: Pose, dt: number) => boolean;
 }
 
 export interface MultiplayerDeps {
-  url: string;
   root: HTMLElement;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  /** The phone tier: less blood */
+  low: boolean;
+  sfx(kind: Sfx, gain?: number, from?: Heard): void;
   walk: Walker;
   combat: Combat;
   profile: ProfileUI;
-  /** The Online / Offline switch is on Online */
-  enabled: boolean;
-  /** Go online / Leave pressed: flip the city's switch (online.ts) */
-  setSwitch(online: boolean): void;
-  /** Connection, room or player count changed (the switch's status) */
-  changed(s: { state: NetState; room: string; players: number }): void;
-  /** Logged in with a wallet (account.ts): its session token, sent when joining so the wallet's profile opens */
-  account: { readonly token: string | null; subscribe(f: () => void): void; profileChanged(p: OwnProfile): void; refresh(): Promise<unknown> };
+  /** The Online / Offline switch (online.ts): connected while it's on, its status painted */
+  online: OnlineSwitch;
+  /** Logging in with a wallet (walletstart.ts): the player's online profile, its session token sent when joining so it opens; its card's hooks are filled in here */
+  wallet: { account: Account; hooks: AccountHooks; ui: AccountUI };
+  /** The wallet's card has opened */
+  opened(): void;
 }
 
 export function createMultiplayer(d: MultiplayerDeps) {
   const { root, camera, walk, combat, profile } = d;
+  const { account, hooks, ui: accountUI } = d.wallet;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const panel = $<HTMLDetailsElement>('[data-mp]');
   const dot = $('[data-mp-dot]');
@@ -71,30 +112,81 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const toastEl = $('[data-mp-toast]');
   panel.hidden = false;
 
-  const net = createNetClient(d.url, () => d.account.token);
-  const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion);
+  const server = import.meta.env.PUBLIC_GAME_SERVER as string;
+  const net = createNetClient(server, () => account.token);
+  const boards = createBoardsUi(list, (b) => net.send({ t: 'board', b }));
+  const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion, (gain, from) => pvp.dead || d.sfx('step', gain, from));
+  const pvp = createPvpView({
+    root,
+    scene: d.scene,
+    camera,
+    low: d.low,
+    sfx: d.sfx,
+    walk,
+    combat,
+    groundAt: walk.groundAt,
+    rayWorld: walk.rayWorld,
+    other: (id) => remotes.who(id),
+    fell: (id) => remotes.fell(id),
+    back: (id) => remotes.back(id),
+    toss: (id) => remotes.toss(id),
+    throwIt: () => throwNade(),
+    parked: () => parked(),
+    hold: (id, on) => remotes.hold(id, on),
+    near: (ok) => remotes.near(ok),
+    finishIt: () => void snapNeck(),
+  });
+  const foes = {
+    // (the camera's behind him: nobody nearer to it than he is)
+    hit: (from: THREE.Vector3, dir: THREE.Vector3, max: number) => remotes.hit(from, dir, max, Math.max(0, (walk.position.x - from.x) * dir.x + (walk.position.y + 0.55 - from.y) * dir.y + (walk.position.z - from.z) * dir.z)),
+    aims: () => remotes.aims(),
+    cover: (from: THREE.Vector3, dir: THREE.Vector3, max: number) => coverFrom(walk.position, from, dir, max, parked()),
+  };
   let myId = 0;
   let room = '';
   let sendAcc = 0;
   /** The city's switch is on Online: connected whenever walking */
-  let enabled = d.enabled;
+  let enabled = d.online.on;
   const dir = new THREE.Vector3();
   /** Where we were last sent from, and when (ms): a move further than the way we're going allows is a jump */
   const sent = { x: 0, z: 0, at: 0 };
   /** What we last told the room we're in (undefined: not told yet in this city) */
+  /** Where one of our own stands, to the centimetre, as the room hears of it */
+  const leftAt = (q: (typeof walk.own.left)[number]) => ({ k: q.kind, id: q.model, at: [q.state.x, q.y, q.state.z, q.state.yaw].map(cm) as Parked['at'] });
+  /** Everybody's parked cars, and his own */
+  const parked = () => [...remotes.parked(), ...walk.own.left.map(leftAt)];
+  /** One of our own as the room hears of it: its model and the paint on it */
+  const owned = (v: Own) => ({ k: v.kind, id: v.model, p: (v.kind === 'car' ? loadCar() : v.kind === 'bike' ? loadBike() : walk.myKart()).paint });
+  /** What we're in, for everyone else to draw */
+  function vehicleOf(mode: Mode): Vehicle | null {
+    if (mode === 'fly' || mode === 'kart') {
+      const m = mode === 'fly' ? loadPlane() : walk.myKart();
+      return { k: mode === 'fly' ? 'plane' : 'kart', id: m.model, p: m.paint };
+    }
+    if (mode !== 'drive') return null;
+    // (driving nothing of ours: at the hire boat's wheel)
+    const v = walk.own.vehicle;
+    return v ? owned(v) : { k: 'boat', id: 'hire', p: 'magenta' };
+  }
+  walk.others = (x, z, pad, from) => parkedBy(bodies.others, x, z, pad, from);
   let sentVeh: Vehicle | null | undefined;
+  /** What the room last heard we've left parked, and when we last looked */
+  let sentParked = '';
+  let parkedAt = 0;
   const online = () => net.state === 'online' && myId > 0;
-  const changed = () => d.changed({ state: net.state, room: online() ? room : '', players: online() ? remotes.list().length + 1 : 0 });
+  const changed = () => d.online.status({ state: net.state, room: online() ? room : '', players: online() ? remotes.list().length + 1 : 0 });
 
   /* ----- Little UI helpers ----- */
   /** Names already reported this visit */
   const reported = new Set<string>();
   let toastTimer = 0;
-  function toast(text: string) {
+  /** `stay`: up until the next one */
+  function toast(text: string, stay = false) {
     toastEl.textContent = text;
     toastEl.hidden = false;
+    toastEl.classList.toggle('is-staying', stay);
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => (toastEl.hidden = true), 2600);
+    if (!stay) toastTimer = window.setTimeout(() => (toastEl.hidden = true), 2600);
   }
 
   function paintList() {
@@ -103,11 +195,13 @@ export function createMultiplayer(d: MultiplayerDeps) {
       ...people.map((p) => {
         const li = document.createElement('li');
         const rank = RANKS.find((k) => k.id === p.rank) ?? RANKS[0];
-        li.innerHTML = '<span class="mp-who"><b></b><span class="mp-rank"></span></span><button type="button" class="mp-mute"></button>';
+        li.innerHTML = '<span class="mp-who"><b></b><span class="mp-rank"></span><span class="mp-kd"></span></span><button type="button" class="mp-mute"></button>';
         li.querySelector('b')!.textContent = p.name;
         const badge = li.querySelector<HTMLElement>('.mp-rank')!;
         badge.textContent = rank.name;
         badge.dataset.rank = rank.id;
+        const [kills, deaths] = pvp.tally(p.id);
+        li.querySelector('.mp-kd')!.textContent = `${kills} / ${deaths}`;
         const mute = li.querySelector<HTMLButtonElement>('.mp-mute')!;
         mute.textContent = p.muted ? 'Unmute' : 'Mute';
         mute.setAttribute('aria-pressed', String(p.muted));
@@ -144,10 +238,14 @@ export function createMultiplayer(d: MultiplayerDeps) {
     dot.dataset.state = s;
     root.classList.toggle('is-online', s === 'online');
     emotes.hidden = s !== 'online';
+    boards.online(s === 'online');
     if (s !== 'online') emotes.open = false;
-    joinBtn.textContent = s === 'off' || s === 'full' || s === 'error' ? 'Go online' : 'Leave';
+    const out = s === 'off' || s === 'full' || s === 'error';
+    joinBtn.textContent = !out ? 'Leave' : SOLO ? 'Go online' : 'Rejoin';
+    // (nobody leaves for a city of their own: only the way back in shows)
+    if (!SOLO) joinBtn.hidden = !out;
     if (s === 'online') return paintList();
-    label.textContent = s === 'connecting' || s === 'retrying' ? 'Joining…' : 'Go online';
+    label.textContent = s === 'connecting' || s === 'retrying' ? 'Joining…' : SOLO ? 'Go online' : 'Not in a city';
     status.textContent =
       s === 'connecting'
         ? 'Finding a city…'
@@ -157,22 +255,29 @@ export function createMultiplayer(d: MultiplayerDeps) {
             ? 'Every city is full · try soon'
             : s === 'error'
               ? (detail ?? 'Something went wrong')
-              : 'Walk with other Degens · no typing';
+              : 'Everyone can shoot everyone · no typing';
     changed();
   }
 
   function goOffline() {
     myId = 0;
     remotes.clear();
+    pvp.leave();
     combat.setNet(null);
     profile.setOnline(null);
   }
 
   /* ----- From the server ----- */
+  let fullTimer = 0;
   net.onState((s, detail) => {
     if (s !== 'online') goOffline();
+    // Out of his city while still walking: said till he's back in one, and full cities knocked on again
+    window.clearTimeout(fullTimer);
+    const lost = !SOLO && walk.active ? lostNote(s, detail) : null;
+    if (lost) toast(lost, true);
+    if (lost && s === 'full') fullTimer = window.setTimeout(() => walk.active && net.state === 'full' && connect(), FULL_AGAIN);
     // (logged out from another device: the card finds out too)
-    if (s === 'error' && d.account.token) d.account.refresh();
+    if (s === 'error' && account.token) account.refresh();
     paintState(s, detail);
   });
   net.onMessage((m: ServerMsg) => {
@@ -180,18 +285,24 @@ export function createMultiplayer(d: MultiplayerDeps) {
       case 'welcome':
         myId = m.you;
         sentVeh = undefined;
+        sentParked = '[]';
         room = m.room;
         remotes.clear();
-        for (const p of m.players) remotes.add(p);
-        combat.setNet({ send: (msg) => net.send(msg) }, (skin) => net.send({ t: 'skin', skin }));
+        pvp.join(m.you, m.profile.look);
+        for (const p of m.players) {
+          remotes.add(p);
+          pvp.tally(p.id, p.kd);
+        }
+        combat.setNet({ send: (msg) => net.send(msg) }, (skin) => net.send({ t: 'skin', skin }), foes);
         combat.setNetProfile(m.profile);
         profile.setOnline(m.profile);
-        d.account.profileChanged(m.profile);
+        account.profileChanged(m.profile);
         paintState('online');
         toast(`Welcome, ${m.profile.name}`);
         break;
       case 'join':
         remotes.add(m.p);
+        pvp.tally(m.p.id, m.p.kd ?? [0, 0]);
         paintList();
         toast(`${m.p.name} joined`);
         break;
@@ -207,22 +318,33 @@ export function createMultiplayer(d: MultiplayerDeps) {
         paintList();
         break;
       case 'you':
+        pvp.look(m.profile.look);
         combat.setNetProfile(m.profile);
         profile.setOnline(m.profile);
-        d.account.profileChanged(m.profile);
+        account.profileChanged(m.profile);
         break;
       case 'snap':
         remotes.snapshot(m.pt, m.p.filter((r) => r[0] !== myId));
         combat.netSnap(m.pt, m.tg, m.me);
+        pvp.me(m.me[7], m.me[8], m.me[9]);
         break;
       case 'ev':
         combat.netEvents(m.e, myId, (id, out) => remotes.muzzle(id, out));
+        for (const e of m.e) if (pvp.event(e) && e[0] === 'd') paintList();
+        break;
+      case 'spawn':
+        pvp.spawn(m);
+        // (stood there by the server: the next message isn't a jump of ours)
+        sent.at = 0;
         break;
       case 'emote':
         remotes.emote(m.id, m.e);
         break;
       case 'say':
         remotes.say(m.id, m.i);
+        break;
+      case 'board':
+        boards.got(m);
         break;
       case 'fix':
         walk.fix(...m.p);
@@ -236,17 +358,18 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const connect = () => net.connect({ total: Math.floor(combat.lifetime), skin: combat.skin });
   const idle = () => net.state === 'off' || net.state === 'full' || net.state === 'error';
   // Logged in or out while in a city: rejoin, so the right profile (wallet or guest) opens
-  let token = d.account.token;
-  d.account.subscribe(() => {
-    if (d.account.token === token) return;
-    token = d.account.token;
+  let token = account.token;
+  account.subscribe(() => {
+    if (account.token === token) return;
+    token = account.token;
     if (idle()) return;
     net.disconnect();
     if (enabled && walk.active) connect();
   });
   joinBtn.addEventListener('click', () => {
-    if (!idle()) d.setSwitch(false);
-    else if (!enabled) d.setSwitch(true);
+    if (!SOLO) return void (idle() && connect());
+    if (!idle()) d.online.set(false);
+    else if (!enabled) d.online.set(true);
     // Already Online but the last try failed (a full city, an error): try again
     else connect();
   });
@@ -277,7 +400,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     return true;
   };
   function emote(id: (typeof EMOTES)[number]['id']) {
-    if (!online() || !ready()) return;
+    if (!online() || pvp.held || !ready()) return;
     net.send({ t: 'emote', e: id });
     walk.playEmote(id);
     toast(`You: ${EMOTES.find((e) => e.id === id)!.icon}`);
@@ -289,12 +412,53 @@ export function createMultiplayer(d: MultiplayerDeps) {
     toast(`You: ${PHRASES[i]}`);
     emotes.open = false;
   }
+  /** A grenade along the look (B, LB with a gun out and not aiming, the touch button) */
+  function throwNade() {
+    // (a menu, a shop or the hub up: the keys are theirs)
+    if (!walk.active || !online() || root.matches('.is-hub, .is-shopping') || !pvp.throwNade()) return;
+    camera.getWorldDirection(dir);
+    net.send({ t: 'nade', d: [r4(dir.x), r4(dir.y), r4(dir.z)] });
+  }
+  /** Behind somebody (F, Y or the touch button): true if it was that, and nothing else is to come of the press */
+  function snapNeck() {
+    if (!walk.active || !online() || root.matches('.is-hub, .is-shopping')) return false;
+    const id = pvp.snapNeck();
+    if (id !== null) net.send({ t: 'finish', id });
+    return id !== null;
+  }
+  // (before the city's own F: a door next to them doesn't open as well)
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.code !== 'KeyF' || e.repeat || (e.target as HTMLElement).matches?.('input, select, textarea') || !snapNeck()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true
+  );
+  let padWas = false;
+  let padY = false;
   document.addEventListener('keydown', (e) => {
     if (!walk.active || !online() || e.repeat || (e.target as HTMLElement).matches?.('input, select, textarea')) return;
-    if (e.code === 'KeyT') {
+    if (e.code === 'KeyB') throwNade();
+    else if (e.code === 'KeyT') {
       emotes.open = !emotes.open;
       if (emotes.open && document.pointerLockElement) document.exitPointerLock();
     } else if (emotes.open && !emotes.closest('[data-hub-emotes]') && /^Digit[1-4]$/.test(e.code)) emote(EMOTES[Number(e.code.slice(5)) - 1].id);
+  });
+
+  // The wallet's card, now the city's up: its new name goes through the room when in one (everyone sees it)
+  Object.assign(hooks, {
+    online: () => d.online.on,
+    goOnline: () => d.online.set(true),
+    rename: () => (online() ? net.send({ t: 'rename' }) : account.rename()),
+    opened: d.opened,
+  } satisfies AccountHooks);
+  d.online.onChange((on) => {
+    enabled = on;
+    if (on && walk.active && idle()) connect();
+    else if (!on && net.state !== 'off') net.disconnect();
+    accountUI.refresh();
   });
 
   /* ----- Every frame ----- */
@@ -303,42 +467,57 @@ export function createMultiplayer(d: MultiplayerDeps) {
     get remotes() {
       return remotes;
     },
+    get pvp() {
+      return pvp;
+    },
     /** Multiplayer picked on the title screen: into a city before he's in the game, behind the loading screen
      * (joinscreen.ts). False if the visitor goes back; the switch is left as it was then */
     async join(start: HTMLElement) {
-      const joined = await joinScreen(start, d.url, net, connect);
-      if (joined) d.setSwitch(true);
+      const joined = await joinScreen(start, server, net, connect);
+      if (joined) d.online.set(true);
       return joined;
     },
+    /** Where he starts, once he's joined: in The Trenches, clear of everybody (trenchstart.ts) */
+    // (asked before he's in, for what to build first: the first player's)
+    start: () => startSpot(myId || 1, remotes.spots()),
     /** Walking started or stopped: connected only while walking with the switch on Online */
     walkChanged(walking: boolean) {
       if (walking && enabled && idle()) connect();
       else if (!walking && net.state !== 'off') net.disconnect();
     },
-    /** A new player name through the room (everyone sees it); false when not in a city */
-    rename() {
-      if (!online()) return false;
-      net.send({ t: 'rename' });
-      return true;
-    },
-    /** The Online / Offline switch moved */
-    setEnabled(on: boolean) {
-      enabled = on;
-      if (on && walk.active && idle()) connect();
-      else if (!on && net.state !== 'off') net.disconnect();
-    },
     update(dt: number, t: number) {
-      remotes.update(dt, t);
+      remotes.update(dt, t, walk.active ? walk.position : undefined);
+      pvp.update(dt);
       if (!online()) return;
       if (net.ping) pingEl.textContent = `${net.ping} ms`;
       if (!walk.active) return;
+      const pad = navigator.getGamepads?.().find((g) => g?.connected);
+      const lb = !!pad?.buttons[4]?.pressed;
+      if (lb && !padWas && combat.armed && !pad!.buttons[6]?.pressed) throwNade();
+      padWas = lb;
+      const y = !!pad?.buttons[3]?.pressed;
+      if (y && !padY) snapNeck();
+      padY = y;
       sendAcc += dt;
       if (sendAcc < 1 / INPUT_HZ) return;
       sendAcc = 0;
       const s = walk.netState();
+      // (nothing thrown in a home a deed opens: the server has it safe)
+      pvp.onFoot = s.mode === 'walk' && !homeInside(s.pos.x, s.pos.z, s.pos.y);
       // Got in or out of something: the room tells everyone what to draw us in
-      const veh = walk.netVehicle();
-      if (sentVeh === undefined || !sameVehicle(veh, sentVeh)) {
+      const veh = vehicleOf(s.mode);
+      const swapped = sentVeh === undefined || !sameVehicle(veh, sentVeh);
+      // Left something parked, moved it (Bring my car) or had it taken home: the same (looked at twice a second)
+      if (swapped || performance.now() - parkedAt > 500) {
+        parkedAt = performance.now();
+        const v = walk.own.left.map((q): Parked => ({ ...owned(q), at: leftAt(q).at }));
+        const is = JSON.stringify(v);
+        if (is !== sentParked) {
+          sentParked = is;
+          net.send({ t: 'parked', v });
+        }
+      }
+      if (swapped) {
         sentVeh = veh;
         net.send({ t: 'veh', v: veh });
       }
@@ -359,6 +538,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         (s.run ? FLAG.run : 0) |
         (s.air ? FLAG.air : 0) |
         (s.gear ? FLAG.gear : 0) |
+        (s.low ? FLAG.low : 0) |
         (combat.reloading > 0 ? FLAG.reload : 0) |
         (combat.assisted ? FLAG.assist : 0);
       net.send({
@@ -372,6 +552,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         // Finer than positions: 0.01 off would turn a scoped hit at 40 m into a miss
         d: [r4(dir.x), r4(dir.y), r4(dir.z)],
         pt: Math.round(combat.poseNow * 1000) / 1000,
+        ...(remotes.drawnAt === undefined ? {} : { rt: Math.round(remotes.drawnAt * 1000) / 1000 }),
       });
     },
   };

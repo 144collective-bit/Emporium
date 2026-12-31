@@ -288,6 +288,14 @@ keep it up to date when what it describes changes.
     them, and `grip` closes each hand (0 open, 1 a fist; read once per
     `update()`: fighters default to fists, a held thing to a hold, and
     `holdGun()` sets it every frame).
+  - **Arms are drawn shorter than their bones** (`degenarms.ts`, DOM-free,
+    tested in `tests/degenarms.test.ts`): everyone's, by `ownArms()` on a
+    figure and `crowdArms()` in the crowd's baked rows. The bones stay the
+    game's, so a pose is written as ever; a hand put somewhere
+    (`reachArm()`), on something in the motion capture (`HOLDS`), holding a
+    thing, or a raised fist is drawn exactly where its bone is, and only a
+    free arm is short. It loads after the boot and fills in `ARMS`
+    (skeleton.ts).
   - `weigh()` weights every vertex by what it's part of (its old joint, or
     `region: 'shoe'`) and where it is at rest, passing smoothly across each
     joint (shoulders take a collarbone share; the trunk by where a point

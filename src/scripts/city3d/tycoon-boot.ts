@@ -370,7 +370,8 @@ export function createTycoonUI(root: HTMLElement, h: TycoonHooks) {
       if (said) return;
       said = true;
       watch?.disconnect();
-      toast(`${fmt.format(START_DORRAS)} Dorras to start · head out the front door`, 7000);
+      // (with a game server he may be starting on the street; at home the guide's card says it)
+      toast(`${fmt.format(START_DORRAS)} Dorras to start${import.meta.env.PUBLIC_GAME_SERVER ? '' : ' · head out the front door'}`, 7000);
     };
     const watch = hud && cardUp() ? new MutationObserver(() => !cardUp() && say()) : null;
     if (!watch) say();

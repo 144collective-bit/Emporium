@@ -54,7 +54,7 @@ Keep this file up to date.
 | Camera | Field of view (45-80°, 52 as before), Camera shake, Vehicle view (Near, Far, First), Fly speed (Slow, Normal, Fast), Look speed, Invert look, On foot view (walking only) |
 | Controls | Hold or toggle (Sprint, Aim, Crouch, Ring block, Guard), Aim when firing, Invert flying (a plane's stick forward climbs; off by default, the owner's call, 2026-12-01), Controls card (walking), Keys (`‹ Mode ›`) |
 | Touch | Size, Opacity, Left-handed, Arrange buttons |
-| Sound | Sound (Off, On: never on by itself), Volume |
+| Sound | Sound (Off, On: never on by itself; in Multiplayer Play turns it on, unless it was turned off by hand: `quiet` in the record), Volume |
 
 ## How each works
 

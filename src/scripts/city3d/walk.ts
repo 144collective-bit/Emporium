@@ -30,8 +30,10 @@
  *   fly (fly.ts), land anywhere and get out.
  */
 import { SUN_DOORS } from './sunplaces';
-import { FIGURE_SCALE, UPPER_ARM } from './skeleton';
+import { FIGURE_SCALE, UPPER_ARM, type Pose as BodyPose } from './skeleton';
 import * as THREE from 'three';
+import type { Heard } from './finish';
+import type { DeathCam } from './deathcam';
 import type { SpotId } from '../../lib/city';
 import { PLAYER, RELAXED, createDegen, type Outfit } from './character';
 import { playerDegen } from './playerfig';
@@ -47,6 +49,7 @@ import type { Interest } from './gaze';
 import { GAITS, STAIRS, climbAhead, newMove, startSlide, stepMove, stepSlide, type Slide } from './movesim';
 import { slidePose } from './poses';
 import type { Over } from './vault';
+import type { StepInput } from './footsteps';
 import type { ClimbCue, CueState, Stage } from './wallclimb';
 import { springVel } from './inertia';
 import type { MoData } from './mocap';
@@ -66,6 +69,7 @@ import { BIKES, DEFAULT_BIKE, loadBike } from './mybike';
 import type { Garage } from './garage';
 import type { createDrive } from './drive';
 import type { createFly } from './fly';
+import type { PlaneId } from './vehicleids';
 import { lazyFront } from './lazyfront';
 import type { HangarUI } from './hangar-ui';
 import { HANGAR_OF, loadPlane, type HangarId } from './myplane';
@@ -134,7 +138,7 @@ import type { PartnerId } from './fight-moves';
 import type { FightStart } from './fight-types';
 import type { Hub } from './hub';
 import type { GameDeps } from './ui';
-import type { Mode, Vehicle as NetVehicle } from '../net/protocol';
+import type { Mode } from '../net/protocol';
 import { live } from './live-client';
 import type { FeatureId } from './live';
 import type { BotLevel } from './catalog';
@@ -229,7 +233,7 @@ const LAND_SHAKE = 0.3;
 function lazyMenu<T extends object>(opens: (keyof T & string)[], load: () => Promise<T>, what: string): T & { loaded(): Promise<T> } {
   let real: T | null = null;
   // (a load that failed is forgotten, so the next try asks again, and said once: lazy.ts; the page's own
-  // `vite:preloadError` handler, CityMap.astro, reloads a page whose files a new version replaced)
+  // `vite:preloadError` handler, CityMap.astro, reloads a page whose files a new version replaced, before he's in the city)
   const get = lazy(() => load().then((m) => (real = m)), what);
   return new Proxy({} as T & { loaded(): Promise<T> }, {
     get(_, k) {
@@ -346,13 +350,15 @@ export interface WalkDeps {
   /** Called on any input, so the frame cap knows we're busy */
   touched(): void;
   tick(f: Tick): void;
-  sfx(kind: Sfx, gain?: number): void;
+  sfx(kind: Sfx, gain?: number, from?: Heard): void;
   /** The garage on the south bank (its turntable shows the car being picked) */
   garage: Garage;
-  /** Your engine's sound: revs 0..1, or negative for off, its voice by what you're in (sound.ts) */
-  engine(revs: number, voice?: Voice): void;
+  /** Your engine's sound: revs 0..1, or negative for off, its voice by what you're in, the throttle 0..1 (sound.ts) */
+  engine(revs: number, voice?: Voice, load?: number): void;
   /** Your car's tyres sliding, 0..1 (sound.ts) */
   tyres(level: number): void;
+  /** His feet each frame on foot, for his footsteps (footsteps.ts, played by sound.ts) */
+  feet(inp: Omit<StepInput, 'rain'>): void;
   /** Your business's places on foot (your stall, your units): where to stand, and the prompt's label */
   places(): { id: string; x: number; z: number; label: string }[];
   /** Open one of them (tycoon-ui.ts) */
@@ -365,8 +371,8 @@ export interface WalkDeps {
   raceConditions(cond: Cond | null): void;
   /** The airport's own aircraft, where they are now (yours bumps softly off them) */
   airTraffic(): { kind: AircraftKind; pose: Pose }[];
-  /** Your aircraft's engine: its voice and revs 0..1, negative for off */
-  aero(kind: 'prop' | 'jet' | 'heli', revs: number): void;
+  /** Your aircraft's engine: which it is and its revs 0..1, negative for off */
+  aero(id: PlaneId, revs: number): void;
   /** The Fight Club on the south bank (the trainer's counter opens its menu; fights run in its ring) */
   fightClub: FightClub;
   /** A ride's Skip (the gamepad's B on a ride: the taxi's, the metro's, the monorail's or the river bus's) */
@@ -438,6 +444,8 @@ export function createWalk(d: WalkDeps) {
   const headFollow = createFollow();
   /** How much of his upper body is his own pose over the motion capture's legs (the gun's hold, an arm out aiming) */
   let upperW = 0;
+  /** Something more of his upper body, from outside (online: a grenade thrown); true while it's at it */
+  let layer: ((P: BodyPose, dt: number) => boolean) | null = null;
   /**
    * Contact (contact.ts, the revamp's Phase 3): what his body does about what he touches (a hand on a wall, the
    * shoulder's give brushing past, a squeeze, a lean on a rail), a layer on the motion capture's pose; looks only,
@@ -867,6 +875,8 @@ export function createWalk(d: WalkDeps) {
   /** Scratch for the collision grid's answers */
   const nearBoxes: Box[] = [];
   const onBridge = (x: number, z: number) => onHarbour(x, z, 0.15) || onSwingDeck(x, z, 0.15);
+  /** The other players' parked vehicles (multiplayer.ts) */
+  let theirs = (_x: number, _z: number, _pad: number, _from: { x: number; y: number; z: number }) => false;
   /** `y`: how high Degen is (up on Liberty Bridge only its parapets stop you; under it, its pillars and stairs do) */
   function blocked(x: number, z: number, y = 0, skip?: (b: Box) => boolean) {
     if (x < BOUNDS[0] || x > BOUNDS[2] || z < BOUNDS[1] || z > BOUNDS[3]) return true;
@@ -920,7 +930,7 @@ export function createWalk(d: WalkDeps) {
     // (in the complex, not what's under his feet: up on the side podiums' floors he stood over their solid bodies,
     // `solidStops()`)
     if (SOLID_GRID.near(x, z, RADIUS, nearBoxes).some((b) => inBox(b, x, z, RADIUS) && !skip?.(b) && solidStops(b, x, z, y))) return true;
-    if (drive.blocks(x, z, RADIUS) || fly.blocks(x, z, RADIUS)) return true;
+    if (drive.blocks(x, z, RADIUS) || fly.blocks(x, z, RADIUS) || theirs(x, z, RADIUS, pos)) return true;
     return d.placedSolids().some((b) => inBox(b, x, z, RADIUS));
   }
   /** Where he can't step at his own height (contact.ts asks, for a rail: an edge nothing solid explains) */
@@ -1323,6 +1333,7 @@ export function createWalk(d: WalkDeps) {
       kartAway: false,
       bikeAway: false,
       vehicle: null,
+      left: [],
       frozen: false,
       get model() {
         return driveDeps.myCar().model;
@@ -1709,13 +1720,7 @@ export function createWalk(d: WalkDeps) {
     if (combat.armed) combat.toggleHolster();
     // (in by your car's passenger door, the moment's: he slides over to the wheel)
     if (!drive.enter(pos.x, pos.z, moments.mark?.kind === 'board' ? (moments.mark.side ?? 0) : 0)) return;
-    still(false);
-    hero.g.visible = hero.ring.visible = false;
-    near = null;
-    // (the vehicle has him: the moment that got him in is over, and a crate is put away)
-    moments.cancel();
-    dropCrate();
-    d.touched();
+    boarded();
   }
   function getOut() {
     // (not up on the raised highway or its ramps: nowhere to stand there, viaground.ts)
@@ -1732,12 +1737,7 @@ export function createWalk(d: WalkDeps) {
     if (drive.active || karts.active) return;
     if (combat.armed) combat.toggleHolster();
     if (!fly.enter()) return;
-    still(false);
-    hero.g.visible = hero.ring.visible = false;
-    near = null;
-    moments.cancel();
-    dropCrate();
-    d.touched();
+    boarded();
   }
   /** Out of it: only on the ground and stopped */
   function leavePlane() {
@@ -1757,12 +1757,7 @@ export function createWalk(d: WalkDeps) {
         if (!active || drive.active || fly.active || karts.active || ride || fighting()) return;
         if (combat.armed) combat.toggleHolster();
         if (!b.enter()) return;
-        still(false);
-        hero.g.visible = hero.ring.visible = false;
-        near = null;
-        moments.cancel();
-        dropCrate();
-        d.touched();
+        boarded();
       })
       .catch(() => d.game.toast('Boat hire closed · try again', 2500));
   }
@@ -2733,6 +2728,21 @@ export function createWalk(d: WalkDeps) {
     keys.clear();
     d.touched();
   }
+  /** Any moment he's in over at once, and a crate put away */
+  function dropMoment() {
+    moments.cancel();
+    dropCrate();
+    momentAmt = momentDy = 0;
+  }
+  /** A car, plane or boat has him: out of sight, the moment that got him in over */
+  function boarded() {
+    still(false);
+    hero.g.visible = hero.ring.visible = false;
+    near = null;
+    moments.cancel();
+    dropCrate();
+    d.touched();
+  }
   const quitGolf = () => (golf?.active ? (golf.quit(), true) : false);
   /** In a round: the game has the keys and the camera; Degen stands where it puts him */
   function golfFrame(dt: number, t: number) {
@@ -2776,6 +2786,28 @@ export function createWalk(d: WalkDeps) {
     }
   }
 
+  /**
+   * Dead, or in a finishing move (online PvP, pvp-view.ts): his body is gore.ts's, lying where he fell. The keys are off and the camera
+   * is deathcam.ts's (null: he's alive) until the server stands him somewhere (`rise()`).
+   */
+  let dead: DeathCam | null = null;
+  /** Dead, or in or on something: not to be put anywhere */
+  const busy = () => !!(dead || ride || drive.active || fly.active || boating() || karts.active || fighting());
+  function deadFrame(dt: number, t: number) {
+    vel.set(0, 0);
+    speedNow = 0;
+    hero.g.visible = hero.ring.visible = false;
+    pos.y = groundAt(pos.x, pos.z, pos.y);
+    combat.update(dt, t, false);
+    combat.view(dt, t, { firstPerson: false, aim: false, move: 0, phase: 0, run: 0, air: 0 });
+    fistsView?.hide();
+    if (near) {
+      near = null;
+      prompt.hidden = true;
+    }
+    yaw = dead!(dt, pos, yaw, cameraRoom);
+  }
+
   function update(dt: number, t: number) {
     if (!active) return;
     // (the near plane is the walk's own on foot, below; the car and the kart set their own; everything else has the city's)
@@ -2789,6 +2821,7 @@ export function createWalk(d: WalkDeps) {
     if (cans > 0 && nitroN && nitroN.textContent !== String(cans)) nitroN.textContent = String(cans);
     kartUI.update(dt);
     fightUI.update(dt);
+    if (dead) return deadFrame(dt, t);
     if (ride) return rideFrame(dt, t);
     partners?.update(dt, pos.x, pos.z, sparWith);
     if (fighting()) return fightFrame(dt, t);
@@ -3230,6 +3263,7 @@ export function createWalk(d: WalkDeps) {
     hotbar?.update();
     // Both hands on the gun (after walking and jumping have posed the arms)
     const gunInHand = combat.geared && combat.poseGun(P, { aim: aimAmt, pitch, recoil, run: runAmt, dt });
+    const layered = !!layer?.(P, dt);
     if (!gunInHand && (aimNow || play) && !carrying) Object.assign(P.arms[1], { fwd: 1.45, out: 0.05, bend: 0.15, twist: 0 });
     // The head follows the camera: turns towards where you look, tilts up and down
     const lookYaw = THREE.MathUtils.clamp(wrap(lookFace - face), -0.9, 0.9);
@@ -3301,7 +3335,7 @@ export function createWalk(d: WalkDeps) {
     let drawFace = face;
     // ...with a gun in his hands or an arm out aiming, only its legs and hips: his own pose over them
     const mocapOn = !!animator && landHold <= 0 && !dancing && !slide && !over && !moments.posing && wholeAmt < 0.5;
-    upperW = THREE.MathUtils.clamp(upperW + (gunInHand || aim || carryAmt > 0.01 || emoting || guardAmt > 0.05 ? dt / 0.15 : -dt / 0.15), 0, 1);
+    upperW = THREE.MathUtils.clamp(upperW + (gunInHand || aim || carryAmt > 0.01 || emoting || layered || guardAmt > 0.05 ? dt / 0.15 : -dt / 0.15), 0, 1);
     if (animator && anim) {
       // (a fresh start after a jump in place: walking started, a fast travel, the end of a ride)
       if ((mocapW < 0.01 && mocapOn) || lastPos.distanceToSquared(pos) > 4) {
@@ -3347,6 +3381,9 @@ export function createWalk(d: WalkDeps) {
     // The peek: the upper body out over the hips towards where you look, the head kept level (less so with his cheek on a stock)
     if (peek && anim) anim.addLean(hero.rig, peek * PEEK.lean, wrap(lookFace - drawFace), PEEK.level * (1 - 0.6 * (gunInHand ? combat.cheek : 0)));
     lastPos.copy(pos);
+    // His footsteps: a foot down is the capture's locked or the walk's planted; none while something else has his legs
+    const own = !slide && !over && !dancing && !moments.posing && wholeAmt < 0.5;
+    d.feet({ dt, x: pos.x, y: pos.y, z: pos.z, speed, face, grounded, vy: grounded ? fall : vy, crouch: crouchAmt, sliding: !!slide, feet: !own ? null : animator && mocapW > 0.5 ? animator.feet.map((f) => f.locked) : loco.feet.map((f) => f.stance) });
     placeRoot(hero.g, pos.x, pos.y + momentDy, pos.z, animator ? drawFace : face, SCALE, animator ? root0 : loco.root);
     hero.ring.position.set(pos.x, ground + 0.02, pos.z);
     (hero.ring.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - air * 0.6);
@@ -3775,6 +3812,9 @@ export function createWalk(d: WalkDeps) {
     get position() {
       return pos;
     },
+    get facing() {
+      return face;
+    },
     get looking() {
       return locked();
     },
@@ -3821,7 +3861,7 @@ export function createWalk(d: WalkDeps) {
     },
     /** Start a ride (on foot only: false otherwise), or end it (null: Degen stands where the ride left him) */
     setRide(r: Ride | null) {
-      if (r && (ride || drive.active || fly.active || boating() || karts.active || fighting())) return false;
+      if (r && (busy())) return false;
       ride = r;
       keys.clear();
       jumpHeld = false;
@@ -3850,7 +3890,7 @@ export function createWalk(d: WalkDeps) {
         const d = Math.hypot(sp.x - pos.x, sp.z - pos.z);
         // (at street level: never up on the raised highway or a ramp)
         if (d > 45 || d < 3 || sp.y > 0.05 || (best && d >= best.d)) continue;
-        if (bodies.cars.some((c) => Math.hypot(c.x - sp.x, c.z - sp.z) < 7)) continue;
+        if ([...bodies.cars, ...bodies.others].some((c) => Math.hypot(c.x - sp.x, c.z - sp.z) < 7)) continue;
         const dir = pointOn(ROUTES[sp.r], sp.p, 0).dir;
         best = { x: sp.x, z: sp.z, yaw: Math.atan2(-dir[1], dir[0]), d };
       }
@@ -3875,7 +3915,7 @@ export function createWalk(d: WalkDeps) {
     },
     /** Stand Degen somewhere else at once, looking the way he faces (fast travel, the end of a taxi or metro ride) */
     placeAt(at: { x: number; z: number; yaw: number; y?: number; seat?: { x: number; z: number; h: number } }) {
-      if (ride || drive.active || fly.active || boating() || karts.active || fighting()) return false;
+      if (busy()) return false;
       // (`y`: up somewhere, the sky deck's floor over the slab: the lift)
       pos.set(at.x, groundAt(at.x, at.z, at.y === undefined ? 0 : SLAB + at.y), at.z);
       vel.set(0, 0);
@@ -3884,9 +3924,7 @@ export function createWalk(d: WalkDeps) {
       over = slide = null;
       climbTurn = camSwing = 0;
       climbCam = null;
-      moments.cancel();
-      dropCrate();
-      momentAmt = momentDy = 0;
+      dropMoment();
       yaw = at.yaw;
       face = yaw + Math.PI;
       pitch = firstPerson ? -0.05 : 0.35;
@@ -3939,8 +3977,46 @@ export function createWalk(d: WalkDeps) {
       moments.start(crateMark('pick', from, pos.x, pos.z, groundAt(from.x, from.z, pos.y), (bx, bz) => blocked(bx, bz, pos.y)), () => (crateUp = true), pos.x, pos.z);
       return true;
     },
-    onKey,
+    onKey: (e: KeyboardEvent, down: boolean) => (dead ? false : onKey(e, down)),
     update,
+    groundAt,
+    rayWorld,
+    /** Killed (online PvP): out of whatever he's in and gone from sight, the camera on where he fell */
+    die(cam: DeathCam) {
+      if (!active) return;
+      if (dead) return void (dead = cam);
+      still(false);
+      hideCard();
+      quitGolf();
+      if (karts.active) leaveKart();
+      if (fighting()) leaveFight();
+      if (drive.active) {
+        const out = drive.exit();
+        if (out) pos.set(out.x, groundAt(out.x, out.z), out.z);
+      }
+      if (fly.active) fly.abandon(loadPlane());
+      if (boating()) boat!.abandon();
+      endJoy();
+      clearPedals();
+      dropMoment();
+      over = slide = emote = climbCam = null;
+      cabinetView = null;
+      vel.set(0, 0);
+      vy = 0;
+      combat.setDown(true);
+      root.classList.remove('is-fists', 'is-guard');
+      camera.fov = fov = baseFov;
+      camera.updateProjectionMatrix();
+      dead = cam;
+    },
+    /** Back on his feet at a place (the server's pick) */
+    rise(at: { x: number; z: number; yaw: number; y?: number }) {
+      dead = null;
+      combat.setDown(false);
+      if (!active) return;
+      hero.g.visible = hero.ring.visible = !firstPerson;
+      this.placeAt(at);
+    },
     /** The rifle and target practice (the Profile panel and multiplayer talk to it) */
     combat,
     /** Dress Degen in a new outfit (the wardrobe) */
@@ -3970,6 +4046,9 @@ export function createWalk(d: WalkDeps) {
     playEmote(id: string) {
       emote = { id, t: 0 };
     },
+    set layer(f: (P: BodyPose, dt: number) => boolean) {
+      layer = f;
+    },
     /** The emote under way, if any (for the headless checks: the club's dance begun) */
     get emoting() {
       return emote?.id ?? null;
@@ -3984,34 +4063,25 @@ export function createWalk(d: WalkDeps) {
       return mocapState;
     },
     netState() {
-      const mode: Mode = ride ? 'ride' : fly.active ? 'fly' : karts.active ? 'kart' : drive.active || boating() ? 'drive' : fighting() ? 'fight' : 'walk';
+      const mode: Mode = ride ? 'ride' : fly.active ? 'fly' : karts.active ? 'kart' : drive.active || boating() ? 'drive' : fighting() || golf?.active || cabinetView || play ? 'fight' : 'walk';
       // In a vehicle the others see it (docs/multiplayer-plan.md "What others see"): its heading and height, not his
       const v = fly.active ? fly.state : boating() ? boat!.state : karts.active ? karts.sim?.player : drive.active ? drive.state : null;
-      if (!v) return { pos, face, pitch, speed: speedNow, air: !grounded, run: runAmt > 0.5, aim: aimNow, mode, gear: false };
+      if (!v) return { pos, face, pitch, speed: speedNow, air: !grounded, run: runAmt > 0.5, aim: aimNow, mode, gear: false, low: crouched || !!slide };
       const y = fly.active ? fly.state.y : boating() ? WATER_Y : karts.active ? (karts.sim?.player.y ?? pos.y) : pos.y;
       netPos.set(pos.x, y, pos.z);
-      return { pos: netPos, face: v.yaw + Math.PI / 2 /* protocol.ts `vehFace()`, written out: the boot's code needn't hold the protocol */, pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear };
+      return { pos: netPos, face: v.yaw + Math.PI / 2 /* protocol.ts `vehFace()`, written out: the boot's code needn't hold the protocol */, pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear, low: false };
     },
-    /** What he's in, for everyone else to draw: your car, bike or kart, your aircraft or the hire boat (null on foot or riding) */
-    netVehicle(): NetVehicle | null {
-      if (fly.active) {
-        const p = loadPlane();
-        return { k: 'plane', id: p.model, p: p.paint };
-      }
-      if (boating()) return { k: 'boat', id: 'hire', p: 'magenta' };
-      if (karts.active) {
-        const k = d.game.save().karts;
-        return { k: 'kart', id: k.model, p: k.paint };
-      }
-      const v = drive.vehicle;
-      if (!v) return null;
-      if (v.kind === 'kart') return { k: 'kart', id: v.model, p: d.game.save().karts.paint };
-      if (v.kind === 'bike') return { k: 'bike', id: v.model, p: loadBike().paint };
-      return { k: 'car', id: v.model, p: loadCar().paint };
+    /** His own vehicles, for everyone else to draw: the one he's in, and those left parked (multiplayer.ts `vehicleOf()`) */
+    own: drive,
+    /** Your kart, its model and paint */
+    myKart: () => d.game.save().karts,
+    /** Something of the other players' in his way (their parked cars) */
+    set others(f: typeof theirs) {
+      theirs = f;
     },
     /** The server put us back (we moved somewhere impossible); only on foot (a car, a kart, an aircraft or a ride says where Degen is) */
     fix(x: number, y: number, z: number) {
-      if (ride || drive.active || fly.active || boating() || karts.active || fighting()) return;
+      if (busy()) return;
       pos.set(x, y, z);
       vel.set(0, 0);
     },
@@ -4021,7 +4091,7 @@ export function createWalk(d: WalkDeps) {
      * the way its sitter faces, `h` its seat over the ground: waking on his sofa at home, docs/spawn-plan.md), up off
      * it with `standUp()` or the first push of the keys
      */
-    enter(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number; stand?: { x: number; z: number } }) {
+    enter(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number; stand?: { x: number; z: number } }, first = false) {
       active = true;
       // A few steps back from the doors, so the arcade tower fills the view
       pos.copy(SPAWN).add(new THREE.Vector3(Math.sin(SPAWN_YAW), 0, Math.cos(SPAWN_YAW)).multiplyScalar(WALK_SPAWN.back));
@@ -4036,9 +4106,7 @@ export function createWalk(d: WalkDeps) {
       climbTurn = camSwing = 0;
       climbCam = null;
       emote = null;
-      moments.cancel();
-      dropCrate();
-      momentAmt = momentDy = 0;
+      dropMoment();
       // ?spawn=x,z[,yaw[,y]] in the address: start walking somewhere else (for checking a place on real devices); `y`,
       // how high, picks the floor where floors stand over one another (Degen's house upstairs: home.ts)
       const at = new URLSearchParams(location.search).get('spawn')?.split(',').map(Number);
@@ -4054,10 +4122,11 @@ export function createWalk(d: WalkDeps) {
       // (his body facing the way the camera looks: the place in front of him, not always the same way)
       face = yaw + Math.PI;
       // Over the shoulder by default; V (or the Controls panel) swaps to first person
-      pitch = 0.35;
+      // (`first`: Multiplayer starts in first person, looking straight ahead)
+      pitch = first ? 0 : 0.35;
       zoom = camDist = homeZoom();
       pivot.set(0, 0, 0);
-      setFirstPerson(false);
+      setFirstPerson(first);
       baseFov = camera.fov;
       fov = camera.fov;
       hero.g.visible = hero.ring.visible = true;
@@ -4086,6 +4155,8 @@ export function createWalk(d: WalkDeps) {
       if (moments.active && moments.phase === 'hold' && moments.mark?.kind === 'bench') moments.release();
     },
     exit() {
+      dead = null;
+      combat.setDown(false);
       hideCard();
       lastMode = null;
       boosts.clear();
@@ -4127,9 +4198,7 @@ export function createWalk(d: WalkDeps) {
       }
       fightUI.close();
       active = false;
-      moments.cancel();
-      dropCrate();
-      momentAmt = momentDy = 0;
+      dropMoment();
       root.classList.remove('is-fp');
       keys.clear();
       jumpHeld = mouseL = mouseR = false;

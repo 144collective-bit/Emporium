@@ -7,11 +7,13 @@ import { MOD_LEVELS, type GunMods } from '../city3d/catalog';
 import { WEAPON_IDS, type WeaponId } from '../city3d/weapons';
 import { WORLD_BOUNDS } from '../city3d/layout';
 import { CAR_PAINTS, PLAYER_AIRCRAFT, PLAYER_BIKES, PLAYER_CARS, PLAYER_KARTS, type PaintId } from '../city3d/vehicleids';
+import type { Low } from '../city3d/pvp-sim';
 import { CEILING } from '../city3d/flight-sim';
 import type { Look, PublicProfile, SkinId } from './profile-data';
 import type { EmoteId } from './chat';
+import type { Board, BoardId } from './boards';
 
-export const PROTOCOL = 5;
+export const PROTOCOL = 11;
 export const ROOM_SIZE = 16;
 /** How often a browser sends its controls, and how often the room sends positions */
 export const INPUT_HZ = 20;
@@ -26,9 +28,9 @@ export const SHOT_REACH = 18;
 /**
  * Per-player state bits in inputs and snapshots (`assist`: firing from a touch screen; `warp`: this
  * move is a jump, fast travel or the end of a ride or a race, not a step; `gear`: an aircraft's wheels
- * are down). The way they're getting about (`MODES`) rides in the three bits from `MODE_SHIFT` up.
+ * are down; `dead` and `safe` (just back, nobody can hurt them) are the server's, in snapshots only). The way they're getting about (`MODES`) rides in the three bits from `MODE_SHIFT` up.
  */
-export const FLAG = { armed: 1, aim: 2, fire: 4, run: 8, air: 16, reload: 32, assist: 64, warp: 128, gear: 2048 } as const;
+export const FLAG = { armed: 1, aim: 2, fire: 4, run: 8, air: 16, reload: 32, assist: 64, warp: 128, gear: 2048, dead: 4096, safe: 8192, low: 16384 } as const;
 
 /** How a player is getting about: on foot, in their car, in a kart, flying, in a taxi or on the metro, in the ring */
 export const MODES = ['walk', 'drive', 'kart', 'fly', 'ride', 'fight'] as const;
@@ -36,6 +38,8 @@ export type Mode = (typeof MODES)[number];
 export const MODE_SHIFT = 8;
 export const modeBits = (m: Mode) => MODES.indexOf(m) << MODE_SHIFT;
 export const modeOf = (fl: number): Mode => MODES[(fl >> MODE_SHIFT) & 7] ?? 'walk';
+/** How low they are, to hit and to draw (pvp-sim.ts `LOW`): crouched or sliding only counts on foot, on the ground; empty hands on the move hunch him over */
+export const lowOf = (fl: number, speed: number): Low => (!(fl & FLAG.low) || fl & FLAG.air || modeOf(fl) !== 'walk' ? 0 : !(fl & FLAG.armed) && speed > 0.1 ? 2 : 1);
 /**
  * Fastest anyone can really move each way (tiles a second), with headroom for lag: a sprint
  * and a jump; the quickest car fully tuned (drive-sim.ts `tune()`, 16 and its mods); a Neon
@@ -82,6 +86,25 @@ export function cleanVehicle(raw: unknown): Vehicle | null {
   const p = CAR_PAINTS.find((c) => c.id === o.p)?.id;
   return p ? { k, id: o.id, p } : null;
 }
+/** A car, bike or kart they've left parked, for everyone else to see: where it stands, x, y, z and its heading (its sim's `yaw`) */
+export interface Parked extends Vehicle {
+  at: [number, number, number, number];
+}
+/** What a browser says it has left parked, made safe: at most one of each, in the world, each where a number says */
+export function cleanParked(raw: unknown): Parked[] {
+  const out: Parked[] = [];
+  if (!Array.isArray(raw)) return out;
+  for (const o of raw.slice(0, 3)) {
+    const v = cleanVehicle(o);
+    const at = (o as Parked | null)?.at;
+    if (!v || v.k === 'plane' || v.k === 'boat' || out.some((q) => q.k === v.k)) continue;
+    if (!Array.isArray(at) || at.length !== 4 || !at.every((n) => Number.isFinite(n)) || !inWorld(at[0], at[1], at[2]) || Math.abs(at[3]) > 1e3) continue;
+    out.push({ ...v, at: at.map(cm) as Parked['at'] });
+  }
+  return out;
+}
+/** To the centimetre, as everything's sent */
+export const cm = (n: number) => Math.round(n * 100) / 100;
 export const sameVehicle = (a: Vehicle | null | undefined, b: Vehicle | null | undefined) => (a?.k ?? '') === (b?.k ?? '') && (a?.id ?? '') === (b?.id ?? '') && (a?.p ?? '') === (b?.p ?? '');
 /**
  * A vehicle's heading (its sim's `yaw`: forward (cos, -sin)) as the facing a snapshot carries (a walker's: forward
@@ -131,8 +154,11 @@ export const v3 = (v: { x: number; y: number; z: number }): V3 => [r2(v.x), r2(v
 export type ClientMsg =
   /** First message: the browser's secret guest token (only its hash is stored), and the wallet login's session token if logged in */
   | { t: 'hello'; v: number; token: string; auth?: string; local?: { total: number; skin: SkinId } }
-  /** Controls, ~20 a second: position, facing, camera pitch, speed, flags (with the mode), and the shot ray */
-  | { t: 'in'; p: V3; f: number; k: number; s: number; fl: number; o: V3; d: V3; pt: number }
+  /**
+   * Controls, ~20 a second: position, facing, camera pitch, speed, flags (with the mode), the shot ray, the drones'
+   * clock (`pt`) and the server time the other players were drawn at (`rt`): the server takes shots at them there
+   */
+  | { t: 'in'; p: V3; f: number; k: number; s: number; fl: number; o: V3; d: V3; pt: number; rt?: number }
   /**
    * Take a gun at a store counter, the Armoury's or Trench Arms' (refills every gun); `m`: the mods on each of
    * your guns; `l`: the loadout picked there (the two guns carried, the only ones a swap goes to)
@@ -152,15 +178,23 @@ export type ClientMsg =
    * frame; the server lands it from where it has you (`melee()` in combat-sim.ts), on foot and unarmed only
    */
   | { t: 'melee'; m: string }
+  /** Throw a grenade along the look (grenade.ts), on foot; the server throws it from where it has you */
+  | { t: 'nade'; d: V3 }
+  /** Snap the neck of the player you're right behind (finish.ts), on foot; the server looks where your screen had them */
+  | { t: 'finish'; id: number }
   | { t: 'emote'; e: EmoteId }
   /** A fixed phrase, by its index in PHRASES */
   | { t: 'say'; i: number }
   | { t: 'look'; look: Look }
   /** What you're in now (null: on foot): your car, bike, kart, aircraft or the hire boat */
   | { t: 'veh'; v: Vehicle | null }
+  /** What you've left parked in the city: your car, bike and kart */
+  | { t: 'parked'; v: Parked[] }
   | { t: 'skin'; skin: SkinId }
   /** Pick a new guest name */
   | { t: 'rename' }
+  /** Show me a leaderboard (boards.ts) */
+  | { t: 'board'; b: BoardId }
   /** Another player's typed name, for the owner to look at (docs/deeds-plan.md "Screen names") */
   | { t: 'report'; id: number }
   | { t: 'ping'; c: number };
@@ -179,26 +213,37 @@ export interface PlayerInfo {
   weapon: WeaponId;
   /** What they're in (their car, bike, kart, aircraft or the hire boat), if anything */
   veh?: Vehicle | null;
+  /** What they've left parked, if anything */
+  parked?: Parked[];
+  /** Kills and deaths in this city since they joined */
+  kd?: [number, number];
 }
 /** `wallet`: logged in with this wallet (wallet profiles only); `since`: when the profile was made (ms) */
 export type OwnProfile = PublicProfile & { rank: string; wallet?: string; since?: number };
 
 /** id, x, y, z, facing, camera pitch, speed, flags */
 export type SnapRow = [number, number, number, number, number, number, number, number];
-/** Your own state in each snapshot: mag, reserve, reloading (0/1), score, streak, armed (0/1), weapon */
-export type MeRow = [number, number, number, number, number, number, number];
+/** Your own state in each snapshot: mag, reserve, reloading (0/1), score, streak, armed (0/1), weapon, health, seconds until you're back (0 alive), grenades left */
+export type MeRow = [number, number, number, number, number, number, number, number, number, number];
 /** target id, health, 1 while knocked down */
 export type TargetRow = [number, number, number];
 
 /**
  * Combat events, compact:
- * shot     ['s', player, from xyz, to xyz, target or -1, weapon (WEAPON_IDS index), pellet]
+ * shot     ['s', player, from xyz, to xyz, target, -1 or -2 (a player), weapon (WEAPON_IDS index), pellet]
  * hit      ['h', player, target, damage, at xyz, health left]
  * takedown ['k', player, target, at xyz, points, streak]
  * respawn  ['r', target]
  * empty    ['e', player]
  * reload   ['l', player, 0 started / 1 done or stopped by a shot]
  * armed    ['a', player, 0 / 1]
+ * wound    ['w', player, who they hit, damage, zone (pvp-sim.ts ZONE), at xyz, the shot's way xyz, health left, weapon, -1 (by hand), -2 (a grenade) or -3 (a neck snapped)]
+ * death    ['d', player, who they killed, zone, at xyz, the shot's way xyz, what came off (pvp-sim.ts GORE), weapon, -1, -2 (a grenade; their own: killer and killed the same) or -3, the killer's streak]
+ * back     ['b', player]
+ * grenade  ['g', its number, player, from xyz, speed xyz]: everyone flies it from there (grenade.ts)
+ * blast    ['x', its number, player, at xyz]
+ * finish   ['n', player, who they've got hold of, where that one stands xyz, facing]: a finishing move starts (finish.ts), ended by the death or by
+ * loose    ['u', player, who they had]: broken off, both of them free
  */
 export type NetEvent =
   | ['s', number, number, number, number, number, number, number, number, number, number]
@@ -207,7 +252,14 @@ export type NetEvent =
   | ['r', number]
   | ['e', number]
   | ['l', number, number]
-  | ['a', number, number];
+  | ['a', number, number]
+  | ['w', number, number, number, number, number, number, number, number, number, number, number, number]
+  | ['d', number, number, number, number, number, number, number, number, number, number, number, number]
+  | ['b', number]
+  | ['g', number, number, number, number, number, number, number, number]
+  | ['x', number, number, number, number, number]
+  | ['n', number, number, number, number, number, number]
+  | ['u', number, number];
 
 export type ServerMsg =
   | { t: 'welcome'; you: number; room: string; profile: OwnProfile; players: PlayerInfo[]; pt: number }
@@ -217,13 +269,16 @@ export type ServerMsg =
   | { t: 'info'; p: PlayerInfo }
   /** Your own profile changed (score, rank, unlocks) */
   | { t: 'you'; profile: OwnProfile }
-  /** Positions ~15 a second; `me` is your own state: mag, reserve, reloading (0/1), score, streak, armed, weapon (WEAPON_IDS index) */
+  /** Positions ~15 a second; `me` is your own state: mag, reserve, reloading (0/1), score, streak, armed, weapon (WEAPON_IDS index), health, seconds dead, grenades */
   | { t: 'snap'; pt: number; p: SnapRow[]; tg: TargetRow[]; me: MeRow }
   | { t: 'ev'; e: NetEvent[] }
   | { t: 'emote'; id: number; e: EmoteId }
   | { t: 'say'; id: number; i: number }
+  /** You're back from the dead: stand here, looking this way (a place's arrival spot, walk.ts `placeAt()`) */
+  | { t: 'spawn'; x: number; z: number; yaw: number }
   /** The server moved you back (you went somewhere impossible) */
   | { t: 'fix'; p: V3 }
+  | ({ t: 'board' } & Board)
   | { t: 'full' }
   | { t: 'error'; m: string }
   | { t: 'pong'; c: number };

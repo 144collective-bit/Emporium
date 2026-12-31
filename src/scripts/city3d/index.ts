@@ -59,6 +59,7 @@ import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './end
 import { LARK_PLACE_IDS, LARK_SPAWNS, LARK_SPOTS, type LarkPlaceId } from './larkplaces';
 import { LOOK_FEED } from './garments';
 import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE, toggleHomeLights } from './home';
+import { SOLO } from '../net/solo';
 import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady, wakesAt } from './spawn';
 import { HARBOUR_MASTER, HM_SPAWN, MASTS as PORT_MASTS } from './docksport';
 import { RESORTS, SPHERE_LOT, resortOf } from './resorts';
@@ -153,8 +154,6 @@ import { BOARDWALK, MARKET_DECK, PIER_SPAWN } from './waterfront';
 import { DINERS, FLOOR_Y as MARKET_Y, GANTRY, HEATERS, MARKET_SPAWN, MX as MARKET_X, MY_STALL, QUEUE, STALLS, VENDORS, showNight } from './nightmarket';
 import { BLOCK_SPAWN } from './projects';
 import { AVENUE_SPAWNS } from './avenue';
-import { fightRecordHtml } from './fight-records';
-import { kartRecordsHtml } from './kart-records';
 import { count, destAt } from './tycoon';
 import type { ArcadeId } from './tycoon';
 import { guideAt } from './guide';
@@ -295,8 +294,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     refreshCrowdTexture();
   };
   if (!BAKING_TEXTURES)
-    loadMocap(CROWD_PACK).then(
-      (d) => {
+    // (and everyone's arms at the length they're drawn: degenarms.ts)
+    Promise.all([loadMocap(CROWD_PACK), import('./degenarms')]).then(
+      ([d]) => {
         crowdPack = d;
         if (crowdPackLate) {
           applyCrowdPack();
@@ -949,7 +949,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // The kart park's panel: your records, and Walk in (walk mode starts at its gate)
     if (id === 'karts') {
       const rec = panelBody.querySelector<HTMLElement>('[data-kart-panel-records]');
-      if (rec && tycoon) rec.innerHTML = kartRecordsHtml(tycoon.save);
+      // (its rows a chunk of their own, as the gym's: out of the boot)
+      if (rec) void lazy(() => import('./kart-records'), 'your records')().then((m) => tycoon && (rec.innerHTML = m.kartRecordsHtml(tycoon.save)), () => {});
       panelBody.querySelector('[data-kart-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(KART2_PLACE.spawn);
@@ -964,7 +965,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // The Fight Club's panel: your record, and Walk in (walk mode starts on its lot)
     if (id === 'fightclub') {
       const rec = panelBody.querySelector<HTMLElement>('[data-fight-panel-record]');
-      if (rec && tycoon) rec.innerHTML = fightRecordHtml(tycoon.save);
+      if (rec) void lazy(() => import('./fight-records'), 'your record')().then((m) => tycoon && (rec.innerHTML = m.fightRecordHtml(tycoon.save)), () => {});
       panelBody.querySelector('[data-fight-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(FIGHT_SPAWN);
@@ -1581,11 +1582,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     touched: () => touched(),
     tick,
     // The sound engine is made further down; shots only happen once it exists
-    sfx: (kind, gain) => sound.sfx(kind, gain),
+    sfx: (kind, gain, from) => sound.sfx(kind, gain, from),
     garage,
     // Made further down too, like sfx
-    engine: (revs, voice) => sound.engine(revs, voice),
+    engine: (...a) => sound.engine(...a),
     tyres: (level) => sound.tyres(level),
+    feet: (inp) => sound.feet(inp),
     // Your business's places, and the metro's station doors
     places: () => DEEP.on ? (story?.places() ?? []) : [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...(deeds?.prompts() ?? []), ...complexPlaces(), ...PUB_PLACES, ...(story?.places() ?? [])],
     openPlace: (id) => {
@@ -1758,7 +1760,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       };
     })(),
     airTraffic: airport.traffic,
-    aero: (kind, revs) => sound.aero(kind, revs),
+    aero: (...a) => sound.aero(...a),
     fightClub,
     // The first bout's scene (docs/film-plan.md Phase 9)
     cutScene: (foe) => (cuts.due('fight') ? cuts.play('fight', { foe, style: game.save().fight.style }) : null),
@@ -1885,6 +1887,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const joined = net?.plugIn({
     scene,
     camera,
+    low: tier === 'low',
+    sfx: (kind, gain, from) => sound.sfx(kind, gain, from),
     walk,
     profile: profileUI,
     walking: () => walking,
@@ -1897,6 +1901,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   deeds = joined?.deeds ?? null;
   const accountUI = net && wallet?.ui;
   const walkBtn = root.querySelector<HTMLButtonElement>('[data-walk-toggle]')!;
+  /** Came in by Multiplayer: no City view to go back to, and first person to start with (the owner's call, 2026-12-28) */
+  let multi = false;
   let beforeWalk: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   function startWalking(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number; stand?: { x: number; z: number } }) {
     if (walking) return;
@@ -1913,7 +1919,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     controls.enabled = false;
     walking = true;
     walker.on = true;
-    walk.enter(spawn, seat);
+    walk.enter(spawn, seat, multi);
     works.want(walk.position.x, walk.position.z, 70);
     mp?.walkChanged(true);
     // The site header steps aside so the city and its mode header fill the screen (city.css)
@@ -1923,7 +1929,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     canvas.focus({ preventScroll: true });
   }
   function stopWalking(flyBack = true) {
-    if (!walking) return;
+    if (!walking || multi) return;
     walking = false;
     walker.on = false;
     walk.exit();
@@ -2274,7 +2280,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (keys.includes('volume')) sound.setVolume(masterGain(s));
     dirty = true;
   });
-  // Sound: never on by itself (it waits for the visitor), so it's not kept; turned on before the city was up, it's on now
+  // Sound: never on by itself (it waits for the visitor, or in Multiplayer for Play: `wake()`); turned on before the city was up, it's on now
   actions.sound = {
     on: () => sound.on,
     set: async (on: boolean) => {
@@ -2363,8 +2369,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // (the benchmark is a chunk of its own, loaded only when asked for; it starts once every site is built)
   let bench: Bench | null = null;
   if (query.has('bench'))
-    void Promise.all([import('./bench'), import('./perf')]).then(([{ createBench }, { targetMemory }]) => {
-      bench = createBench({ host, scene, tier, pixelRatio: () => renderer.getPixelRatio(), targets: () => targetMemory(post.targets(), scene), home, conditions: benchSky, boot: bootTimes, textures: texSources, extra: [] }, query.get('bench') === 'night');
+    void Promise.all([import('./bench'), import('./perf')]).then(([{ createBench }, { bootTimes, targetMemory }]) => {
+      bench = createBench({ host, scene, tier, pixelRatio: () => renderer.getPixelRatio(), targets: () => targetMemory(post.targets(), scene), home, conditions: benchSky, boot: () => bootTimes(bootAt, works.stats().bootMs), textures: texSources, extra: [] }, query.get('bench') === 'night');
     });
   // ?shots: the blending plan's review shots (shots.ts, docs/blend-plan.md), a chunk of its own too
   let shots: Shots | null = null;
@@ -2450,7 +2456,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     play: (id) => {
       const shut = live.closed('scenes');
       if (shut) return game.toast(shut, 3500);
-      if (onlineSwitch?.on) return game.toast('Offline only', 2500);
+      if (onlineSwitch?.on) return game.toast('Not in multiplayer', 2500);
       if (walking && !walk.onFoot) return game.toast('On foot only', 2500);
       if (cuts.busy) return;
       close();
@@ -2490,12 +2496,6 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     void import('./readout').then((m) => (readout = m));
   }
   const stat = { frames: 0, draws: 0, tris: 0, shadowDraws: 0, shadowTris: 0, worst: 0, last: 0, since: performance.now(), memAt: 0, mem: '' };
-  function bootTimes() {
-    const r = (a: number, b: number) => Math.round(b - a);
-    // (`build` includes merging per tile, `tiles`, which includes building the sites round the home view, `sites`;
-    // `work` is `build` less the waits on the browser)
-    return { total: r(bootAt.start, bootAt.first), art: r(bootAt.start, bootAt.art), build: r(bootAt.art, bootAt.built), work: r(bootAt.art + bootAt.waits, bootAt.built), sites: Math.round(works.stats().bootMs), tiles: r(bootAt.scene, bootAt.tiled), shaders: r(bootAt.built, bootAt.compiled), firstFrame: r(bootAt.compiled, bootAt.first) };
-  }
   // The benchmark's sky: clear day or night, then the visitor's own back
   function benchSky(night: boolean) {
     const own = { time: sky.time, weather: sky.weather };
@@ -2584,6 +2584,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const viewSpot: [number, number] = [0, 0];
   /** Where he'll wake, while the title screen's still up: the city builds round it first (`makeReady()`) */
   let aheadAt: readonly [number, number] | null = null;
+  let streetFirst = false;
   /** When a cut scene's held still was last drawn (reduced motion) */
   let stillAt = -1;
   /** When the city was last drawn behind the start menu */
@@ -2775,7 +2776,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
     if (bench || shots || (film?.active && !film.scene)) districts.all();
     // (the texture bake loads them itself, in turn, once the boot is over: below)
-    if (!BAKING_TEXTURES) districts.step(walking ? walk.position.x : viewSpot[0], walking ? walk.position.z : viewSpot[1], Q.far);
+    // (Multiplayer's street before the rest: `makeReady()`)
+    if (!BAKING_TEXTURES && !streetFirst) districts.step(walking ? walk.position.x : viewSpot[0], walking ? walk.position.z : viewSpot[1], Q.far);
     // (a share of the time since the last frame, not a fixed slice: a slow phone draws few frames, and while its
     // GPU draws the next one its CPU is free; at 60fps that's the 2-3 ms it always was)
     const share = Math.min(10, Math.max(tier === 'low' ? 2 : 3, gap * 1000 * 0.15));
@@ -2893,6 +2895,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (the el's rumble overhead, and Lava Lagoon's volcano erupting: stripmarks.ts; still under reduced motion)
     // (and below ground in the south, a tube train's: ambience.ts `tube`)
     if (amb) sound.update(DEEP.seen ? 0 : s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
+    sound.engines(camera.matrixWorld.elements, ear, DEEP.seen ? 0 : heard, bodies.cars);
 
     // (a film being recorded draws each moment once: director.ts `held`)
     if ((!reduced || dirty || flight || !!fixedSize) && !film?.held && (!covered || frames === 0 || t - coveredAt >= (ahead ? COVERED_AHEAD : 1)) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
@@ -2942,7 +2945,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       stat.frames++;
       if (now - stat.since >= 1000) {
         const lost = Object.entries(lowered).filter(([, v]) => v).map(([k]) => k);
-        if (readout) statsEl.textContent = readout.readout({ stat, scene, camera, renderer, targets: post.targets(), aa, tiled, works, districts, boot: bootTimes(), tier, why: picked.why, lost, gpu, walking, walk }, now);
+        if (readout) statsEl.textContent = readout.readout({ stat, scene, camera, renderer, targets: post.targets(), aa, tiled, works, districts, bootAt, tier, why: picked.why, lost, gpu, walking, walk }, now);
         Object.assign(stat, { frames: 0, draws: 0, tris: 0, shadowDraws: 0, shadowTris: 0, worst: 0, since: now });
       }
     }
@@ -3051,6 +3054,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const home = live.place('home');
     return wakesAt({ explore: root.dataset.mode === 'explore', walkShut: !!live.closed('walk'), spawn: query.has('spawn'), flat: !!tycoon && wakeAt(tycoon.save) === 'flat', homeShut: !!home && !home.open });
   };
+  /** The districts round where Multiplayer starts him, waited for 10 s at most */
+  const streetAt = (at: { x: number; z: number }) => Promise.race([Promise.all(dueDistricts(LAZY_DISTRICTS, districts.loaded(), [at.x, at.z], 40).map((id) => districts.load(id))), new Promise((r) => setTimeout(r, 10000))]);
   /**
    * What the press of Single player waits for, made ready while the title screen's still up (docs/spawn-plan.md 3b1):
    * his house's chunk (or his flat's block), the waking scene's parts, and the building pointed at his street, not at
@@ -3059,6 +3064,18 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   async function makeReady() {
     if (SCENELESS || BAKING_TEXTURES || !startUp()) return;
     const w = waking();
+    // (with a game server everybody starts on a street in The Trenches: that one, and none of his house)
+    if (mp && !SOLO && w && w !== 'spot') {
+      const at = mp.start();
+      aheadAt = [at.x, at.z];
+      streetFirst = true;
+      // (looked at from there too: what's drawn behind the title screen is what he'll see, not the City view)
+      camera.position.set(at.x, 2, at.z);
+      controls.target.set(at.x, 2, at.z - Math.cos(at.yaw) * 9);
+      await streetAt(at);
+      streetFirst = false;
+      return;
+    }
     if (w !== 'den' && w !== 'flat' && w !== 'yard') return;
     aheadAt = w === 'flat' ? [FLAT.wake.x, FLAT.wake.z] : READY_AT;
     // (the curtains drawn before his house is, as `wake()` has them)
@@ -3068,8 +3085,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     }
     await Promise.race([districts.load(w === 'flat' ? 'south-blocks' : 'south'), new Promise((r) => setTimeout(r, 10000))]);
   }
+  const ready = makeReady();
   loop();
-  void makeReady().then(() => lates.forEach(idle));
+  void ready.then(() => lates.forEach(idle));
 
   return {
     /** Open a building's panel (the owner's notices' Go button comes here) */
@@ -3084,13 +3102,31 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
      */
     /** Multiplayer's loading screen, over the title screen: false if the visitor goes back to it */
     join: (start: HTMLElement) => mp?.join(start) ?? Promise.resolve(false),
-    async wake() {
+    async wake(online = false, audio?: AudioContext) {
       const w = waking();
       if (w !== 'den') curtains.open = true;
       if (!w) {
         // (joined from the title screen, and not walking after all)
         mp?.walkChanged(false);
         return false;
+      }
+      multi = online;
+      root.classList.toggle('is-multi', online);
+      // (the sound with it, unless he's turned it off before: soundlazy.ts)
+      if (audio) void (settings().quiet ? audio.close() : sound.start(audio).then(acted)).catch(() => {});
+      // (Multiplayer starts on a street in The Trenches, trenchstart.ts, what's round it built first)
+      if (mp && online && w !== 'spot') {
+        curtains.open = true;
+        const at = mp.start();
+        await streetAt(at);
+        works.want(at.x, at.z, 40);
+        // (Getting started's first step is out of his house: he's out)
+        if (!game.save().counters.leftHome) {
+          count(game.save(), 'leftHome');
+          game.commit();
+        }
+        startWalking(at);
+        return true;
       }
       // (in his flat in Kite Point if it's his and he chose it, docs/brutalist-plan.md Phase 7a: its block's chunk and
       // what's round it built first; standing, by the front windows)

@@ -449,3 +449,6 @@ export function contacts(c: MoClip): Uint8Array {
     }
   return out;
 }
+
+/** How far each hand (L, R) is on a wall or a rail in a pose's turns, said by contact.ts `applyContact()` */
+export const HOLDS = new WeakMap<Float32Array, [number, number]>();

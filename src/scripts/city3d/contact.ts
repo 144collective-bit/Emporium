@@ -25,7 +25,7 @@
  * rubric's Contact row holds a hand within 1.5 cm of the wall it's on.
  */
 import * as THREE from 'three';
-import { MB, PARENT, type Posed, REST, newPosed, posed } from './mocap';
+import { HOLDS, MB, PARENT, type Posed, REST, newPosed, posed } from './mocap';
 import type { Box } from './solids';
 
 /** The numbers (tiles, seconds, radians; distances scale with the figure) */
@@ -399,6 +399,8 @@ const target = new THREE.Vector3();
  * `scale`: the give, the squeeze and the lean on the body, then the hands reaching
  */
 export function applyContact(rot: Float32Array, hips: THREE.Vector3, st: ContactState, x: number, y: number, z: number, face: number, scale: number) {
+  const holds: [number, number] = [0, 0];
+  HOLDS.set(rot, holds);
   const any = st.give.w > 1e-3 || st.squeeze.w > 1e-3 || st.hand || st.lean;
   if (!any) return;
   posed(rot, 0, hips.x, hips.y, hips.z, P);
@@ -444,6 +446,7 @@ export function applyContact(rot: Float32Array, hips: THREE.Vector3, st: Contact
     turn(rot, CLAV[h.side], 0, (h.side ? -1 : 1) * 0.12 * hw, 0);
     posed(rot, 0, hips.x, hips.y, hips.z, P);
     reachArmBones(rot, P, a, b, c, target);
+    holds[h.side] = hw;
   }
 }
 

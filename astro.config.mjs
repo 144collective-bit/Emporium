@@ -2,6 +2,8 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { createHash } from 'node:crypto';
 import { bake, splitBaked } from './scripts/bake.mjs';
+import { preloadCity } from './scripts/preload-city.mjs';
+import { retryLoad } from './scripts/retry-load.mjs';
 
 // The city's data worked out once here, not in every visitor's browser (src/scripts/city3d/baked.ts)
 const SPLIT = splitBaked(await bake());
@@ -31,9 +33,9 @@ const FREE_FOR_NOW = true;
 
 export default defineConfig({
   site: 'https://degenemporium.com',
-  integrations: [sitemap()],
+  integrations: [sitemap(), preloadCity(BAKED_FILE)],
   vite: {
-    plugins: [bakedAsset()],
+    plugins: [bakedAsset(), retryLoad()],
     define: {
       __CITY_BAKED_URL__: JSON.stringify(`/_astro/${BAKED_FILE}`),
       __CITY_BAKED_APART__: JSON.stringify(Object.fromEntries(APART.map((a) => [a.key, `/_astro/${a.file}`]))),

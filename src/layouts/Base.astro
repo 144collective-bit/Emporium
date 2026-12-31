@@ -54,6 +54,105 @@ const ogImage = new URL('/og-default.jpg', base);
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#05050a" />
 
+    {/* For some seconds after an update the page can be out before its files are, its own script too. A missing one
+        reloads the page to try again, once the page and every file it names are there (`ready()`: they stay in the
+        browser, so it isn't time lost), however long that takes. A file it doesn't name can still be missing after
+        that: at once, then after 2, 4, 6, 8 and 10 s, then no more till a minute's gone by, so it can't loop. In the page itself, as nothing else may have come. Multiplayer pressed
+        meanwhile, or before the page's script is in, is pressed again then (CityMap.astro). Once the 3D city is up, a part
+        of it that's missing is fetched again behind the game instead (__cityLoad, called by what every import() goes
+        through: scripts/retry-load.mjs), and nobody in the city is ever reloaded. tests/reloads.test.ts */}
+    <script is:inline>
+      (() => {
+        const WAITS = [0, 2000, 4000, 6000, 8000, 10000, 10000, 10000];
+        const TRIES = [500, 1000, 2000, 4000, 8000, 15000];
+        let going = false;
+        let tapped = false;
+        const up = (more) => !!document.querySelector('[data-city-root][data-view="3d"]' + more);
+        const playing = () => up(':not(.has-start)');
+        // A part that didn't come, asked for again; on the title screen or stepping in, not for so long: the page can reload
+        window.__cityLoad = async (load, err) => {
+          for (let i = 0; i < TRIES.length && up('') && (i < 4 || playing()); i++) {
+            await new Promise((r) => setTimeout(r, TRIES[i]));
+            try {
+              return await load();
+            } catch (e) {
+              err = e;
+            }
+          }
+          throw err;
+        };
+        const tap = (e) => (tapped ||= !!e.target.closest?.('[data-start-multi]'));
+        addEventListener('click', tap, true);
+        // The page's script takes over: was Multiplayer pressed before it came, or before a reload?
+        window.__cityPressed = () => {
+          removeEventListener('click', tap, true);
+          let was = tapped;
+          tapped = false;
+          try {
+            was ||= !!sessionStorage.getItem('degen-city-pressed');
+            sessionStorage.removeItem('degen-city-pressed');
+          } catch {}
+          return was;
+        };
+        const say = (text) => {
+          const s = document.querySelector('[data-start-status]');
+          if (s) s.textContent = text;
+        };
+        // The page as it is now and all its files, asked for: is the update out where we are?
+        const ready = async () => {
+          try {
+            const page = await fetch(location.href, { cache: 'no-store' });
+            if (!page.ok) return false;
+            const files = new Set((await page.text()).match(/\/_astro\/[\w.-]+\.(?:js|css|json)\b/g));
+            const got = await Promise.all([...files].map((f) => fetch(f).then((r) => r.arrayBuffer().then(() => r.ok))));
+            return got.every(Boolean);
+          } catch {
+            return false;
+          }
+        };
+        // True when the page is on its way out; `ask`: only whether it is
+        window.__cityAgain = (ask) => {
+          if (going || ask) return going;
+          if (playing()) return false;
+          let n = 0;
+          const count = () => sessionStorage.setItem('degen-city-reloads', JSON.stringify([Date.now(), n + 1]));
+          try {
+            const [at, times] = JSON.parse(sessionStorage.getItem('degen-city-reloads') || '[0,0]');
+            if (Date.now() - at < 60000) n = times;
+            if (n >= WAITS.length) return false;
+            count();
+          } catch {
+            return false;
+          }
+          setTimeout(async () => {
+            while (!playing() && !(await ready())) {
+              say('The city is being updated. It opens by itself in a moment…');
+              await new Promise((r) => setTimeout(r, 2000));
+            }
+            // (he got in while it waited)
+            if (playing()) return (going = false);
+            count();
+            if (tapped || document.querySelector('.has-start .is-joining')) sessionStorage.setItem('degen-city-pressed', '1');
+            location.reload();
+          }, WAITS[n]);
+          return (going = true);
+        };
+        addEventListener(
+          'error',
+          (e) => {
+            const el = e.target;
+            const script = el.tagName === 'SCRIPT';
+            if (!(script || el.rel === 'stylesheet') || !(el.src || el.href).includes('/_astro/')) return;
+            if (window.__cityAgain() || !script) return;
+            const stuck = () => say('The city is being updated. Reload the page in a minute.');
+            stuck();
+            addEventListener('DOMContentLoaded', stuck);
+          },
+          true
+        );
+      })();
+    </script>
+
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />

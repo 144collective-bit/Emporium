@@ -1124,6 +1124,13 @@
   .mp-toast {
     bottom: 176px;
   }
+  /* (one that stays up: over the touch buttons and the hotbar, not among them) */
+  .mp-toast.is-staying {
+    bottom: 330px;
+    width: max-content;
+    max-width: 88vw;
+    text-align: center;
+  }
 }
 /* Narrower screens (tablets, phones on their side): icons for the walk tabs, and only the
    current mode's name in the switch, so the mode header stays one row */

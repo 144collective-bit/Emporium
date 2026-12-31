@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { paintMat } from './kit';
 import { addPeople } from './life';
+import { heardHere } from './enginesound';
 import { CROWD_VIEW } from './character';
 import { CREST_RECT } from './crestmont';
 import { LEISURE_IDLE, LEISURE_PEOPLE, RIDERS, rideAt, type RidePose } from './crestleisure';
@@ -45,6 +46,7 @@ export function registerLeisure(scene: THREE.Scene | null, tick: ((f: Tick) => v
       // (its nose up the grade: about its own x, after its heading)
       e.set(-at.pitch, at.ry, 0, 'YXZ');
       mesh.setMatrixAt(i, m.compose(pos.set(at.x, at.y, at.z), q.setFromEuler(e), one));
+      heardHere(`crest-${i}`, 'cycle', at.x, at.y, at.z);
     });
     mesh.instanceMatrix.needsUpdate = true;
   };

@@ -8,6 +8,12 @@ https://emporium.144collective.workers.dev (the Worker in `server/`, which
 serves its own copy of the site). degenemporium.com on Hostinger is built
 without the game server and stays single-player.
 
+**Where it's going** (the owner's call, 2026-12-28): get multiplayer working and
+polished on the `multiplayer` branch, which has the homes (`docs/deeds-plan.md`)
+in it since that day. Later, degenemporium.com runs multiplayer only, and the solo
+city goes offline, back into production, while its story is made. Nothing of that is
+live yet: it waits for the owner's word on that step, and on whether the homes go too.
+
 ## Testing on workers.dev
 
 The server was parked while the city grew. Getting it fit for today's city:
@@ -64,6 +70,34 @@ The server was parked while the city grew. Getting it fit for today's city:
      player drive round in each vehicle. Held back: the getting in and out
      itself on their figure, and your car's garage look (wheels, kit,
      livery, glow) on theirs (they're seen in its model and paint).
+   - **In the road** *(2026-12-30)*: each player's traffic is their own, and
+     it drove straight through other players' cars. Their cars, motorbikes
+     and karts out on the road are now in `bodies.others` (life.ts, filled by
+     remote.ts each frame through `inRoad()`): the traffic stops short of
+     them, your own car bumps them softly, and "Bring my car" picks a spot
+     clear of them. The traffic stops for players **on foot** too
+     (`bodies.afoot`), and brakes for anything round a corner it's coming to
+     (`aheadOnRoute()`, roadahead.ts; looking only straight ahead it saw it too
+     late).
+   - **Left parked** *(2026-12-31)*: a car, bike or kart you get out of stays
+     in the city for everyone (`parked` message, `cleanParked()`,
+     `PlayerInfo.parked`; `PROTOCOL` 10), where you left it, until you take
+     it, send it home or leave. Others walk round it, their traffic queues
+     behind it. Drawn within 140 tiles (`parkedVehicle()`).
+   - **Cover** *(2026-12-31, the owner's pick)*: shots stop on parked cars,
+     anybody's (cover.ts: a body and a cabin box for each model, shared by
+     the server and the browser). You can shoot over the bonnet, not through
+     the windows; standing behind a low one your head shows
+     over its roof. Not bikes or karts, not the traffic. **Grenades too** (the
+     owner's ask, the same day): behind a car a blast reaches only what shows
+     over it, like a wall, and a grenade bounces off a parked car or lands on
+     it (`grenadeWorld()`'s `cars`, the same list on both ends).
+   - **Crouching** *(2026-12-31, the owner's ask)*: it was only on your own screen; the others saw you standing and the
+     server had your head at full height. `FLAG.low` says it (a slide too; only on foot, on the ground: `lowOf()`),
+     and the hit boxes, the eye a shot has to see from, the middle a blast and aim assist go by, and the name tag
+     all come down by `LOW` (pvp-sim.ts), as far as the drawn body does: `tests/crouch.test.ts` measures it. Crouched
+     close behind a hatchback you're hidden from across a road; the coupe and the super are lower than your head,
+     and somebody right at the car looks down over it.
    - The server's type check passes again (the vehicles' saves are read
      through `readSaved()`, typed without the DOM).
 3. **The owner's test** on workers.dev: two browsers (one private, since
@@ -76,15 +110,16 @@ The server was parked while the city grew. Getting it fit for today's city:
 
 | Topic | Decision |
 | --- | --- |
-| Mode | Shared hangout city. PvP only across the river, in places built for it. |
-| PvP places | A neon arena and a junkyard / skate park on the south bank (designed with the owner first). |
-| Border | The bridges. Crossing the middle shows a "PvP zone" banner and a red edge glow; the north side is always safe. Respawn at the south bridgeheads. |
-| PvP rules | 100 health, regen after a few seconds without damage, cartoon knock-out (no gore), respawn after 3 s with brief spawn protection, kill feed ("tagged"). |
+| Mode | Shared city, open PvP: anyone online can shoot anyone, everywhere (the owner's call, 2026-12-27; it was a hangout with PvP only across the river). |
+| PvP places | The whole city. The neon arena and the junkyard / skate park on the south bank may still come (designed with the owner first). |
+| Border | None (the owner's call, 2026-12-27; it was the bridges). You come back at a place near where you fell, away from the other players. |
+| Coming in | Multiplayer starts you on a street in The Trenches, in first person (you can switch), with no City view (the owner's picks, 2026-12-28); Lot 9 was the first idea, in the online plan of 2026-12-27 |
+| PvP rules | 100 health, back after 6 s without damage; any headshot kills (a shotgun's pellets count double there), guns weaken with distance; killed for good, with **full gore** (the owner's call, 2026-12-27: "no filters on violence"; it was a cartoon knock-out); back after 5 s with everything you had and 3 s of protection, which your first shot ends; a kill feed. 200 points a kill. **Two grenades a life** (the owner's call, 2026-12-28), your own can kill you; cars don't burn or blow up. **A neck snapped from behind** (the owner's call, 2026-12-28), whatever their health, from 1.3 tiles off, 1.5 s to do, and anyone can stop it. Players hear each other run up, not walk or crouch (the owner's picks, the same day). |
 | Room size | Up to 16 players per city; more cities ("City 1", "City 2"…) open automatically. |
 | Identity | Generated player names (vetted word lists, rerollable). Guests keep a profile per browser; logging in with a wallet (one signed message, no gas) gives a profile per wallet that follows the player to any browser. A wallet's first login starts fresh. |
 | Chat | Emote wheel and fixed phrases only. Nothing typed ever appears in public. Players can mute others. |
 | What others see | Outfit and colours, the gun they carry and its finish, name tag, rank badge. |
-| Saved | Server-side player profiles (name, outfit, finish, lifetime score, rank); daily and weekly leaderboards (no prizes). |
+| Saved | Server-side player profiles (name, outfit, finish, lifetime score, rank); daily, weekly and all-time kill leaderboards, reset at midnight UTC (no prizes). |
 | Builder | Real plot sales (20,000,000 PLS a plot, PulseChain Testnet first) through the visitor's wallet and the game server's `Land`; the demo with play money stays for offline visits and local builds. *Since retired with Build mode (the owner's call, docs/guide/retired.md).* |
 | Online / Offline | One switch in the mode header for the whole city: Online joins the shared city while walking and sells real plots; Offline is solo with the demo builder. Remembered per browser, online by default. |
 | Fairness | The server decides hits (it runs `combat-sim.ts`), checks movement and fire rate, and rewinds drones to what the shooter saw. |
@@ -149,12 +184,23 @@ Visitor's browser                         Cloudflare (server/)
    - Log in with a wallet (the `Accounts` Durable Object): a basic profile
      per wallet (name, rank, score, wallet, plots owned), used by the game
      rooms and plot building alike.
-2. **Leaderboards**: daily and weekly boards (target practice now, PvP
-   later) in the Controls panel and on a board in the city.
-3. **South bank PvP** (hand-to-hand first: the Fight Club and the fight
-   rules are planned in `fight-plan.md`): design and build the neon arena and junkyard / skate
-   park; bridge border, health and regen, knock-outs, respawns, kill feed,
-   server-checked hits on players with lag compensation.
+2. **Leaderboards** *(kills built 2026-12-27 on the `multiplayer` branch; on
+   `emporium-test` for the owner's test, not on the official server)*: today's, this week's and all time's, by kills, in the hub's
+   Online tab (`docs/guide/multiplayer.md`). Not built: target practice's boards, a
+   board standing in the city.
+3. **PvP** *(first version built 2026-12-27 on the `multiplayer` branch; on `emporium-test` for the owner's test, not on the official server)*:
+   players shoot (and punch) each other everywhere: health, hits by body part
+   taken where the shooter's screen had them, deaths, gore, respawns, the kill
+   feed, kills and deaths in the Online panel's list. How it works:
+   `docs/guide/multiplayer.md`. **Checked** on a local Worker: scripted players
+   and a headless browser shooting and being shot. Held back:
+   - what only the browser knows is solid (the walls lazy districts add) doesn't
+     stop shots on the server;
+   - passengers, riders, racers and golfers can't be hurt unless they've just
+     fought; nobody shoots from a vehicle;
+   - an arena or modes with scores and rounds;
+   - grenades *(built 2026-12-28 on the `multiplayer` branch, not on any server yet)*: only the walls the server knows stop them;
+   - the guns' balance (tuned to the owner's picks, 2026-12-27) with real players: the owner's test.
 
 ## Content rules that carry over
 
@@ -165,6 +211,5 @@ Visitor's browser                         Cloudflare (server/)
 
 ## Open questions (later)
 
-- Leaderboard reset time (UTC or owner's time zone).
 - Arena and junkyard look and layout.
 - When the wallet arrives: how a guest profile links to a wallet.

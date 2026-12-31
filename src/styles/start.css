@@ -180,7 +180,8 @@
   gap: 10px;
   width: 100%;
 }
-.city-start-main[hidden] {
+.city-start-main[hidden],
+.city-start-btn[hidden] {
   display: none;
 }
 .city-start-btn {

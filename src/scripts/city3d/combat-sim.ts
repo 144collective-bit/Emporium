@@ -22,6 +22,9 @@
  *   or drone in front of a player, inside the move's reach and arc and at its
  *   height; its hits and takedowns are marked `melee` (the counters keep the
  *   ones by hand apart).
+ * - Other players (online only, docs/multiplayer-plan.md "PvP"): the sim only
+ *   asks who a shot meets (`SimOptions.foe`) and says so (`wound`); their
+ *   health and deaths are pvp-sim.ts's.
  * - How each gun feels is gunfeel.ts's (docs/weapons-plan.md Phase 1): the
  *   sight comes up over the gun's `ADS` time (`ads`, the cone easing from the
  *   hip's to the aim's), moving and jumping open the cone (`moveSpread()`,
@@ -35,6 +38,7 @@ import { CORE_ROADS, NS_ROADS } from './layout';
 import { applyGunMods, type GunMods } from './catalog';
 import { MOVES, strikeHeight, type MoveId } from './fight-moves';
 import { SIZE_K } from './figure';
+import type { BodyHit, V, Zone } from './pvp-sim';
 import { ADS, SHELLS, STRING_GAP, moveSpread, shellsTime } from './gunfeel';
 
 import { DUMMIES, WEAPONS, type Weapon, type WeaponId } from './weapons';
@@ -166,7 +170,9 @@ export interface SimPlayer {
 
 export type SimEvent =
   /** One per pellet; `pellet` 0 is the one that makes the noise; `n` the shot's place in its string (gunfeel.ts recoilAt()) */
-  | { type: 'shot'; player: string; weapon: WeaponId; pellet: number; from: THREE.Vector3; to: THREE.Vector3; target: number | null; dist: number; n: number }
+  | { type: 'shot'; player: string; weapon: WeaponId; pellet: number; from: THREE.Vector3; to: THREE.Vector3; target: number | null; foe?: string; dist: number; n: number }
+  /** A shot (every pellet of it that landed) on another player: `zone` where most of it went (pvp-sim.ts `ZONE`) */
+  | { type: 'wound'; player: string; foe: string; weapon: WeaponId; damage: number; zone: Zone; at: THREE.Vector3; dir: THREE.Vector3 }
   | { type: 'hit'; player: string; target: number; damage: number; at: THREE.Vector3; hp: number; melee?: boolean }
   | { type: 'takedown'; player: string; target: number; at: THREE.Vector3; points: number; streak: number; melee?: boolean }
   | { type: 'empty'; player: string }
@@ -186,6 +192,12 @@ export interface SimOptions {
   /** Distance along a ray to the first building or the ground */
   rayWorld(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
   seed?: number;
+  /** Online: how far a shot of theirs gets before a parked car stops it, at most `max` (cover.ts) */
+  cover?(shooter: string, from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
+  /** Online: the first other player a ray meets within `max` */
+  foe?(shooter: string, from: THREE.Vector3, dir: THREE.Vector3, max: number): (BodyHit & { id: string }) | null;
+  /** Online: where aim assist may pull a touch screen's shot (the other players' chests) */
+  foeAims?(shooter: string): Iterable<V>;
   /**
    * False in a multiplayer browser: shots are only predicted (for the tracer and
    * ammo) and the server's events decide hits, health and score.
@@ -303,6 +315,7 @@ export function createSim(o: SimOptions) {
   }
 
   const hitsOn = new Map<SimTarget, { damage: number; at: THREE.Vector3 }>();
+  const foesHit = new Map<string, { damage: number; by: number[]; at: THREE.Vector3; dir: THREE.Vector3 }>();
   /** One shot (every pellet of it); false when the magazine was empty */
   function fire(p: SimPlayer) {
     const inp = p.input;
@@ -324,19 +337,21 @@ export function createSim(o: SimOptions) {
     aim.copy(inp.dir).normalize();
     if (inp.assist) {
       let best = ASSIST.cone;
-      for (const t of targets) {
-        if (t.down > 0) continue;
-        tmp.set(t.x, t.y + (t.kind === 'dummy' ? DUMMY.aimY : 0), t.z).sub(inp.origin);
-        if (tmp.length() > Math.min(ASSIST.range, W.range)) continue;
+      const pull = (x: number, y: number, z: number) => {
+        tmp.set(x, y, z).sub(inp.origin);
+        if (tmp.length() > Math.min(ASSIST.range, W.range)) return;
         const ang = tmp.normalize().angleTo(inp.dir);
         if (ang < best) {
           best = ang;
           aim.copy(tmp);
         }
-      }
+      };
+      for (const t of targets) if (t.down <= 0) pull(t.x, t.y + (t.kind === 'dummy' ? DUMMY.aimY : 0), t.z);
+      for (const f of o.foeAims?.(p.id) ?? []) pull(f.x, f.y, f.z);
     }
     const s = coneOf(p, W);
     hitsOn.clear();
+    foesHit.clear();
     // Each pellet flies on its own; damage on a target adds up into one hit
     for (let k = 0; k < W.pellets; k++) {
       dir.copy(aim);
@@ -346,6 +361,7 @@ export function createSim(o: SimOptions) {
       dir.normalize();
       ray.set(inp.origin, dir);
       let dist = o.rayWorld(inp.origin, dir, W.range);
+      if (o.cover) dist = o.cover(p.id, inp.origin, dir, dist);
       let hit: SimTarget | null = null;
       for (const t of targets) {
         const d = hitTarget(t, ray, inp.view);
@@ -354,16 +370,30 @@ export function createSim(o: SimOptions) {
           hit = t;
         }
       }
+      const foe = o.foe?.(p.id, inp.origin, dir, dist) ?? null;
+      if (foe) {
+        dist = foe.dist;
+        hit = null;
+      }
       const at = ray.at(dist, new THREE.Vector3());
-      events.push({ type: 'shot', player: p.id, weapon: W.id, pellet: k, from: inp.origin.clone(), to: at, target: hit ? hit.id : null, dist, n });
-      if (hit) {
+      events.push({ type: 'shot', player: p.id, weapon: W.id, pellet: k, from: inp.origin.clone(), to: at, target: hit ? hit.id : null, ...(foe ? { foe: foe.id } : {}), dist, n });
+      if (foe) {
+        const dmg = W.damage * foe.mult;
+        let h = foesHit.get(foe.id);
+        if (!h) foesHit.set(foe.id, (h = { damage: 0, by: [0, 0, 0, 0, 0, 0], at, dir: dir.clone() }));
+        h.damage += dmg;
+        h.by[foe.zone] += dmg;
+      } else if (hit) {
         const h = hitsOn.get(hit);
         if (h) h.damage += W.damage;
         else hitsOn.set(hit, { damage: W.damage, at });
       }
     }
     p.spread = Math.min(W.bloomMax, p.spread + W.bloom);
-    if (authority) for (const [t, h] of hitsOn) damage(p, t, h.damage, h.at);
+    if (authority) {
+      for (const [t, h] of hitsOn) damage(p, t, h.damage, h.at);
+      for (const [id, h] of foesHit) events.push({ type: 'wound', player: p.id, foe: id, weapon: W.id, damage: h.damage, zone: h.by.indexOf(Math.max(...h.by)) as Zone, at: h.at, dir: h.dir });
+    }
     return true;
   }
 
@@ -418,6 +448,14 @@ export function createSim(o: SimOptions) {
     }
     if (best && authority) damage(p, best, m.damage, tmp.set(best.kind === 'dummy' ? best.x : sx, best.kind === 'dummy' ? hy : best.y, best.kind === 'dummy' ? best.z : sz), true);
     return best;
+  }
+
+  /** A blast (grenade.ts): `hurts` says what each dummy and drone still up takes of it */
+  function blast(p: SimPlayer, hurts: (t: SimTarget) => number) {
+    for (const t of targets) {
+      const n = t.down > 0 ? 0 : hurts(t);
+      if (n >= 1) damage(p, t, n, tmp.set(t.x, t.y + (t.kind === 'dummy' ? DUMMY.aimY : 0), t.z));
+    }
   }
 
   /** A target is back */
@@ -659,6 +697,8 @@ export function createSim(o: SimOptions) {
       const p = players.get(id);
       return p && !p.armed ? melee(p, x, y, z, yaw, move) : null;
     },
+    /** A blast among the dummies and drones (grenade.ts), by a player */
+    blast,
     /** The latest input from a player; it holds until the next one */
     setInput(id: string, input: Partial<SimInput>) {
       const p = player(id);

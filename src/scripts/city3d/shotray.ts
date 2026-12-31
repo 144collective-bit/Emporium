@@ -1,7 +1,7 @@
 /*
  * What a shot (or a camera's line) meets: the rules both sides run (DOM-free, no data of its own). The city hands them
  * its walls and ground as it works them out (solids.ts `rayBoxes()`, terrain.ts `hillsAlong()`, rolls.ts
- * `rollsAlong()`); the game server hands them the same, worked out when it's built (net/walls.ts).
+ * `rollsAlong()`); the game server runs the city's own (server/src/door.ts).
  */
 export type At = { x: number; y: number; z: number };
 type Rect = readonly [number, number, number, number];

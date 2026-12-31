@@ -8,6 +8,35 @@
 import * as THREE from 'three';
 import { targetBytes } from './targets';
 
+/** When each step of the boot was done (index.ts), and how long it waited on the browser */
+export interface BootAt {
+  start: number;
+  art: number;
+  scene: number;
+  tiled: number;
+  built: number;
+  compiled: number;
+  first: number;
+  waits: number;
+}
+/**
+ * The boot's times in ms: `build` includes merging per tile, `tiles`, which includes building the sites round the home
+ * view, `sites`; `work` is `build` less the waits on the browser
+ */
+export function bootTimes(at: BootAt, sites: number) {
+  const r = (a: number, b: number) => Math.round(b - a);
+  return {
+    total: r(at.start, at.first),
+    art: r(at.start, at.art),
+    build: r(at.art, at.built),
+    work: r(at.art + at.waits, at.built),
+    sites: Math.round(sites),
+    tiles: r(at.scene, at.tiled),
+    shaders: r(at.built, at.compiled),
+    firstFrame: r(at.compiled, at.first),
+  };
+}
+
 export interface SceneMemory {
   /** Geometry: vertex attributes, indices, instance matrices and colours, in bytes */
   geometry: number;

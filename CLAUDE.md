@@ -4,10 +4,10 @@
 
 - **The deeds experiment** (`docs/deeds-plan.md`, the owner's call, 2026-12-26):
   homes in the city opened by an NFT held in the player's wallet. It lives on
-  this branch and its own Worker only. Never merge it, or copy from it, into
+  this branch, `multiplayer`'s PvP with it, and its Workers only. Never merge it, or copy from it, into
   `main`, and never let it reach degenemporium.com.
-- **Its Worker is `emporium-estate`** (`server/wrangler.estate.jsonc`), deployed
-  by hand only. Never run a plain `wrangler deploy` here: that's the other
+- **Its Workers are `emporium-estate`** (`server/wrangler.estate.jsonc`) **and the
+  test copy `emporium-test`** (`--env test`), deployed by hand only. Never run a plain `wrangler deploy` here: that's the other
   Worker, `emporium`, which stays paused with the rest of Cloudflare.
 - **What it may do that `main` may not:** an NFT bought elsewhere may open a
   home. The city itself never sells, mints, prices or moves one, and never asks
@@ -19,6 +19,11 @@
 - **What doesn't change:** Dorras never buy, price or discount an NFT; no value,
   yield or resale talk; no link to a platform the owner hasn't confirmed; the
   token stays confidential.
+- **Where it's going** (the owner's call, 2026-12-28; `docs/multiplayer-plan.md`): the
+  homes and PvP are one branch now, `multiplayer`, to get working and polished. Later
+  multiplayer is what degenemporium.com runs, and the solo city goes offline while its
+  story is made. Not yet: until the owner says so for that step, and says whether the
+  homes go with it, the rule above stands and nothing here goes to `main`.
 - Bring `main` in at the start of each session. Everything below is `main`'s.
 
 This is **the** Degen Emporium site. An older multi-page site existed before
@@ -79,7 +84,7 @@ it and has been retired completely. Build only on what's here.
 | Working on | Read |
 |---|---|
 | Downtown, the outer districts, traffic's routes, the ring highway's line, the street plan, the world's size, the river, the wall, the polish and performance plans' status | `docs/guide/city-layout.md` |
-| Places, the world map, waypoints, taxis, the river bus, the metro, sound by district | `docs/guide/getting-about.md` |
+| Places, the world map, waypoints, taxis, the river bus, the metro, sound by district, footsteps | `docs/guide/getting-about.md` |
 | The Trenches (streets, projects, commons, grit, street walls, Trench Avenue's places, corner shops, riverside, waterfront, Night Market, The Block) | `docs/guide/trenches.md` |
 | Westlake Park, Stadium Road (the stadium's removed), the north side's gardens, the civic quarter (City Hall, the police headquarters, the courthouse); the park's redesign (`docs/westlake-plan.md`) | `docs/guide/westlake.md` |
 | Uptown, its towers, plaza, boulevard, Sector 7 Tower, the Sky Wheel, Uptown North | `docs/guide/uptown.md` |
@@ -109,6 +114,7 @@ it and has been retired completely. Build only on what's here.
 | Walk mode, collisions, the ground under a point, the split of `walk.ts` (`docs/walk-plan.md`) | `docs/guide/walk-mode.md` |
 | The inventory, fists on the street, sparring partners, free play | `docs/guide/inventory.md` |
 | Target practice, the guns, the gun store, the Fight Club | `docs/guide/combat.md` |
+| Realistic sound: the recordings (CC0 only, `src/assets/audio/CREDITS.md`), what's recorded so far, its phases | `docs/sound-plan.md` |
 | Dorras, the market, units, lots, contracts, staff, the Vault, missions, Getting started, the save and its backup | `docs/guide/economy.md` |
 | Drop 001's fitting room, the character screen, the free wardrobe, any colour (`docs/wardrobe-plan.md`) | `docs/guide/fitting-room.md` |
 | Menus, the start menu, the header and the hub's tabs (`docs/header-plan.md`), the hub, its Settings (`docs/settings-plan.md`), pins, touch controls, views, keys | `docs/guide/menus.md` |
@@ -173,6 +179,10 @@ it and has been retired completely. Build only on what's here.
 - **Nothing threatening, and nothing in the city attacks you.** Targets are
   the dummies and the drones only; the crowd is never a target; there's no
   player health outside the Fight Club's ring.
+  The owner's exception (2026-12-27): **online, players shoot each other,
+  everywhere, with full gore** (health, deaths, blood, limbs coming off:
+  `docs/guide/multiplayer.md`). Players only: the crowd, the animals and the
+  single-player city stay as above.
 - **Retired, the owner's calls; don't bring any back without the owner:**
   the 2D map, the stage and screen on the hangout square, the skyline ring
   of dark towers, Sector 7 Central (the grand station), the street races,
@@ -232,7 +242,7 @@ it and has been retired completely. Build only on what's here.
   bare: use `compileFor()`.
 - **Motion is optional**: under `prefers-reduced-motion` the city stands
   still and clock-driven things hold a still frame. Sound is off until the
-  visitor turns it on.
+  visitor turns it on; in Multiplayer pressing Play does (the owner's call, 2026-12-29), unless they've turned it off.
 
 ### Looks and screens (the detail is `visual-rules.md` and `menus.md`)
 

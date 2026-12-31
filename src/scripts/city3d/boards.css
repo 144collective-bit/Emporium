@@ -1,0 +1,42 @@
+/* The kill leaderboards (boards-ui.ts): loaded with multiplayer only */
+.mp-board {
+  display: grid;
+  gap: 8px;
+}
+.mp-board[hidden],
+.mp-board [hidden] {
+  display: none;
+}
+.mp-board table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mp-board th,
+.mp-board td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--m-edge);
+  text-align: right;
+}
+.mp-board :is(th, td):first-child {
+  width: 2.6em;
+  text-align: left;
+}
+.mp-board :is(th, td):nth-child(2) {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mp-board thead th {
+  color: var(--m-dim);
+  font-size: 10px;
+  font-weight: 700;
+}
+.mp-board tbody th {
+  color: #fff;
+  font-weight: 700;
+}
+.mp-board .is-you :is(th, td) {
+  background: #ffc5311a;
+  color: var(--m-coin);
+}

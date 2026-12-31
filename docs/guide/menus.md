@@ -37,6 +37,9 @@ keep it up to date when what it describes changes.
   sends and keeps nothing (the password is cleared) and says accounts are
   coming soon; Play as guest goes on to the menu, whose "Playing as guest ·
   Log in" goes back. A phone's keyboard stays down until a field is tapped.
+  **With a game server it's one screen** (the owner's call, 2026-12-28: `together` in `CityMap.astro`, `SOLO` in
+  `net/solo.ts`): Play (`[data-start-multi]`) and Settings, no log-in screen; Single player is in the page but hidden,
+  for `homecards.mjs`. Without one (degenemporium.com) it's as here.
   Single player wakes Degen in his room at home, walking (`city.wake()` in
   `index.ts`, docs/spawn-plan.md: the room is built behind the menu and the
   rest of the city loads while the ways out wait, a small loading line under the header saying so: streetline.ts; where the owner has closed
@@ -49,9 +52,17 @@ keep it up to date when what it describes changes.
   loading the bar's first third and the game server the rest ("Starting the
   server…", "Finding a city…"), Back or Esc to the menu, Try again when it
   couldn't get in. He's in a city, and the Online switch on, before he
-  wakes; what it says and the bar are `net/joining.ts` (DOM-free, tested in
+  starts, on a street in The Trenches (`multiplayer.md`), never in the City view: if the city didn't start,
+  or walking's closed, the title screen says so and Multiplayer tries again; what it says and the bar are `net/joining.ts` (DOM-free, tested in
   `tests/joining.test.ts`): it creeps within a step, never past a step the
-  server hasn't reached, and gives up after a minute. Settings opens the
+  server hasn't reached, and gives up after a minute. If the page has to
+  reload itself because a file of an update isn't out yet (the script in
+  `Base.astro`'s head: once the update's files are all there, saying so till
+  then),
+  Multiplayer is pressed again for him once it's back. Only while the city
+  loads: once it's up, a missing part is fetched again behind the game
+  (`multiplayer.md`, "A part missing in an update").
+  Settings opens the
   hub's own Settings over the title screen (`docs/settings-plan.md`). The
   root carries `has-start` until a choice is made; the loader and the
   welcome tip wait behind it.

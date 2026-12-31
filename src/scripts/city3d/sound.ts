@@ -23,12 +23,82 @@ import { showAt } from './stripmarks';
 import { BAND_NOW } from './parkcrowd';
 import { bellDue } from './sunbell';
 import type { Sfx } from './combat';
+import { BLAST_CARRIES, shotHeard } from './gunsound';
+import { createFootsteps, stepOf, type Step, type StepInput, type Surface } from './footsteps';
+import { createSoundbank } from './soundbank';
+import { createEngines } from './engines';
+import type { Heard } from './finish';
 import type { Ambience } from './ambience';
-import type { Voice } from './vehicleids';
+import type { PlaneId, Voice } from './vehicleids';
+
+type Engines = ReturnType<typeof createEngines>;
 
 /** How loud a scene's music is, and how far the city's own sounds drop under it */
 const MUSIC = 0.9;
 const UNDER = 0.35;
+
+/**
+ * The shots that are recorded (soundbank.ts), and what's made here to go with each: the punch in the chest a recording
+ * through small speakers loses (from, to in Hz, how hard, how long), its pitch, and the action working after it.
+ */
+const SHOTS: Partial<Record<Sfx, { clip: string; punch: [number, number, number, number]; rate?: number; after?: [string, number, number] }>> = {
+  shot: { clip: 'rifle', punch: [150, 42, 0.5, 0.14] },
+  shotSmg: { clip: 'smg', punch: [210, 70, 0.32, 0.08] },
+  shotShotgun: { clip: 'shotgun', punch: [110, 30, 0.75, 0.3], rate: 0.92, after: ['pump', 0.34, 0.5] },
+  shotDmr: { clip: 'dmr', punch: [130, 34, 0.7, 0.24], after: ['bolt', 0.3, 0.3] },
+  shotRevolver: { clip: 'revolver', punch: [120, 32, 0.75, 0.26], rate: 0.88 },
+  shotBurst: { clip: 'burst', punch: [180, 52, 0.4, 0.1] },
+  shotLmg: { clip: 'lmg', punch: [135, 40, 0.48, 0.13] },
+  // (a grenade: its bits come down after it, in the same place)
+  boom: { clip: 'blast', punch: [85, 26, 0.9, 0.6] },
+};
+/** The recorded handling, and how loud */
+const HANDLING: Partial<Record<Sfx, number>> = { empty: 0.4, magout: 0.5, magin: 0.6, bolt: 0.6, shell: 0.5, pump: 0.6, cylout: 0.4, cylempty: 0.4, cylin: 0.35, cylshut: 0.5 };
+/**
+ * Everything else that's recorded: its clips (soundbank.ts), how loud, how fast and how late each. The first has to be
+ * there, or it's made below instead
+ */
+const RECORDED: Partial<Record<Sfx, [clip: string, gain: number, rate?: number, late?: number][]>> = {
+  flesh: [['flesh', 0.43]],
+  hurt: [['flesh', 0.6, 0.85], ['punch', 0.4, 0.8]],
+  grunt: [['grunt', 0.45]],
+  death: [['death', 0.78], ['fall', 0.7, 1, 0.55]],
+  gib: [['gib', 0.75], ['fall', 0.6, 0.9, 0.35]],
+  neck: [['neck', 0.45]],
+  thud: [['fall', 1]],
+  whoosh: [['air', 0.22]],
+  punch: [['punch', 0.8]],
+  kick: [['kick', 0.6]],
+  climbGrab: [['grab', 0.45]],
+  climbMesh: [['fence', 0.25]],
+  climbScuff: [['step-dirt', 0.09, 0.8]],
+  climbLand: [['step-stone', 0.3, 0.9], ['fall', 0.4]],
+  hitMetal: [['clang', 0.55]],
+  bump: [['bump', 0.6]],
+  door: [['car-door', 0.4]],
+  houseDoor: [['house-door', 0.37]],
+  horn: [['horn', 0.42]],
+  thunder: [['thunder', 0.6]],
+  golfSplash: [['splash', 0.55]],
+};
+/** How far off what isn't a gun is heard, by `shotHeard()`'s rule (tiles) */
+const CARRIES: Partial<Record<Sfx, number>> = { boom: BLAST_CARRIES, flesh: 30, grunt: 45, death: 80, gib: 50, neck: 30, thud: 35, climbGrab: 20 };
+/** A foot on each surface: whose recording, how fast (a harder sole on tile, a duller one on the road), how loud */
+const TREAD: Record<Surface, [clip: string, rate: number, gain: number]> = {
+  asphalt: ['step-stone', 0.88, 1],
+  paving: ['step-stone', 1, 1],
+  concrete: ['step-stone', 0.94, 1],
+  tile: ['step-stone', 1.16, 1],
+  gravel: ['step-gravel', 1, 1],
+  dirt: ['step-dirt', 0.92, 1],
+  grass: ['step-grass', 1, 1],
+  wood: ['step-wood', 1, 1],
+  metal: ['step-metal', 1, 1],
+};
+/** The background's recordings against the layers they stand in for (`bed()`) */
+const BEDS = { rain: 2, traffic: 0.5, water: 2.2, fountain: 4, road: 4, generator: 3.2, crickets: 0.25 };
+/** No closer together than this, one person's cries (s) */
+const GRUNT_GAP = 0.3;
 
 /** `given`: the context made in the visitor's tap (soundlazy.ts: this module loads after it, and iOS starts audio only in the tap) */
 export function createSound(given?: AudioContext) {
@@ -39,6 +109,30 @@ export function createSound(given?: AudioContext) {
   /** Two seconds of white noise, made once and reused by every short sound */
   let white: AudioBuffer;
   let sfxBus: GainNode;
+  /** The recorded shots, held under clipping however many run over each other */
+  let shotBus: GainNode;
+  let bank: ReturnType<typeof createSoundbank>;
+  /** His own footsteps (docs/sound-plan.md Phase 1: footsteps.ts says when and on what), quieter than anybody else's (`STEP_LEVEL`) */
+  let stepBus: GainNode;
+  const STEP_LEVEL = 1.4;
+  const steps = createFootsteps();
+  /** Where he stood when last asked, and when: a jump, or a spell in a car, and they start again */
+  let feetAt = { x: 0, z: 0, t: -1 };
+  let raining = 0;
+  /** When each footstep playing now ends: no more than `STEP_VOICES` at once */
+  const stepEnds: number[] = [];
+  const STEP_VOICES = 4;
+  /** Each take's pitch (footsteps.ts `STEPS.takes` of them) */
+  const STEP_TAKES = [1, 0.93, 1.06, 0.97];
+  /** How loud a recorded footfall is: as the ones made here were tuned (the owner's call, 2026-12-29), nobody hidden on any ground */
+  const TREADS = 0.16;
+  /** The recordings' levels in a step: the wet, a landing's thump, a scuff, a puddle */
+  const [WET, FALL, DRAG, SPLASH] = [1, 0.1, 0.08, 0.08];
+  let gruntAt = 0;
+  let brassAt = 0;
+  const BRASS = 0.13;
+  const SKID = 0.5;
+  const [BIRD, OWL, CLANK] = [0.4, 0.3, 0.2];
   let echoIn: GainNode;
   let rainGain: GainNode;
   let buzzGain: GainNode;
@@ -47,6 +141,8 @@ export function createSound(given?: AudioContext) {
   let waterGain: GainNode;
   let fountainGain: GainNode;
   let roadGain: GainNode;
+  /** (only a stand-in for the town's traffic: nothing's made for it till the recording's here) */
+  let cityGain: GainNode;
   let windGain: GainNode;
   /** The Trenches: the el's rumble and screech, the boombox, the hood's own (sirens, dogs) */
   let elGain: GainNode;
@@ -142,16 +238,12 @@ export function createSound(given?: AudioContext) {
   const CLUB_BPM = 124;
   const STUDIO_BPM = 140;
   let on = false;
-  /**
-   * Your engine (one graph for every voice): two oscillators and a third (a sub or a detuned second) through a
-   * low-pass, a slow LFO lumping or chopping its level (a V8's firing, an outboard's chop), its voice setting
-   * the waves, the pitches and the filter
-   */
-  let engine: { g: GainNode; am: GainNode; depth: GainNode; lfo: OscillatorNode; lp: BiquadFilterNode; a: OscillatorNode; b: OscillatorNode; c: OscillatorNode; gC: GainNode; voice: Voice } | null = null;
+  /** The engines, his own and everybody's (engines.ts) */
+  let engines: Engines | null = null;
+  /** How much of the outdoors he hears (indoors, less) */
+  let openAir = 1;
   /** Your car's tyres sliding (city life plan, Phase 2): a squeal and a hiss, by how hard they slide */
   let tyres: { g: GainNode; bp: BiquadFilterNode; sq: OscillatorNode; gSq: GainNode } | null = null;
-  /** Your aircraft's engine: a buzz, a hiss and a whine, beaten by a throb (the prop's blades, the rotor's thump) */
-  let aero: { out: GainNode; buzz: OscillatorNode; lp: BiquadFilterNode; gBuzz: GainNode; bp: BiquadFilterNode; gHiss: GainNode; whine: OscillatorNode; gWhine: GainNode; lfo: OscillatorNode; depth: GainNode; am: GainNode } | null = null;
   let nextBeat = 0;
   let step = 0;
   let timer = 0;
@@ -196,6 +288,19 @@ export function createSound(given?: AudioContext) {
     lfo.start();
     return g;
   }
+
+  /**
+   * A layer of the background at `v`: its recording once that's here (`k` how loud it is for the same `v`), and `made`,
+   * the one made here, until then
+   */
+  function bed(name: string, made: GainNode, v: number, k: number, over: number) {
+    const t = ctx!.currentTime;
+    const real = v > 0.0005 ? bank.loop(name, master) : (beds.get(name) ?? null);
+    if (real) beds.set(name, real);
+    real?.gain.setTargetAtTime(v * k, t, over);
+    made.gain.setTargetAtTime(real ? 0 : v, t, over);
+  }
+  const beds = new Map<string, NonNullable<ReturnType<typeof bank.loop>>>();
 
   /** The master level while it's on (Settings > Sound > Volume) */
   let level = 0.55;
@@ -253,6 +358,22 @@ export function createSound(given?: AudioContext) {
     sfxBus = ctx.createGain();
     sfxBus.gain.value = 0.9;
     sfxBus.connect(master);
+    stepBus = ctx.createGain();
+    stepBus.gain.value = STEP_LEVEL;
+    stepBus.connect(master);
+    shotBus = ctx.createGain();
+    const hold = ctx.createDynamicsCompressor();
+    hold.threshold.value = -8;
+    hold.knee.value = 4;
+    hold.ratio.value = 12;
+    hold.attack.value = 0.002;
+    hold.release.value = 0.12;
+    // (so one shot hits as hard as the synth's did, and a belt-fed's string stays under clipping)
+    const trim = ctx.createGain();
+    trim.gain.value = 1.1;
+    shotBus.connect(hold).connect(trim).connect(master);
+    bank = createSoundbank(ctx);
+    engines = createEngines(ctx, bank, sfxBus, white);
     echoIn = ctx.createGain();
     echoIn.gain.value = 0.35;
     const delay = ctx.createDelay(0.5);
@@ -278,6 +399,7 @@ export function createSound(given?: AudioContext) {
     // Uptown's plaza: the pool's jets and the water wall, a bright splash swaying quickly
     fountainGain = layer('bandpass', 2300, 0.7, 0.25, 0.8);
     roadGain = layer('bandpass', 700, 0.6, 0.35, 0.09);
+    cityGain = ctx.createGain();
     windGain = layer('bandpass', 380, 1.4, 0.6, 0.06, true);
 
     const rain = noise(3);
@@ -561,6 +683,7 @@ export function createSound(given?: AudioContext) {
 
   /** A bird in the trees: a few quick whistles sweeping up and down */
   function bird(t: number) {
+    if (bank.play('bird', parkGain, t, BIRD, 1, 'city')) return;
     const n = 2 + Math.floor(Math.random() * 5);
     const base = 2400 + Math.random() * 2200;
     let at = t;
@@ -583,6 +706,7 @@ export function createSound(given?: AudioContext) {
   }
   /** An owl at night: hoo, hoo-hoo, low and soft */
   function owl(t: number) {
+    if (bank.play('owl', parkGain, t, OWL, 1, 'city')) return;
     for (const [d, len] of [[0, 0.45], [0.75, 0.22], [1.05, 0.5]]) {
       const o = ctx!.createOscillator();
       o.type = 'sine';
@@ -651,6 +775,7 @@ export function createSound(given?: AudioContext) {
   /** A ship's horn in the basin: two blasts, a brassy saw pair a tone apart through a band, shorter and higher than the foghorn */
   /** A clank far off: iron on iron, two short rings a little out of tune through a band, no two at one pitch */
   function clank(t: number) {
+    if (bank.play('clank', worksGain!, t, CLANK, 1, 'city')) return;
     const bp = ctx!.createBiquadFilter();
     bp.type = 'bandpass';
     bp.frequency.value = 900;
@@ -908,6 +1033,193 @@ export function createSound(given?: AudioContext) {
     return src;
   }
 
+  /**
+   * A grain of the shared noise through a filter, rising over `attack` and dying over `decay` (seconds) at `at`: the
+   * footsteps' heel, toe, crunch, swish and splash are all made of these
+   */
+  function grain(at: number, type: BiquadFilterType, freq: number, q: number, peak: number, attack: number, decay: number, out: AudioNode) {
+    if (peak <= 0.0002) return;
+    const src = burst();
+    const f = ctx!.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = ctx!.createGain();
+    // (shut until `at`: a sound can start a sample before it, and at full gain that's a click)
+    g.gain.value = 0.0001;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(peak, at + Math.max(0.001, attack));
+    g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
+    src.connect(f).connect(g).connect(out);
+    src.start(at, Math.random() * 1.5);
+    src.stop(at + attack + decay + 0.03);
+  }
+  /** A short tone sliding from `f0` to `f1` (a board's hollow knock, a plate's ring, the heel's thump) */
+  function ping(at: number, wave: OscillatorType, f0: number, f1: number, peak: number, decay: number, out: AudioNode) {
+    if (peak <= 0.0002) return;
+    const o = ctx!.createOscillator();
+    o.type = wave;
+    o.frequency.setValueAtTime(f0, at);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + decay);
+    const g = ctx!.createGain();
+    g.gain.value = 0.0001;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(peak, at + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + decay + 0.02);
+  }
+
+  /**
+   * One footfall on a surface at `at`: `k` how hard (its level), `p` the take's pitch. A rubber sole's dull thud on
+   * the hard ground with a little grit; boards knock hollow, metal rings, tile clicks; gravel crunches in a scatter of
+   * grains, dirt thuds dully, grass swishes. `wet`: a slap and a hiss on top
+   */
+  function footfall(at: number, sf: Surface, k: number, p: number, wet: number, out: AudioNode) {
+    switch (sf) {
+      case 'asphalt':
+        grain(at, 'lowpass', 520 * p, 0.8, 0.7 * k, 0.002, 0.05, out);
+        grain(at, 'bandpass', 1900 * p, 1.1, 0.22 * k, 0.001, 0.03, out);
+        grain(at + 0.004, 'highpass', 4800 * p, 0.7, 0.07 * k, 0.001, 0.025, out);
+        break;
+      case 'paving':
+        grain(at, 'lowpass', 640 * p, 0.9, 0.46 * k, 0.002, 0.045, out);
+        grain(at, 'bandpass', 2400 * p, 1.6, 0.2 * k, 0.001, 0.028, out);
+        grain(at + 0.003, 'highpass', 5600 * p, 0.7, 0.04 * k, 0.001, 0.02, out);
+        break;
+      case 'concrete':
+        grain(at, 'lowpass', 560 * p, 1, 0.5 * k, 0.002, 0.055, out);
+        grain(at, 'bandpass', 2100 * p, 1.4, 0.18 * k, 0.001, 0.03, out);
+        break;
+      case 'tile':
+        grain(at, 'lowpass', 700 * p, 1, 0.5 * k, 0.002, 0.04, out);
+        grain(at, 'bandpass', 3200 * p, 3, 0.32 * k, 0.001, 0.022, out);
+        ping(at, 'triangle', 1150 * p, 950 * p, 0.03 * k, 0.03, out);
+        break;
+      case 'wood':
+        ping(at, 'sine', 150 * p, 92 * p, 0.1 * k, 0.11, out);
+        grain(at, 'bandpass', 480 * p, 2.2, 0.2 * k, 0.002, 0.07, out);
+        grain(at, 'bandpass', 1800 * p, 1.4, 0.1 * k, 0.001, 0.03, out);
+        break;
+      case 'metal':
+        grain(at, 'bandpass', 2600 * p, 2, 0.22 * k, 0.001, 0.03, out);
+        ping(at, 'sine', 410 * p, 404 * p, 0.035 * k, 0.32, out);
+        ping(at, 'sine', 1130 * p, 1118 * p, 0.022 * k, 0.24, out);
+        ping(at, 'sine', 2270 * p, 2250 * p, 0.01 * k, 0.16, out);
+        grain(at, 'lowpass', 380 * p, 1, 0.3 * k, 0.002, 0.05, out);
+        break;
+      case 'gravel': {
+        grain(at, 'lowpass', 340 * p, 0.8, 0.5 * k, 0.003, 0.06, out);
+        const n = 7 + Math.floor(Math.random() * 5);
+        for (let i = 0; i < n; i++) grain(at + Math.random() * (0.05 + 0.06 * k), 'bandpass', (1800 + Math.random() * 3400) * p, 2.5, (0.12 + Math.random() * 0.16) * k, 0.001, 0.012 + Math.random() * 0.02, out);
+        break;
+      }
+      case 'dirt': {
+        grain(at, 'lowpass', 300 * p, 0.8, 0.75 * k, 0.003, 0.07, out);
+        for (let i = 0; i < 3; i++) grain(at + Math.random() * 0.05, 'bandpass', (900 + Math.random() * 900) * p, 2, 0.1 * k, 0.002, 0.03, out);
+        break;
+      }
+      default:
+        // (grass: a soft thud under the blades' swish, drawn out a little as the foot presses in)
+        grain(at, 'lowpass', 240 * p, 0.8, 0.45 * k, 0.004, 0.06, out);
+        grain(at, 'bandpass', 3600 * p, 0.6, 0.17 * k, 0.018, 0.11, out);
+        grain(at + 0.01, 'highpass', 6000 * p, 0.6, 0.06 * k, 0.02, 0.08, out);
+    }
+    if (wet > 0) {
+      // (a wet sole's slap, and the hiss of water pushed off; on grass a squelch)
+      if (sf === 'grass' || sf === 'dirt') grain(at + 0.01, 'bandpass', 900 * p, 3, 0.1 * k * wet, 0.008, 0.06, out);
+      else {
+        grain(at, 'bandpass', 1400 * p, 1.8, 0.16 * k * wet, 0.001, 0.035, out);
+        grain(at + 0.008, 'highpass', 3800 * p, 0.7, 0.07 * k * wet, 0.006, 0.09, out);
+      }
+    }
+  }
+
+  /** A recorded footfall, and the wet under it; false if there isn't one (`footfall()` makes it then) */
+  function tread(at: number, sf: Surface, k: number, p: number, wet: number, out: AudioNode) {
+    const [clip, rate, gain] = TREAD[sf];
+    k *= TREADS;
+    if (!bank.play(clip, out, at, gain * k, rate * p, 'feet')) return false;
+    if (wet > 0) bank.play('step-wet', out, at, (sf === 'grass' || sf === 'dirt' ? 0.4 : 0.8) * WET * k * wet, p, 'feet');
+    return true;
+  }
+
+  /** The weight in a step (the owner's call, 2026-12-29: heavier): a low thump, and a knock over it for speakers that have no lows */
+  function thud(at: number, k: number, p: number, out: AudioNode) {
+    ping(at, 'sine', 92 * p, 44, 0.06 * k, 0.12, out);
+    ping(at, 'triangle', 185 * p, 95, 0.025 * k, 0.06, out);
+  }
+
+  /**
+   * One of his own footsteps: the heel and then the ball of the foot, closer together and the ball harder the faster he
+   * goes, the clothes' rustle at a run; a landing's two feet and its thump; a scuff's drag; a slide's scrape; a splash
+   * in a puddle. Each take pitched its own way and detuned a touch, so no two steps in a row sound the same.
+   */
+  function playStep(e: Step) {
+    const t = ctx!.currentTime;
+    for (let i = stepEnds.length - 1; i >= 0; i--) if (stepEnds[i] <= t) stepEnds.splice(i, 1);
+    if (stepEnds.length >= STEP_VOICES) return;
+    const p = STEP_TAKES[e.take % STEP_TAKES.length] * (1 + e.detune * 0.035);
+    const k = 0.35 + 0.65 * e.weight;
+    const out = stepBus;
+    const sf = e.surface;
+    // (the drag's colour: the hard ground's scrape, grass's swish, dirt's and gravel's lower)
+    const drag = sf === 'grass' ? 3400 : sf === 'dirt' ? 850 : sf === 'gravel' ? 1500 : sf === 'wood' ? 1100 : 1700;
+    const crunch = (from: number, over: number, n: number, peak: number) => {
+      for (let i = 0; i < n; i++) grain(from + Math.random() * over, 'bandpass', (1700 + Math.random() * 3200) * p, 2.5, peak * (0.6 + Math.random() * 0.6), 0.001, 0.014 + Math.random() * 0.02, out);
+    };
+    let end = t + 0.3;
+    switch (e.kind) {
+      case 'step': {
+        const gap = e.gait === 'sprint' ? 0.034 : e.gait === 'jog' ? 0.05 : e.gait === 'creep' ? 0.1 : 0.072;
+        const heel = e.gait === 'sprint' ? 0.75 : e.gait === 'creep' ? 0.55 : 1;
+        const ball = e.gait === 'sprint' ? 0.9 : e.gait === 'creep' ? 0.45 : 0.55;
+        thud(t, k * heel, p, out);
+        // (a recording has the heel and the ball of the foot both in it)
+        if (!tread(t, sf, k, p, e.wet, out)) {
+          footfall(t, sf, k * heel, p, e.wet, out);
+          footfall(t + gap * (0.85 + 0.3 * Math.random()), sf, k * ball, p * 1.08, e.wet * 0.5, out);
+        }
+        if (e.gait === 'jog' || e.gait === 'sprint') grain(t + 0.01, 'highpass', 5200, 0.6, 0.03 * k, 0.025, 0.08, out);
+        break;
+      }
+      case 'land':
+        ping(t, 'sine', 105 * p, 40, 0.1 * k, 0.17, out);
+        grain(t + 0.01, 'highpass', 4800, 0.6, 0.05 * k, 0.03, 0.12, out);
+        end = t + 0.45;
+        if (tread(t, sf, k * 1.4, p * 0.92, e.wet, out)) {
+          tread(t + 0.016 + Math.random() * 0.012, sf, k * 1.1, p, 0, out);
+          bank.play('fall', out, t, FALL * k, 1, 'feet');
+          break;
+        }
+        footfall(t, sf, k * 1.2, p * 0.95, e.wet, out);
+        footfall(t + 0.016 + Math.random() * 0.01, sf, k * 1.0, p * 1.03, e.wet, out);
+        if (sf === 'gravel') crunch(t, 0.12, 12, 0.14 * k);
+        break;
+      case 'scuff':
+        // (a sole dragged: a step on grit, slowed)
+        if (bank.play(sf === 'grass' || sf === 'gravel' ? TREAD[sf][0] : 'step-dirt', out, t, DRAG * k, 0.75 * p, 'feet')) break;
+        grain(t, 'bandpass', drag * p, 0.9, 0.2 * k, 0.03, 0.13, out);
+        grain(t, 'lowpass', 400 * p, 0.8, 0.14 * k, 0.01, 0.08, out);
+        if (sf === 'gravel' || sf === 'dirt') crunch(t, 0.14, 8, 0.1 * k);
+        break;
+      case 'slide':
+        end = t + 0.6;
+        if (bank.play(sf === 'grass' || sf === 'gravel' ? TREAD[sf][0] : 'step-dirt', out, t, DRAG * 1.4 * k, 0.5 * p, 'feet')) break;
+        grain(t, 'bandpass', drag * p, 0.8, 0.24 * k, 0.04, 0.5, out);
+        grain(t, 'lowpass', 320 * p, 0.8, 0.18 * k, 0.03, 0.42, out);
+        if (sf === 'gravel' || sf === 'dirt') crunch(t, 0.45, 18, 0.1 * k);
+        break;
+    }
+    if (e.splash && !bank.play('splash', out, t, SPLASH * k, 1.15 * p, 'feet')) {
+      grain(t + 0.004, 'bandpass', 1700 * p, 1.2, 0.22 * k, 0.002, 0.15, out);
+      grain(t + 0.01, 'highpass', 3200, 0.7, 0.1 * k, 0.01, 0.2, out);
+      for (let i = 0; i < 3; i++) ping(t + 0.03 + Math.random() * 0.12, 'sine', 2300 + Math.random() * 1800, 1500, 0.025 * k, 0.03, out);
+    }
+    stepEnds.push(end);
+  }
+
   function hat(t: number, open = false, out: AudioNode = beatGain) {
     const src = burst();
     const hp = ctx!.createBiquadFilter();
@@ -1013,21 +1325,44 @@ export function createSound(given?: AudioContext) {
       return on;
     },
     /**
-     * Gun sounds for walk mode, in layers: each shot is a low punch, a crack, a
+     * Gun sounds for walk mode: recorded (SHOTS, HANDLING), or until the recordings are in, made here in layers: each shot is a low punch, a crack, a
      * mechanical click, an echo off the buildings and now and then a casing tink;
      * reloads click out and clack in; cardboard thuds, drones ring. Silent unless
-     * sound is on.
+     * sound is on. `from`: which side of him it's on, and duller the more it's behind him (finish.ts `heardFrom()`).
      */
-    sfx(kind: Sfx, gain = 1) {
+    sfx(kind: Sfx, gain = 1, from?: Heard) {
       if (!ctx || !on || gain <= 0) return;
-      const t = ctx.currentTime;
+      // A shot from further off: quieter, duller and late (gunsound.ts)
+      const off = from?.dist === undefined ? null : shotHeard(from.dist, CARRIES[kind]);
+      const t = ctx.currentTime + (off?.late ?? 0);
+      if (off) gain *= off.gain;
+      const shot = SHOTS[kind];
+      const near = !!shot && bank.has(shot.clip);
+      const into = near ? shotBus : sfxBus;
       // Quieter for things further away (other players' shots)
-      const bus = gain < 1 ? ctx.createGain() : sfxBus;
-      if (bus !== sfxBus) {
+      const bus = gain < 1 || from ? ctx.createGain() : into;
+      if (bus !== into && from) {
+        // (√2: a sound panned to the middle loses 3 dB, and it's to be as loud all told as one that isn't panned)
+        bus.gain.value = gain * Math.SQRT2;
+        const dull = ctx.createBiquadFilter();
+        dull.type = 'lowpass';
+        dull.frequency.value = Math.min(off?.top ?? Infinity, off ? 18000 * (3000 / 18000) ** from.back : 9000 * (700 / 9000) ** from.back);
+        const side = ctx.createStereoPanner();
+        side.pan.value = from.pan;
+        bus.connect(dull).connect(side).connect(into);
+      } else if (bus !== into) {
         bus.gain.value = gain;
-        bus.connect(sfxBus);
+        bus.connect(into);
+      }
+      // (what goes down the street is as quiet as the sound itself)
+      const echoes = gain < 1 ? ctx.createGain() : echoIn;
+      if (echoes !== echoIn) {
+        echoes.gain.value = gain;
+        echoes.connect(echoIn);
       }
       const env = (g: GainNode, at: number, peak: number, decay: number) => {
+        // (shut until `at`: a sound can start a sample before it, and at full gain that's a click)
+        g.gain.value = 0.0001;
         g.gain.setValueAtTime(0.0001, at);
         g.gain.exponentialRampToValueAtTime(peak, at + 0.004);
         g.gain.exponentialRampToValueAtTime(0.0001, at + decay);
@@ -1042,7 +1377,7 @@ export function createSound(given?: AudioContext) {
         const g = ctx!.createGain();
         env(g, at, peak, decay);
         src.connect(f).connect(g).connect(bus);
-        if (echo) g.connect(echoIn);
+        if (echo) g.connect(echoes);
         src.start(at, Math.random() * 1.5);
         src.stop(at + decay + 0.05);
       };
@@ -1054,10 +1389,38 @@ export function createSound(given?: AudioContext) {
         const g = ctx!.createGain();
         env(g, at, peak, decay);
         o.connect(g).connect(bus);
-        if (echo) g.connect(echoIn);
+        if (echo) g.connect(echoes);
         o.start(at);
         o.stop(at + decay + 0.02);
       };
+      if (shot && near) {
+        const far = off && bank.has(`${shot.clip}-far`) ? off.far : 0;
+        // (a mix of two by their power, so it's as loud halfway as at either end)
+        if (far < 1) bank.play(shot.clip, bus, t, 0.85 * Math.sqrt(1 - far), shot.rate);
+        if (far > 0) bank.play(`${shot.clip}-far`, bus, t, Math.sqrt(far), shot.rate);
+        const [f0, f1, peak, decay] = shot.punch;
+        tone(t, 'sine', f0, f1, peak * (1 - far * 0.6), decay, true);
+        if (kind === 'boom' && far < 0.5)
+          for (let i = 0; i < 12; i++) crack(t + 0.35 + Math.random() ** 1.5 * 1.3, 'bandpass', 900 + Math.random() * 2600, 4, 0.05 + Math.random() * 0.07, 0.03);
+        // His own brass on the ground (the shotgun's shell and the revolver's rounds stay in till they're let out)
+        if (!from && kind !== 'boom' && kind !== 'shotShotgun' && kind !== 'shotRevolver' && t > brassAt) {
+          brassAt = t + 0.12;
+          bank.play('casing', bus, t + 0.4 + Math.random() * 0.15, BRASS, 1, 'city');
+        }
+        if (shot.after && far < 0.3) bank.play(shot.after[0], bus, t + shot.after[1], shot.after[2]);
+        return;
+      }
+      const handled = HANDLING[kind];
+      if (handled && bank.play(kind, bus, t, handled)) return;
+      if (kind === 'grunt') {
+        if (t < gruntAt) return;
+        gruntAt = t + GRUNT_GAP;
+      }
+      const real = RECORDED[kind];
+      if (real && bank.has(real[0][0])) {
+        for (const [clip, g, rate, late] of real) bank.play(clip, bus, t + (late ?? 0), g, rate, 'city');
+        return;
+      }
       const tick = (at: number, f: number, peak: number) => tone(at, 'square', f, f * 0.8, peak, 0.025);
       switch (kind) {
         case 'shot':
@@ -1096,14 +1459,20 @@ export function createSound(given?: AudioContext) {
           tick(t, 3000, 0.04);
           break;
         case 'magout':
+        case 'cylout':
+        case 'cylempty':
           crack(t, 'bandpass', 2600, 6, 0.3, 0.04);
           crack(t + 0.03, 'bandpass', 900, 2, 0.15, 0.12);
           break;
         case 'magin':
+        case 'shell':
+        case 'cylin':
           tone(t, 'sine', 220, 110, 0.35, 0.08);
           crack(t, 'bandpass', 2000, 5, 0.4, 0.05);
           break;
         case 'bolt':
+        case 'pump':
+        case 'cylshut':
           crack(t, 'bandpass', 3200, 7, 0.35, 0.04);
           crack(t + 0.09, 'bandpass', 2200, 6, 0.42, 0.06);
           break;
@@ -1147,6 +1516,7 @@ export function createSound(given?: AudioContext) {
           crack(t, 'lowpass', 420, 0.8, 0.35, 0.12);
           break;
         case 'door':
+        case 'houseDoor':
           crack(t, 'bandpass', 900, 1.2, 0.25, 0.05);
           tone(t + 0.03, 'square', 140, 90, 0.18, 0.08);
           break;
@@ -1185,7 +1555,8 @@ export function createSound(given?: AudioContext) {
           break;
         }
         // Thunder: a long roll of low noise swelling and dying away, a second roll behind it
-        case 'thunder': {
+        case 'thunder':
+        case 'rumble': {
           const src = noise(3, true);
           const lp = ctx.createBiquadFilter();
           lp.type = 'lowpass';
@@ -1398,7 +1769,44 @@ export function createSound(given?: AudioContext) {
           tone(t, 'square', 880, 1320, 0.16, 0.08);
           crack(t, 'bandpass', 3000, 4, 0.3, 0.05);
           break;
+        // Online PvP: a wet slap, the same with your own breath knocked out of you, and a body coming apart
+        case 'flesh':
+          crack(t, 'lowpass', 1300, 1.4, 0.45, 0.07);
+          tone(t, 'sine', 190, 60, 0.35, 0.09);
+          crack(t + 0.03, 'bandpass', 700, 2.5, 0.2, 0.12);
+          break;
+        case 'neck':
+          crack(t, 'bandpass', 1900, 3, 0.8, 0.03);
+          crack(t + 0.04, 'bandpass', 1100, 2, 0.6, 0.06);
+          break;
+        // Another player's: a thump and a scuff whatever it's on, so no ground hides anybody, and the ground's own over them
+        case 'step':
+          if (from?.foot) {
+            const e = stepOf(from.foot, raining);
+            const theirs = ctx.createGain();
+            theirs.gain.value = 3;
+            theirs.connect(bus);
+            const p = STEP_TAKES[e.take] * (1 + e.detune * 0.035);
+            if (!tread(t, e.surface, 0.35 + 0.65 * e.weight, p, e.wet, theirs)) footfall(t, e.surface, 0.35 + 0.65 * e.weight, p, e.wet, theirs);
+            thud(t, 0.6 * (0.35 + 0.65 * e.weight), 1, theirs);
+          }
+          tone(t, 'sine', 100, 50, 0.4, 0.08);
+          crack(t, 'lowpass', 900, 0.8, 0.3, 0.05);
+          // (the sole's scuff: what tells a side, and in front from behind; the thump's too low for either)
+          crack(t + 0.01, 'bandpass', 2600, 0.9, 0.16, 0.045);
+          break;
+        case 'hurt':
+          tone(t, 'sine', 120, 45, 0.7, 0.16);
+          crack(t, 'lowpass', 800, 1, 0.5, 0.1);
+          tone(t + 0.03, 'sawtooth', 210, 120, 0.09, 0.16);
+          break;
+        case 'gib':
+          tone(t, 'sine', 95, 28, 0.9, 0.35);
+          crack(t, 'lowpass', 1600, 1.2, 0.7, 0.14);
+          for (let i = 0; i < 6; i++) crack(t + 0.06 + i * 0.05 + Math.random() * 0.03, 'bandpass', 380 + Math.random() * 900, 3, 0.26, 0.09);
+          break;
         case 'thud':
+        case 'death':
           tone(t, 'sine', 70, 30, 0.8, 0.3);
           crack(t, 'lowpass', 300, 0.7, 0.5, 0.2);
           break;
@@ -1458,99 +1866,20 @@ export function createSound(given?: AudioContext) {
      * water, `whine` an electric motor (the Glow Pod: two soft tones an octave apart climbing high with the
      * speed). One graph for them all, made the first time it's needed; silent unless sound is on.
      */
-    engine(revs: number, voice: Voice = 'car') {
+    engine(revs: number, voice: Voice = 'car', load = 0) {
+      if (ctx && on) engines!.own(revs, voice, load);
+    },
+    /** Everybody else's engines each frame, the traffic's too: `level` how much of it he hears (engines.ts `near()`) */
+    engines(look: ArrayLike<number>, ear: { x: number; y: number; z: number }, level: number, cars: Parameters<Engines['near']>[3]) {
+      if (ctx && on) engines!.near(look, ear, level * openAir, cars);
+    },
+    /** His feet this frame, on foot (walk.ts): whatever steps they make */
+    feet(inp: Omit<StepInput, 'rain'>) {
       if (!ctx || !on) return;
       const t = ctx.currentTime;
-      if (!engine) {
-        if (revs < 0) return;
-        const g = ctx.createGain();
-        g.gain.value = 0;
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.Q.value = 2;
-        const a = ctx.createOscillator();
-        const b = ctx.createOscillator();
-        const c = ctx.createOscillator();
-        a.type = 'sawtooth';
-        b.type = 'square';
-        c.type = 'sine';
-        const gC = ctx.createGain();
-        gC.gain.value = 0;
-        a.connect(lp);
-        b.connect(lp);
-        c.connect(gC).connect(lp);
-        // The lump or chop: the level swung by a slow oscillator (depth 0 is steady)
-        const am = ctx.createGain();
-        am.gain.value = 1;
-        const lfo = ctx.createOscillator();
-        const depth = ctx.createGain();
-        depth.gain.value = 0;
-        lfo.connect(depth).connect(am.gain);
-        lp.connect(am).connect(g).connect(sfxBus);
-        a.start();
-        b.start();
-        c.start();
-        lfo.start();
-        engine = { g, am, depth, lfo, lp, a, b, c, gC, voice: 'car' };
-      }
-      const e = engine;
-      if (revs >= 0 && e.voice !== voice) {
-        e.voice = voice;
-        const waves: Record<Voice, [OscillatorType, OscillatorType, OscillatorType]> = {
-          car: ['sawtooth', 'square', 'sine'],
-          small: ['sawtooth', 'square', 'sine'],
-          race: ['sawtooth', 'square', 'sawtooth'],
-          v8: ['sawtooth', 'sawtooth', 'sine'],
-          twostroke: ['square', 'sawtooth', 'sine'],
-          bike: ['sawtooth', 'square', 'sine'],
-          kart: ['sawtooth', 'square', 'sine'],
-          boat: ['sawtooth', 'square', 'sine'],
-          whine: ['sine', 'triangle', 'sine'],
-        };
-        [e.a.type, e.b.type, e.c.type] = waves[voice];
-      }
-      const on2 = revs >= 0;
-      const r = Math.max(0, Math.min(1, revs));
-      const v = e.voice;
-      // Each voice: the two main pitches, the third's pitch and share, the filter, the level, the lump's rate and depth, how fast it revs
-      let fa: number, fb: number, fc: number, gc: number, lp: number, gain: number, rate = 0, lump = 0, rise = 0.08;
-      switch (v) {
-        case 'small':
-          [fa, fb, fc, gc, lp, gain] = [70 + r * 190, 35 + r * 95, 140 + r * 380, 0.15, 600 + r * 1900, 0.038 + r * 0.05];
-          break;
-        case 'race':
-          [fa, fb, fc, gc, lp, gain] = [60 + r * 230, 30 + r * 115, 61 + r * 233, 0.5, 700 + r * 2600, 0.045 + r * 0.06];
-          break;
-        case 'v8':
-          [fa, fb, fc, gc, lp, gain, rate, lump, rise] = [30 + r * 72, 30.7 + r * 73.5, 15 + r * 36, 0.9, 260 + r * 820, 0.06 + r * 0.06, 7 + r * 32, 0.3, 0.18];
-          break;
-        case 'twostroke':
-          [fa, fb, fc, gc, lp, gain, rise] = [95 + r * 240, 190 + r * 480, 48 + r * 120, 0.2, 1200 + r * 2500, 0.03 + r * 0.04, 0.05];
-          break;
-        case 'bike':
-          [fa, fb, fc, gc, lp, gain] = [55 + r * 175, 110 + r * 350, 27.5 + r * 87.5, 0.5, 500 + r * 2200, 0.042 + r * 0.05];
-          break;
-        case 'kart':
-          [fa, fb, fc, gc, lp, gain, rate, lump, rise] = [80 + r * 210, 81 + r * 212, 40 + r * 105, 0.3, 900 + r * 2200, 0.042 + r * 0.05, 14 + r * 36, 0.22, 0.06];
-          break;
-        case 'boat':
-          [fa, fb, fc, gc, lp, gain, rate, lump, rise] = [36 + r * 92, 18 + r * 46, 36.5 + r * 93, 0.6, 300 + r * 900, 0.05 + r * 0.05, 1.4 + r * 1.8, 0.35, 0.14];
-          break;
-        case 'whine':
-          [fa, fb, fc, gc, lp, gain] = [180 + r * 760, 360 + r * 1520, 90 + r * 380, 0, 1800 + r * 2400, 0.022 + r * 0.03];
-          break;
-        default:
-          [fa, fb, fc, gc, lp, gain] = [42 + r * 120, 21 + r * 60, 21 + r * 60, 0.3, 380 + r * 1300, 0.05 + r * 0.06];
-      }
-      e.a.frequency.setTargetAtTime(fa, t, rise);
-      e.b.frequency.setTargetAtTime(fb, t, rise);
-      e.c.frequency.setTargetAtTime(fc, t, rise);
-      e.gC.gain.setTargetAtTime(gc, t, 0.1);
-      e.lp.frequency.setTargetAtTime(lp, t, rise + 0.02);
-      e.lfo.frequency.setTargetAtTime(Math.max(0.1, rate), t, rise);
-      e.depth.gain.setTargetAtTime(lump, t, 0.1);
-      e.am.gain.setTargetAtTime(1 - lump, t, 0.1);
-      e.g.gain.setTargetAtTime(on2 ? gain : 0, t, on2 ? 0.15 : 0.25);
+      if (t - feetAt.t > 0.5 || Math.hypot(inp.x - feetAt.x, inp.z - feetAt.z) > 2) steps.reset();
+      feetAt = { x: inp.x, z: inp.z, t };
+      for (const e of steps.update({ ...inp, rain: raining })) playStep(e);
     },
     /**
      * Your car's tyres sliding: `level` 0..1 how hard (0 or a negative value is silent). A hiss of
@@ -1584,95 +1913,31 @@ export function createSound(given?: AudioContext) {
         tyres = { g, bp, sq, gSq };
       }
       const l = Math.max(0, Math.min(1, level));
+      const skid = bank.loop('skid', sfxBus);
+      if (skid) {
+        skid.gain.setTargetAtTime(l > 0 ? SKID * (0.4 + l * 0.6) : 0, t, l > 0 ? 0.05 : 0.12);
+        skid.rate.setTargetAtTime(0.85 + l * 0.3, t, 0.06);
+        tyres.g.gain.setTargetAtTime(0, t, 0.05);
+        return;
+      }
       tyres.sq.frequency.setTargetAtTime(560 + l * 260, t, 0.06);
       tyres.bp.frequency.setTargetAtTime(1600 + l * 900, t, 0.06);
       tyres.gSq.gain.setTargetAtTime(l * 0.05, t, 0.05);
       tyres.g.gain.setTargetAtTime(l > 0 ? 0.08 + l * 0.14 : 0, t, l > 0 ? 0.05 : 0.12);
     },
-    /**
-     * Your aircraft's engine: `kind` picks the voice (a prop's buzz, a jet's whine and roar, a
-     * rotor's thump), `revs` 0..1 how hard it's working, a negative value switches it off. Made
-     * the first time it's needed; silent unless sound is on.
-     */
-    aero(kind: 'prop' | 'jet' | 'heli', revs: number) {
-      if (!ctx || !on) return;
-      const t = ctx.currentTime;
-      if (!aero) {
-        if (revs < 0) return;
-        const out = ctx.createGain();
-        out.gain.value = 0;
-        // The throb: a gain swung by a slow oscillator
-        const am = ctx.createGain();
-        am.gain.value = 0.7;
-        const lfo = ctx.createOscillator();
-        const depth = ctx.createGain();
-        depth.gain.value = 0.3;
-        lfo.connect(depth).connect(am.gain);
-        am.connect(out).connect(sfxBus);
-        const buzz = ctx.createOscillator();
-        buzz.type = 'sawtooth';
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.Q.value = 1.5;
-        const gBuzz = ctx.createGain();
-        buzz.connect(lp).connect(gBuzz).connect(am);
-        const hiss = ctx.createBufferSource();
-        hiss.buffer = white;
-        hiss.loop = true;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.Q.value = 0.8;
-        const gHiss = ctx.createGain();
-        hiss.connect(bp).connect(gHiss).connect(am);
-        const whine = ctx.createOscillator();
-        whine.type = 'sine';
-        const gWhine = ctx.createGain();
-        whine.connect(gWhine).connect(am);
-        for (const o of [lfo, buzz, hiss, whine]) o.start();
-        aero = { out, buzz, lp, gBuzz, bp, gHiss, whine, gWhine, lfo, depth, am };
-      }
-      const a = aero;
-      const r = Math.max(0, Math.min(1, revs));
-      const set = (p: AudioParam, v: number, k = 0.12) => p.setTargetAtTime(v, t, k);
-      if (kind === 'prop') {
-        set(a.buzz.frequency, 52 + r * 120);
-        set(a.lp.frequency, 420 + r * 1500);
-        set(a.gBuzz.gain, 0.5 + r * 0.4);
-        set(a.bp.frequency, 900 + r * 700);
-        set(a.gHiss.gain, 0.08 + r * 0.12);
-        set(a.gWhine.gain, 0);
-        set(a.lfo.frequency, 12 + r * 34);
-        set(a.depth.gain, 0.32);
-      } else if (kind === 'jet') {
-        set(a.buzz.frequency, 34 + r * 36);
-        set(a.lp.frequency, 220 + r * 300);
-        set(a.gBuzz.gain, 0.3);
-        set(a.bp.frequency, 500 + r * 2600);
-        set(a.gHiss.gain, 0.35 + r * 0.55);
-        set(a.whine.frequency, 900 + r * 1900);
-        set(a.gWhine.gain, 0.04 + r * 0.05);
-        set(a.lfo.frequency, 0.6);
-        set(a.depth.gain, 0.04);
-      } else {
-        set(a.buzz.frequency, 38 + r * 22);
-        set(a.lp.frequency, 260 + r * 220);
-        set(a.gBuzz.gain, 0.45);
-        set(a.bp.frequency, 260 + r * 260);
-        set(a.gHiss.gain, 0.4 + r * 0.4);
-        set(a.gWhine.gain, 0.015 * r);
-        set(a.whine.frequency, 1300 + r * 500);
-        set(a.lfo.frequency, 3 + r * 13);
-        set(a.depth.gain, 0.62);
-      }
-      set(a.out.gain, revs >= 0 ? 0.04 + r * 0.07 : 0, revs >= 0 ? 0.2 : 0.3);
+    /** His aircraft's engine: which one, and its revs 0..1, negative for off (engines.ts `flying()`) */
+    aero(id: PlaneId, revs: number) {
+      if (ctx && on) engines!.flying(id, revs);
     },
     /** Called every frame with the scene's state and the district's layers where you are (ambience.ts) */
     update(rain: number, night: number, a0: Ambience, rumble = 0, quake = 0) {
+      raining = rain;
       if (!ctx || !on) return;
       const t = ctx.currentTime;
       // Indoors (the mall's hall) the outdoor layers come through the walls damped, the rain too
       // (and in Degen's house, home.ts, more so: a small room with its door shut)
       const outdoors = 1 - Math.max(a0.indoor * 0.7, a0.home * 0.85);
+      openAir = outdoors;
       const a: Ambience = { ...a0 };
       for (const key of Object.keys(a) as (keyof Ambience)[]) if (key !== 'indoor' && key !== 'home') a[key] = a0[key] * outdoors;
       rain *= outdoors;
@@ -1707,8 +1972,8 @@ export function createSound(given?: AudioContext) {
       // Crestmont and Sunridge: the lawns' sprinklers by day (off in the rain), the crickets at night
       const lawns = Math.max(a.crest, a.suburb);
       sprinklerGain.gain.setTargetAtTime(lawns * (1 - night) * (1 - rain) * 0.025, t, 1.5);
-      cricketGain.gain.setTargetAtTime(lawns * night * (1 - rain), t, 1.5);
-      if (lawns > 0.15 && night > 0.5 && rain < 0.5 && t > nextCricket) {
+      bed('crickets', cricketGain, lawns * night * (1 - rain), BEDS.crickets, 1.5);
+      if (!beds.has('crickets') && lawns > 0.15 && night > 0.5 && rain < 0.5 && t > nextCricket) {
         cricket(t);
         nextCricket = t + 0.15 + Math.random() * 0.5;
       }
@@ -1800,16 +2065,18 @@ export function createSound(given?: AudioContext) {
           nextCup = t + 2 + Math.random() * 5;
         }
       }
-      rainGain.gain.setTargetAtTime(rain * 0.5, t, 0.5);
+      bed('rain', rainGain, rain * 0.5, BEDS.rain, 0.5);
       // The neon buzz is the town's; the beat carries a little everywhere in town, more near the Emporium
       buzzGain.gain.setTargetAtTime(night * 0.012 * a.city, t, 0.5);
       // (Crestmont's and Sunridge's hum is their own: none of the arcade's beat out there)
       beatGain.gain.setTargetAtTime(0.06 * a.city * (1 - lawns) + a.beat * 0.5, t, 0.3);
-      humGain.gain.setTargetAtTime(0.15 + 0.35 * a.city, t, 1);
-      waterGain.gain.setTargetAtTime(a.water * 0.22, t, 1);
+      // (streets away: the town's traffic, thinner at night, with only a little of the hum left under it)
+      humGain.gain.setTargetAtTime(0.15 + (beds.has('traffic') ? 0.08 : 0.35) * a.city, t, 1);
+      bed('traffic', cityGain, a.city * (1 - night * 0.45), BEDS.traffic, 1);
+      bed('water', waterGain, a.water * 0.22, BEDS.water, 1);
       // (and the Gondolier's jets while the show's on)
-      fountainGain.gain.setTargetAtTime(Math.max(a.fountain, showAt(Date.now() / 1000) >= 0 ? a.show * 0.8 : 0) * 0.07, t, 0.6);
-      roadGain.gain.setTargetAtTime(a.road * 0.09, t, 1);
+      bed('fountain', fountainGain, Math.max(a.fountain, showAt(Date.now() / 1000) >= 0 ? a.show * 0.8 : 0) * 0.07, BEDS.fountain, 0.6);
+      bed('road', roadGain, a.road * 0.09, BEDS.road, 1);
       // (the wind stronger along the wall's face, docs/wall-plan.md Phase 6)
       windGain.gain.setTargetAtTime(Math.max(a.open, a.wall * 0.9) * 0.16 * (1 + rain * 0.5) * (1 + a.wall * 0.6), t, 1.5);
       // By the wall: a low hum off its concrete, made the first time it's heard
@@ -1955,7 +2222,7 @@ export function createSound(given?: AudioContext) {
           nextBeep = t + 8 + Math.random() * 20;
         }
         yardGain.gain.setTargetAtTime(a.yards, t, 1);
-        compressor!.gain.setTargetAtTime(a.yards * 0.09, t, 1.5);
+        bed('generator', compressor!, a.yards * 0.09, BEDS.generator, 1.5);
         if (a.yards > 0.15 && t > nextBeep) {
           reverseBeep(t);
           nextBeep = t + 30 + Math.random() * 50;

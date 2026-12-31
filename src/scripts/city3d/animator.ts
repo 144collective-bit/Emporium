@@ -34,7 +34,7 @@
  * the figure.
  */
 import * as THREE from 'three';
-import { FOOT_BONES, MB, MOCAP_BONES, MOCAP_FPS, NB, type MoData, PARENT, type Posed, REST, TOE_BONES, newPosed, posed, rootAt, tagged } from './mocap';
+import { FOOT_BONES, HOLDS, MB, MOCAP_BONES, MOCAP_FPS, NB, type MoData, PARENT, type Posed, REST, TOE_BONES, newPosed, posed, rootAt, tagged } from './mocap';
 import { angVel, createInertia, decay, expQ, logQ, rate as springRate, wrap } from './inertia';
 import { buildDatabase, cost, type Database, AHEAD, FEATURES, JUMPS_ONLY, search, setTrajectory } from './motionmatch';
 import type { LazyPack } from './mocap-load';
@@ -176,12 +176,14 @@ export const CROUCH = { tag: 'crouch', at: 0.5, drop: 0.16, lean: 0.42, ease: 0.
  * of their length, the legs' IK softening only past `soft` of it, so the
  * knees come nearly straight (the other leg keeps its bend: the weight on
  * one); the spine comes `upright` of the way to over the hips, the head
- * `level` of the way to level, the arms in `arms` radians to hang by his
- * sides and the elbows `elbows` of the way straight (the idles' actor holds
- * a runner's arms, bent 30-40°); eased in over `ease` (a half-life) and out
+ * `level` of the way to level, the arms `arms` of the way to hanging by his
+ * sides, `hang` radians off them, the backs of the hands out, and the elbows
+ * `elbows` of the way straight (the idles' actor holds a runner's arms, bent
+ * 30-40°, his elbows wide and his hands turned back, which on Degen read as
+ * an ape's: the owner's call, 2026-12-30); eased in over `ease` (a half-life) and out
  * over `out` (quickly: a start's lean is the take's own)
  */
-export const STANCE = { most: 0.045, reach: 0.999, soft: 0.997, upright: 0.75, level: 0.75, arms: 0.07, elbows: 0.45, ease: 0.2, out: 0.05, upEase: 0.12 };
+export const STANCE = { most: 0.045, reach: 0.999, soft: 0.997, upright: 0.75, level: 0.75, arms: 0.85, hang: 0.07, elbows: 0.45, ease: 0.2, out: 0.05, upEase: 0.12 };
 /**
  * Breathing (the revamp's Phase 2): standing still the ribcage tilts back
  * and up a touch and settles, `rate` breaths a second (wandering `wander`
@@ -198,6 +200,7 @@ export const BREATH = { rate: 0.24, wander: 0.15, spine: 0.012, chest: 0.014 };
  * relaxed hand). The figure takes it as `Pose.grip`.
  */
 export const GRIP = { base: 0.3, ease: 0.12 };
+const FRONT = new THREE.Vector3(0, 0, 1);
 /** The standing takes' wander (the weight shifts) eased in and out with this half-life */
 export const WANDER = { ease: 0.25 };
 /** The game's jump and gravity, when the input doesn't say (walk.ts's) */
@@ -1033,8 +1036,13 @@ export function createAnimator(data: MoData) {
       hu.set(0, 1, 0).applyQuaternion(P.rot[MB.head]);
       turnWorld(MB.head, -Math.atan2(hu.z, hu.y) * STANCE.level * tallW, Math.atan2(hu.x, hu.y) * STANCE.level * tallW);
       // (L is his -x side: its arm comes in towards +x)
-      turnWorld(MB.armL, 0, STANCE.arms * tallW);
-      turnWorld(MB.armR, 0, -STANCE.arms * tallW);
+      for (const [b, s] of [
+        [MB.armL, -1],
+        [MB.armR, 1],
+      ])
+        ql.fromArray(rot, b * 4)
+          .slerp(qi.setFromAxisAngle(FRONT, s * STANCE.hang), STANCE.arms * tallW)
+          .toArray(rot, b * 4);
       for (const b of [MB.foreL, MB.foreR]) ql.fromArray(rot, b * 4).slerp(qi.identity(), STANCE.elbows * tallW).toArray(rot, b * 4);
       posed(rot, 0, hips.x, hips.y, hips.z, P);
     }
@@ -1248,6 +1256,7 @@ const LOWER = new Set(['legL', 'shinL', 'footL', 'toeL', 'legR', 'shinR', 'footR
  */
 export function applyTo(sk: Skeleton, rot: Float32Array, hips: THREE.Vector3, w = 1, upper = 0, yaw = 0) {
   const h = sk.bones.hips;
+  sk.hold = HOLDS.get(rot);
   // (the pose's own hips, before they're the animator's)
   qp.copy(h.quaternion);
   for (let i = 0; i < NB; i++) {

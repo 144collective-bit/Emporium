@@ -179,3 +179,11 @@ test('the one-time hints are kept clean, and Reset all leaves them', () => {
   assert.equal(all.fov, FOV_BASE);
 });
 
+test('Sound turned off by hand is kept, and Reset all forgets it', () => {
+  assert.equal(cleanSettings(null).quiet, false);
+  assert.equal(cleanSettings({ quiet: 'yes' }).quiet, false);
+  assert.equal(cleanSettings(JSON.parse(JSON.stringify({ ...DEFAULTS, quiet: true }))).quiet, true);
+  assert.equal(resetPatch().quiet, false);
+  // (the tab's own Reset leaves the Sound row be, as it does)
+  assert.ok(!('quiet' in resetPatch('sound')));
+});

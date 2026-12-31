@@ -7,7 +7,7 @@ keep it up to date when what it describes changes.
   city stands still (no fly-in, no traffic) and CSS animations stop. It's drawn only when something changes
   (`dirty` in index.ts): what's built as you go asks for a frame at most
   once a second (`builtShows()`). Sound is always off until the visitor
-  turns it on. Its ticks run on the first frame, with the time held at 0,
+  turns it on (in Multiplayer, by pressing Play). Its ticks run on the first frame, with the time held at 0,
   and again once the sky has settled somewhere a step on (`stillticks.ts`, DOM-free,
   `tests/stillticks.test.ts`; the owner's call, 2026-11-20; its people picked again for the view each frame, character.ts
   `look()`, `tests/stillcrowd.test.ts`: drawn once and kept, all 850 of them were 29 million triangles a frame): nothing moves,
@@ -108,7 +108,7 @@ keep it up to date when what it describes changes.
     the fight (`fight.ts` and the figures' clips, when the trainer's menu
     first opens: `loadFight()` in `walk.ts`; the menu itself, `fight-ui.ts`,
     the first time the trainer opens it, `lazyMenu()`; the City-view panel's
-    record is `fight-records.ts`, at the boot), the animator with the motion
+    record is `fight-records.ts`, a chunk of its own when it opens), the animator with the motion
     capture and the on-foot extras (`onfoot.ts`: the emotes, the gaze, the
     vault and the moments' keyed poses, `momentposes.ts`, one chunk
     fetched when walking starts; until it's in an emote is skipped, the
@@ -116,7 +116,7 @@ keep it up to date when what it describes changes.
     fetches the emotes on its own after the boot), the stage of the fitting room
     and the character screen (`stage.ts`), SMAA and the phones' FXAA (`post.ts`), the sound's synth
     (`sound.ts`, on the first tap of Sound: the boot holds `soundlazy.ts`, silent until it's in, which makes
-    the audio context in the tap for `createSound(given)`), the fight
+    the audio context in the tap for `createSound(given)`; the recordings, `soundbank.ts`, come after it: the `audio` budget), the fight
     demo, the benchmark (`?bench`, `bench.ts`), Drop 001's fitting room
     (`fitting.ts`, when its panel first opens: `loadFitting()` in index.ts)
     the world map (`worldmap.ts`, when it first opens: `loadMap()` in
@@ -137,7 +137,7 @@ keep it up to date when what it describes changes.
     and the kart park's game
     (the clubhouse's menu and the race, `kartgame.ts`: `loadKarts()` in walk.ts,
     when Degen comes near the park or asks at the hut; idle stand-ins until
-    then; the City-view panel's records are `kart-records.ts`, at the boot,
+    then; the City-view panel's records are `kart-records.ts`, a chunk of its own when it opens,
     and the cups the boot reads are `kart-cups.ts`, so the race's rules,
     `kart-sim.ts`, come with the race), flying's step (`flight-step.ts`, when you're near your aircraft or climb
     in, fly.ts `loadStep()`) and target practice's rules (`combat-sim.ts`, with combat.ts; the guns and the
@@ -194,7 +194,8 @@ keep it up to date when what it describes changes.
     function), everything the real one's once it's in; the hangar's
     preview, keep and cancel wait for it (`loaded()`). A dynamic import goes through `lazy(load, what)` in
     `lazy.ts` (walk.ts's `lazyMenu()` too): a failed fetch toasts
-    "Couldn't load <what> · reload" once and the next call tries again. New
+    "Couldn't load <what> · reload" once and the next call tries again (after
+    the page's own tries, `__cityLoad`: `multiplayer.md`). New
     features that aren't needed until they're used come the same way. three.js is a chunk of its own (`manualChunks` in
     `astro.config.mjs`), so a deploy that doesn't change it leaves it
     cached.

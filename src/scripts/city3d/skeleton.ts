@@ -179,7 +179,17 @@ export interface Skeleton {
   torso: THREE.Object3D;
   /** Bones with a turn at rest (the thumbs): a pose turns them on top of it */
   rest: Map<THREE.Bone, THREE.Quaternion>;
+  /** How far each hand is on something in the motion capture's pose (mocap.ts `HOLDS`), 0 to 1 */
+  hold?: [number, number];
+  /** How closed each hand is, as last posed */
+  grip?: [number, number];
 }
+
+/** The arms as they're drawn, shorter than the game's bones (degenarms.ts, which fills this in once it's loaded) */
+export const ARMS: {
+  own?: (sk: Skeleton, skeleton: THREE.Skeleton, pose: Pose) => void;
+  crowd?: (sk: Skeleton, bind: THREE.Matrix4[], data: Float32Array, at: number, clip: string, pose: Pose | undefined) => void;
+} = {};
 
 export function makeSkeleton(): Skeleton {
   const root = new THREE.Object3D();
@@ -283,6 +293,7 @@ const Z = new THREE.Vector3(0, 0, 1);
 /** Pose the skeleton. `grip` is each hand's closing (0 open, 1 a fist). */
 export function poseSkeleton(sk: Skeleton, p: Pose, grip: [number, number] = [0.2, 0.2]) {
   const b = sk.bones;
+  sk.grip = grip;
   b.hips.position.set(p.sway ?? 0, HIP_Y + p.bob, 0);
   b.hips.rotation.set(0, p.turn ?? 0, p.side);
   const spine = [b.spine1, b.spine2, b.chest];

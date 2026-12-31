@@ -34,25 +34,34 @@ test("the rest is the other Worker's: the code, free play, the site's files, the
   // (the site's files served the same, but for the homes' doors, which only this Worker answers: Phase 2)
   assert.deepEqual(estate.assets, { ...live.assets, run_worker_first: [...live.assets.run_worker_first, '/deeds/*'] });
   assert.equal(live.vars.DEEDS_PRETEND, undefined, 'no homes on the other Worker');
-  // (and the city's walls worked out for the server, so it starts in time: net/walls.ts)
-  assert.equal(estate.build.command, `${live.build.command.replaceAll(LIVE_HOST, HOST)} && npm run server:walls`);
+  assert.equal(estate.build.command, live.build.command.replaceAll(LIVE_HOST, HOST));
+  // The test copy has the homes too, every one held by made-up names (it never asks PulseChain), and its own address
+  const copy = live.env.test;
+  assert.deepEqual(copy.assets, estate.assets);
+  const held = (s: string) => s.split(',').filter((h) => !h.startsWith('bungalow-14=')).sort();
+  assert.deepEqual(held(copy.vars.DEEDS_PRETEND), held(estate.vars.DEEDS_PRETEND));
+  assert.ok(copy.vars.DEEDS_PRETEND.includes('bungalow-14=tester') && copy.vars.DEEDS_NODES === undefined);
+  assert.deepEqual(copy.durable_objects.bindings, live.durable_objects.bindings);
+  assert.ok(!JSON.stringify(copy).includes(LIVE_HOST));
 });
 
 test('its storage: a class made for every binding, and never the retired plot sales', () => {
   const made = estate.migrations.flatMap((m: { new_sqlite_classes?: string[] }) => m.new_sqlite_classes ?? []);
   assert.deepEqual([...made].sort(), estate.durable_objects.bindings.map((b: { class_name: string }) => b.class_name).sort());
   assert.ok(!made.includes('Land'));
-  assert.deepEqual(estate.migrations[0], { tag: 'v1', new_sqlite_classes: ['Lobby', 'Room', 'Profile', 'Accounts'] }, "what's deployed already isn't rewritten");
+  const deployed = [{ tag: 'v1', new_sqlite_classes: ['Lobby', 'Room', 'Profile', 'Accounts'] }, { tag: 'v2', new_sqlite_classes: ['Deeds'] }];
+  assert.deepEqual(estate.migrations.slice(0, 2), deployed, "what's deployed already isn't rewritten");
 });
 
-test("the Action, on this branch: by hand only, this Worker only, never from main", () => {
+test("the Action, on this branch: by hand only, the test copy or this Worker, never the official one, never from main", () => {
   const yml = readFileSync('.github/workflows/deploy-server.yml', 'utf8');
   const code = yml.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   assert.match(code, /^on:\n {2}workflow_dispatch:\n/m);
   assert.ok(!/^ {2}(push|schedule|pull_request)/m.test(code), 'nothing starts it by itself');
   assert.match(code, /if: github\.ref != 'refs\/heads\/main'/);
   assert.match(code, /runs-on: ubuntu-24\.04/, "the image the textures' browser runs on");
-  assert.deepEqual(code.match(/wrangler deploy.*/g), ['wrangler deploy --config wrangler.estate.jsonc']);
+  assert.deepEqual(code.match(/wrangler deploy.*/g), ["wrangler deploy ${{ inputs.target == 'estate' && '--config wrangler.estate.jsonc' || '--env test' }}"]);
+  assert.match(code, /options: \[test, estate\]/);
 });
 
 test('the homes are asked about on PulseChain, over https with no key, and the home with the deed is never made up', () => {
