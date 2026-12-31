@@ -11,8 +11,9 @@
  *   open; it hides you to about the chest. A kart hides your shins.
  * - A shot flies from the shooter's camera, which is behind them: what's
  *   parked between the two isn't in its way (`coverFrom()`).
- * - Cars only: one shelters whoever is behind it from a grenade too (grenade.ts
- *   `exposed()`), and a grenade bounces off it (`inCar()`).
+ * - It shelters whoever is behind it from a grenade too (grenade.ts
+ *   `exposed()`), as much of them as it hides. A grenade bounces off a car
+ *   (`inCar()`), and rolls through a bike or a kart.
  */
 import { CARS, type CarId } from './carspec';
 import { CHEST, rayBox, type V } from './pvp-sim';
@@ -94,17 +95,18 @@ const into = (v: Left, p: V) => {
   const z = p.z - v.at[2];
   return [x * c - z * s, p.y - v.at[1], x * s + z * c];
 };
-/** Is a point in a parked car, or within `m` of its outside? */
-export function inCar(v: Left, at: V, m = 0): boolean {
-  if (v.k !== 'car') return false;
+/** Is a point in something parked, or within `m` of its outside? */
+function within(v: Left, at: V, m = 0): boolean {
   const p = into(v, at);
-  return carBoxes(v.id).some((b) => p.every((n, k) => n >= b[k] - m && n <= b[k + 3] + m));
+  return boxesOf(v).some((b) => p.every((n, k) => n >= b[k] - m && n <= b[k + 3] + m));
 }
+/** The same of a parked car: what a grenade bounces off */
+export const inCar = (v: Left, at: V, m = 0): boolean => v.k === 'car' && within(v, at, m);
 /**
- * The cars that shelter anyone from a blast at `at`: not one it went off in (left there on top of the grenade),
+ * What shelters anyone from a blast at `at`: not one it went off in (left there on top of the grenade),
  * which would otherwise keep all of it in
  */
-export const clearOf = (at: V, list: Iterable<Left>): Left[] => [...list].filter((v) => v.k === 'car' && !inCar(v, at));
+export const clearOf = (at: V, list: Iterable<Left>): Left[] => [...list].filter((v) => !within(v, at));
 
 /** How far a ray gets before something parked stops it, at most `max` (`dir` a unit vector). One it starts inside doesn't */
 export function rayParked(from: V, dir: V, max: number, list: Iterable<Left>): number {

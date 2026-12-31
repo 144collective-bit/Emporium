@@ -356,7 +356,7 @@ export class City {
     }
     return out;
   }
-  /** The cars left parked, for shots to stop on (cover.ts): not one put down this second, so nobody drops a wall in front of a shot */
+  /** The cars, bikes and karts left parked, for shots to stop on (cover.ts): not one put down this second, so nobody drops a wall in front of a shot */
   private cover(): Parked[] {
     const since = Date.now() - COVER_AFTER;
     return [...this.players.values()].flatMap((p) => (p.parkedAt < since ? p.parked : []));
@@ -479,7 +479,7 @@ export class City {
   /** One goes off: everyone near it, the targets, and whoever threw it */
   private blast(by: number, id: number, at: { x: number; y: number; z: number }): NetEvent[] {
     const out: NetEvent[] = [['x', id, by, ...v3(at)]];
-    // (behind a parked car is behind a wall)
+    // (behind a parked car, bike or kart is behind a wall)
     const cars = clearOf({ x: at.x, y: at.y + 0.12, z: at.z }, this.cover());
     const ray = (f: Stood | { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, m: number) => rayParked(f, d, rayBoxes(f, d, m), cars);
     const now = Date.now();
