@@ -59,7 +59,7 @@ interface Walker {
   /** The motion capture and its animator, once walking has them (the animation revamp's Phase 5: other players move on it too) */
   readonly motion: Motion | null;
   /** In a vehicle: its place (an aircraft's height too), its heading as a facing (protocol.ts `vehFace()`), an aircraft's gear */
-  netState(): { pos: THREE.Vector3; face: number; pitch: number; speed: number; air: boolean; run: boolean; aim: boolean; mode: Mode; gear: boolean };
+  netState(): { pos: THREE.Vector3; face: number; pitch: number; speed: number; air: boolean; run: boolean; aim: boolean; mode: Mode; gear: boolean; low: boolean };
   /** What he's in, for the others to draw (null on foot) */
   /** Our own vehicles (drive.ts): the one we're in, and those left parked in the city */
   own: { readonly vehicle: Own | null; readonly left: (Own & { y: number; state: { x: number; z: number; yaw: number } })[] };
@@ -536,6 +536,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         (s.run ? FLAG.run : 0) |
         (s.air ? FLAG.air : 0) |
         (s.gear ? FLAG.gear : 0) |
+        (s.low ? FLAG.low : 0) |
         (combat.reloading > 0 ? FLAG.reload : 0) |
         (combat.assisted ? FLAG.assist : 0);
       net.send({

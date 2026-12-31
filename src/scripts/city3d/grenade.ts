@@ -14,7 +14,7 @@
  */
 import { createGroundHeight } from './groundheight';
 import { FIGURE_SCALE } from './figure';
-import { CHEST, EYE, GORE, PVP, type V } from './pvp-sim';
+import { CHEST, EYE, GORE, PVP, heightOf, type Low, type V } from './pvp-sim';
 import { SOLID_GRIDS } from './solids';
 
 export const NADE = {
@@ -142,7 +142,7 @@ type Ray = (from: V, dir: V, max: number) => number;
  * each if nothing solid is in between. Looked at from both ends, as a ray passes over what it starts right beside
  * (solids.ts `rayBoxes()`), and a grenade comes to rest against walls.
  */
-export function exposed(at: V, feet: V, ray: Ray): number {
+export function exposed(at: V, feet: V & { low?: Low }, ray: Ray): number {
   const from = { x: at.x, y: at.y + 0.12, z: at.z };
   const open = (a: V, b: V) => {
     const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
@@ -153,7 +153,7 @@ export function exposed(at: V, feet: V, ray: Ray): number {
     return r < 0 || r >= n - 0.02;
   };
   let seen = 0;
-  for (const h of [0.2 * FIGURE_SCALE, CHEST, EYE]) {
+  for (const h of [0.2 * FIGURE_SCALE, heightOf(CHEST, feet.low), heightOf(EYE, feet.low)]) {
     const b = { x: feet.x, y: feet.y + h, z: feet.z };
     if (open(from, b) && open(b, from)) seen++;
   }

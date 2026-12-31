@@ -7,12 +7,13 @@ import { MOD_LEVELS, type GunMods } from '../city3d/catalog';
 import { WEAPON_IDS, type WeaponId } from '../city3d/weapons';
 import { WORLD_BOUNDS } from '../city3d/layout';
 import { CAR_PAINTS, PLAYER_AIRCRAFT, PLAYER_BIKES, PLAYER_CARS, PLAYER_KARTS, type PaintId } from '../city3d/vehicleids';
+import type { Low } from '../city3d/pvp-sim';
 import { CEILING } from '../city3d/flight-sim';
 import type { Look, PublicProfile, SkinId } from './profile-data';
 import type { EmoteId } from './chat';
 import type { Board, BoardId } from './boards';
 
-export const PROTOCOL = 10;
+export const PROTOCOL = 11;
 export const ROOM_SIZE = 16;
 /** How often a browser sends its controls, and how often the room sends positions */
 export const INPUT_HZ = 20;
@@ -29,7 +30,7 @@ export const SHOT_REACH = 18;
  * move is a jump, fast travel or the end of a ride or a race, not a step; `gear`: an aircraft's wheels
  * are down; `dead` and `safe` (just back, nobody can hurt them) are the server's, in snapshots only). The way they're getting about (`MODES`) rides in the three bits from `MODE_SHIFT` up.
  */
-export const FLAG = { armed: 1, aim: 2, fire: 4, run: 8, air: 16, reload: 32, assist: 64, warp: 128, gear: 2048, dead: 4096, safe: 8192 } as const;
+export const FLAG = { armed: 1, aim: 2, fire: 4, run: 8, air: 16, reload: 32, assist: 64, warp: 128, gear: 2048, dead: 4096, safe: 8192, low: 16384 } as const;
 
 /** How a player is getting about: on foot, in their car, in a kart, flying, in a taxi or on the metro, in the ring */
 export const MODES = ['walk', 'drive', 'kart', 'fly', 'ride', 'fight'] as const;
@@ -37,6 +38,8 @@ export type Mode = (typeof MODES)[number];
 export const MODE_SHIFT = 8;
 export const modeBits = (m: Mode) => MODES.indexOf(m) << MODE_SHIFT;
 export const modeOf = (fl: number): Mode => MODES[(fl >> MODE_SHIFT) & 7] ?? 'walk';
+/** How low they are, to hit and to draw (pvp-sim.ts `LOW`): crouched or sliding only counts on foot, on the ground; empty hands on the move hunch him over */
+export const lowOf = (fl: number, speed: number): Low => (!(fl & FLAG.low) || fl & FLAG.air || modeOf(fl) !== 'walk' ? 0 : !(fl & FLAG.armed) && speed > 0.1 ? 2 : 1);
 /**
  * Fastest anyone can really move each way (tiles a second), with headroom for lag: a sprint
  * and a jump; the quickest car fully tuned (drive-sim.ts `tune()`, 16 and its mods); a Neon

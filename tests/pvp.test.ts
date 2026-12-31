@@ -46,7 +46,7 @@ test('no shooting through walls with a camera that looks over them', () => {
 });
 
 test('a shot is taken where the shooter saw them', () => {
-  const row = (t: number, x: number): Track => ({ t, x, y: 0, z: 0, face: 0, flags: 0 });
+  const row = (t: number, x: number): Track => ({ t, x, y: 0, z: 0, face: 0, flags: 0, low: 0 });
   const track = [row(1, 0), row(2, 10), row(3, 20)];
   const no = () => false;
   assert.equal(at(track, 1.5, no)!.x, 5);

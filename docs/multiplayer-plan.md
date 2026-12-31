@@ -89,6 +89,12 @@ The server was parked while the city grew. Getting it fit for today's city:
      the server and the browser). You can shoot over the bonnet, not through
      the windows; standing behind a low one your head shows over its roof. Not bikes or karts, not the traffic, and a blast still
      reaches round them.
+   - **Crouching** *(2026-12-31, the owner's ask)*: it was only on your own screen; the others saw you standing and the
+     server had your head at full height. `FLAG.low` says it (a slide too; only on foot, on the ground: `lowOf()`),
+     and the hit boxes, the eye a shot has to see from, the middle a blast and aim assist go by, and the name tag
+     all come down by `LOW` (pvp-sim.ts), as far as the drawn body does: `tests/crouch.test.ts` measures it. Crouched
+     close behind a hatchback you're hidden from across a road; the coupe and the super are lower than your head,
+     and somebody right at the car looks down over it.
    - The server's type check passes again (the vehicles' saves are read
      through `readSaved()`, typed without the DOM).
 3. **The owner's test** on workers.dev: two browsers (one private, since

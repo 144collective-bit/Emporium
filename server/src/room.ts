@@ -50,6 +50,7 @@ import {
   cleanVehicle,
   sameVehicle,
   inWorld,
+  lowOf,
   jumped,
   modeOf,
   moveOk,
@@ -65,7 +66,7 @@ import {
   type Parked,
   type Vehicle,
 } from '../../src/scripts/net/protocol';
-import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, hitBody, landed, pickSpawn, VEH_BODY, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
+import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, heightOf, hitBody, landed, pickSpawn, VEH_BODY, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
 import { BLAST, NADE, blastDamage, blastDir, blastGore, exposed, flyGrenade, grenadeWorld, newGrenade, toss, type Grenade } from '../../src/scripts/city3d/grenade';
 import { FINISH, behind, graspAt, roomFor } from '../../src/scripts/city3d/finish';
 import { TRENCH_STARTS } from '../../src/scripts/city3d/trenchstart';
@@ -88,6 +89,8 @@ const isStrike = (m: unknown): m is MoveId => typeof m === 'string' && m in MOVE
 /** Where the dead come back: every place's arrival spot at street level (not up on a floor, nor down in the tube), and The Trenches' starts */
 const SPAWNS = [...PLACES.filter((p) => p.at.y === undefined && p.kind !== 'tube').map((p) => p.at), ...TRENCH_STARTS];
 /** Ways of getting about where nobody can fight back: a ride, a race, a game of their own */
+/** Their feet, and whether they're crouched */
+const stand = (p: Player) => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, low: lowOf(p.flags, p.speed) });
 const sheltered = (fl: number) => ['ride', 'kart', 'fight'].includes(modeOf(fl));
 /** In a home a deed opens (deeddoors.ts): its room's under the street, where no wall or ground here is in a shot's way. Nobody in one hurts anyone, or is hurt */
 const indoors = (p: { x: number; y: number; z: number }) => homeInside(p.x, p.z, p.y) !== null;
@@ -157,7 +160,7 @@ export class City {
       return me ? coverFrom(me.pos, from, dir, max, this.cover()) : max;
     },
     foe: (id, from, dir, max) => this.foe(id, from, dir, max),
-    foeAims: (id) => this.others(Number(id)).map(({ stood }) => ({ x: stood.x, y: stood.y + CHEST, z: stood.z })),
+    foeAims: (id) => this.others(Number(id)).map(({ stood }) => ({ x: stood.x, y: stood.y + heightOf(CHEST, stood.low), z: stood.z })),
   });
   private pvp = createPvp();
   private world = grenadeWorld();
@@ -371,7 +374,7 @@ export class City {
     if (!best) return null;
     const at = { x: from.x + dir.x * best.dist, y: from.y + dir.y * best.dist, z: from.z + dir.z * best.dist };
     const cover = this.cover();
-    if (!clearShot(me.pos, at, (f, d, m) => rayParked(f, d, rayBoxes(f, d, m), cover))) return null;
+    if (!clearShot(stand(me), at, (f, d, m) => rayParked(f, d, rayBoxes(f, d, m), cover))) return null;
     const gun = this.sim.players.get(id)?.weapon;
     // (from where they stand, not from the camera behind them)
     return gun ? { ...best, mult: landed(gun, best.zone, best.mult, best.dist - past) } : best;
@@ -480,11 +483,11 @@ export class City {
     const now = Date.now();
     for (const p of [...this.players.values()]) {
       if (!p.posAt || now - p.posAt > AWAY || indoors(p.pos) || !this.pvp.open(String(p.id), sheltered(p.flags))) continue;
-      const dist = Math.hypot(p.pos.x - at.x, p.pos.y + CHEST - at.y, p.pos.z - at.z);
+      const dist = Math.hypot(p.pos.x - at.x, p.pos.y + heightOf(CHEST, lowOf(p.flags, p.speed)) - at.y, p.pos.z - at.z);
       if (dist >= BLAST.far) continue;
       const mode = modeOf(p.flags);
       const veh = (mode === 'drive' || mode === 'fly' || mode === 'kart') && p.veh ? VEH_BODY[p.veh.k].pass : 1;
-      const dmg = blastDamage(dist) * exposed(at, p.pos, ray) * veh;
+      const dmg = blastDamage(dist) * exposed(at, stand(p), ray) * veh;
       if (dmg >= 1) out.push(...this.wound(by, p.id, dmg, ZONE.body, { x: p.pos.x, y: p.pos.y + CHEST, z: p.pos.z }, blastDir(at, p.pos), 'grenade'));
     }
     const s = this.sim.players.get(String(by));
@@ -836,7 +839,7 @@ export class City {
       const row: SnapRow = [p.id, r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.face), r2(p.pitch), r2(p.speed), flags];
       rows.push(row);
       // (kept as sent: a shot at them is taken where the shooter's screen drew them between these)
-      p.track.push({ t: pt, x: row[1], y: row[2], z: row[3], face: row[4], flags });
+      p.track.push({ t: pt, x: row[1], y: row[2], z: row[3], face: row[4], flags, low: lowOf(flags, row[6]) });
       if (p.track.length > SNAP_HZ) p.track.shift();
     }
     const tg: TargetRow[] = this.sim.targets.map((t) => [t.id, t.hp, t.down > 0 ? 1 : 0]);

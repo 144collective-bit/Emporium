@@ -38,7 +38,7 @@ import { WEAPONS } from './combat-sim';
 import { homeInside } from './deeddoors';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
-import { FLAG, INTERP_DELAY, jumped as leapt, modeOf, sameVehicle, vehFace, type Parked, type PlayerInfo, type SnapRow } from '../net/protocol';
+import { FLAG, INTERP_DELAY, lowOf, jumped as leapt, modeOf, sameVehicle, vehFace, type Parked, type PlayerInfo, type SnapRow } from '../net/protocol';
 import { THROW_TIME, throwArm } from './nadeview';
 import { heardHere } from './enginesound';
 import { BIKE_VOICE } from './mybike';
@@ -46,7 +46,7 @@ import { VOICE } from './mycar';
 import type { BikeId, CarId, PlaneId } from './vehicleids';
 import { bodies } from './life';
 import { inRoad, parkedVehicle, remoteVehicle, type RemoteVehicle } from './remoteveh';
-import { CHEST, hitBody, type BodyHit, type Stood } from './pvp-sim';
+import { CHEST, LOW, heightOf, hitBody, type BodyHit, type Stood } from './pvp-sim';
 
 /** Same size as the walker */
 const SCALE = FIGURE_SCALE;
@@ -117,6 +117,8 @@ interface Remote {
   parked: Map<string, { v: Parked; drop: (() => void) | null; gone: number }>;
   /** Where they were drawn last frame, if they were, and whether a shot can hurt them there (pvp-sim.ts) */
   drawn: Stood | null;
+  /** How far into a crouch (eased, as walk.ts's own) */
+  low: number;
   open: boolean;
   /** Killed and not back yet: gore.ts has their body */
   dead: boolean;
@@ -203,7 +205,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
   function placeTag(r: Remote, x: number, y: number, z: number, dist: number, dt: number, w: number, h: number, apart = false) {
     r.bubbleT -= dt;
     if (r.bubbleT <= 0) r.bubble.hidden = true;
-    head.set(x, y + 1.3 * SCALE, z);
+    head.set(x, y + (1.3 - LOW[1].drop * r.low) * SCALE, z);
     scr.copy(head).project(camera);
     const show = !apart && dist < TAG_RANGE && scr.z < 1 && Math.abs(scr.x) < 1.1 && Math.abs(scr.y) < 1.1;
     r.tag.hidden = !show;
@@ -282,6 +284,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         veh: null,
         parked: new Map(),
         drawn: null,
+        low: 0,
         open: false,
         dead: false,
         held: false,
@@ -371,7 +374,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       return best;
     },
     *aims() {
-      for (const r of players.values()) if (r.open && r.drawn) yield { x: r.drawn.x, y: r.drawn.y + CHEST, z: r.drawn.z };
+      for (const r of players.values()) if (r.open && r.drawn) yield { x: r.drawn.x, y: r.drawn.y + heightOf(CHEST, r.drawn.low), z: r.drawn.z };
     },
     /** A player's name, outfit, finish or rank changed */
     setInfo(info: PlayerInfo) {
@@ -469,7 +472,9 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         const flags = k < 0.5 ? a.flags : b.flags;
         const armed = (flags & FLAG.armed) !== 0;
         const mode = modeOf(flags);
-        r.drawn = { x, y, z, face };
+        const low = lowOf(flags, speed);
+        r.drawn = { x, y, z, face, low };
+        r.low += ((low ? 1 : 0) - r.low) * (1 - Math.exp(-10 * dt));
         r.open = !(flags & FLAG.safe) && mode !== 'ride' && mode !== 'kart' && mode !== 'fight';
         r.tag.classList.toggle('is-safe', (flags & FLAG.safe) !== 0);
         head.set(x, y, z);
@@ -531,13 +536,15 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         head.set(x, y, z);
         const dist = head.distanceTo(camera.position);
         const mo = motion();
-        if (mo && dist < ANIM_FAR && !r.anim) {
+        // (the planted-feet walk can't crouch: somebody low has the animator from anywhere, or they'd stand taller than they can be hit)
+        const near = dist < ANIM_FAR || r.low > 0.02;
+        if (mo && near && !r.anim) {
           r.anim = mo.anim.createAnimator(mo.data);
           r.move = newMove(face);
         }
         // (an upper-body emote plays over the animator's legs through the upper mask, as the gun does; the dance takes everything)
         const dancing = !!r.emote && !!mo && !mo.onFoot.emoteUpper(r.emote.id);
-        const mocapOn = !!mo && !!r.anim && dist < ANIM_FAR && !dancing && !air;
+        const mocapOn = !!mo && !!r.anim && near && !dancing && !air;
         r.mocapW = THREE.MathUtils.clamp(r.mocapW + (mocapOn ? dt / 0.25 : -dt / 0.15), 0, 1);
         if (r.anim && r.mocapW > 0) {
           if (jumped) {
@@ -547,7 +554,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
           r.animDt += dt;
           if (dist < ANIM_NEAR || r.animDt >= FAR_DT) {
             stepMove(r.move, vx, vz, !air, r.animDt, face);
-            r.anim.update({ dt: r.animDt, x, y, z, move: r.move, gx: vx, gz: vz, scale: SCALE, ground: () => y, sprint: run, grounded: !air, vy: 0, faceGoal: face });
+            r.anim.update({ dt: r.animDt, x, y, z, move: r.move, gx: vx, gz: vz, scale: SCALE, ground: () => y, sprint: run, grounded: !air, vy: 0, faceGoal: face, crouch: r.low });
             r.animDt = 0;
           }
         }

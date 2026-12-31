@@ -55,6 +55,8 @@ const BODY: readonly (readonly [Zone, number, number, number, number, number, nu
   [ZONE.legL, -0.155, 0, -0.12, 0, 0.58, 0.17],
   [ZONE.legR, 0, 0, -0.12, 0.155, 0.58, 0.17],
 ];
+/** Where the head sits on the trunk */
+const NECK = 1.03;
 /** A vehicle as one box: half its width, its height, half its length (tiles), and how much of a shot gets through */
 export const VEH_BODY = {
   car: { w: 0.52, h: 0.75, l: 1.25, pass: 0.5 },
@@ -73,7 +75,17 @@ export interface V {
 /** Where a body is and which way it faces (forward is (sin face, cos face)) */
 export interface Stood extends V {
   face: number;
+  /** Crouched, and which way (protocol.ts `lowOf()`): `LOW` */
+  low?: Low;
 }
+/** Up; crouched; crouched on the move with empty hands, hunched forward */
+export type Low = 0 | 1 | 2;
+/** How far each brings the head down and forward (scale 1: animator.ts's crouch as drawn, which tests/crouch.test.ts holds them to) */
+export const LOW: readonly { drop: number; fwd: number }[] = [
+  { drop: 0, fwd: 0 },
+  { drop: 0.16, fwd: 0 },
+  { drop: 0.24, fwd: 0.29 },
+];
 export interface BodyHit {
   dist: number;
   zone: Zone;
@@ -115,7 +127,12 @@ export function hitBody(from: V, dir: V, max: number, b: Stood, veh: VehBody | n
   }
   let best: BodyHit | null = null;
   const k = FIGURE_SCALE;
-  for (const [zone, ...q] of BODY) {
+  // (crouched: the head comes down whole, everything under it folds up; the trunk and arms lean half as far as the head)
+  const { drop, fwd } = LOW[b.low ?? 0];
+  for (const [zone, x0, y0, z0, x1, y1, z1] of BODY) {
+    const down = (y: number) => (zone === ZONE.head ? y - drop : y * (1 - drop / NECK));
+    const on = zone === ZONE.head ? fwd : zone >= ZONE.legL ? 0 : fwd / 2;
+    const q = [x0, down(y0), z0 + on, x1, down(y1), z1 + on];
     const t = rayBox(o, d, q.map((n) => n * k), best ? best.dist : max);
     if (t !== null && (!best || t < best.dist)) best = { dist: t, zone, mult: ZONE_MULT[zone] };
   }
@@ -152,17 +169,19 @@ export function landed(weapon: WeaponId, zone: Zone, mult: number, dist: number)
 /** The middle of the chest over the feet, for aim assist and the line of sight */
 export const CHEST = 0.84 * FIGURE_SCALE;
 export const EYE = 1.17 * FIGURE_SCALE;
+/** A height over the feet (`CHEST`, `EYE`), crouched or not */
+export const heightOf = (h: number, low: Low = 0) => h - LOW[low].drop * FIGURE_SCALE;
 
 /**
  * May this shot really have been taken? The ray starts at the shooter's camera, which their browser sends and
  * which looks over walls: something has to see the hit from where they stand, their eye or a lean to either side.
  */
-export function clearShot(shooter: V, at: V, ray: (from: V, dir: V, max: number) => number) {
+export function clearShot(shooter: V & { low?: Low }, at: V, ray: (from: V, dir: V, max: number) => number) {
   const dx = at.x - shooter.x;
   const dz = at.z - shooter.z;
   const flat = Math.hypot(dx, dz) || 1;
   for (const side of [0, 0.45, -0.45]) {
-    const from = { x: shooter.x + (dz / flat) * side, y: shooter.y + EYE, z: shooter.z - (dx / flat) * side };
+    const from = { x: shooter.x + (dz / flat) * side, y: shooter.y + heightOf(EYE, shooter.low), z: shooter.z - (dx / flat) * side };
     const v = { x: at.x - from.x, y: at.y - from.y, z: at.z - from.z };
     const n = Math.hypot(v.x, v.y, v.z);
     // (a little short of it: the body may be leaning on what's behind it)
@@ -176,6 +195,7 @@ export function clearShot(shooter: V, at: V, ray: (from: V, dir: V, max: number)
 export interface Track extends Stood {
   t: number;
   flags: number;
+  low: Low;
 }
 /** Two snapshots as drawn at `t`: `jumped` says whether the move between them is a jump, not a step (protocol.ts) */
 export function at(track: readonly Track[], t: number, jumped: (a: Track, b: Track) => boolean): Track | null {
@@ -189,7 +209,7 @@ export function at(track: readonly Track[], t: number, jumped: (a: Track, b: Tra
     if (jumped(a, b)) return a;
     const k = (t - a.t) / (b.t - a.t);
     const turn = Math.atan2(Math.sin(b.face - a.face), Math.cos(b.face - a.face));
-    return { t, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, face: a.face + turn * k, flags: k < 0.5 ? a.flags : b.flags };
+    return { t, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, face: a.face + turn * k, flags: k < 0.5 ? a.flags : b.flags, low: k < 0.5 ? a.low : b.low };
   }
   return track[track.length - 1];
 }

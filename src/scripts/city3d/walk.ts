@@ -4066,10 +4066,10 @@ export function createWalk(d: WalkDeps) {
       const mode: Mode = ride ? 'ride' : fly.active ? 'fly' : karts.active ? 'kart' : drive.active || boating() ? 'drive' : fighting() || golf?.active || cabinetView || play ? 'fight' : 'walk';
       // In a vehicle the others see it (docs/multiplayer-plan.md "What others see"): its heading and height, not his
       const v = fly.active ? fly.state : boating() ? boat!.state : karts.active ? karts.sim?.player : drive.active ? drive.state : null;
-      if (!v) return { pos, face, pitch, speed: speedNow, air: !grounded, run: runAmt > 0.5, aim: aimNow, mode, gear: false };
+      if (!v) return { pos, face, pitch, speed: speedNow, air: !grounded, run: runAmt > 0.5, aim: aimNow, mode, gear: false, low: crouched || !!slide };
       const y = fly.active ? fly.state.y : boating() ? WATER_Y : karts.active ? (karts.sim?.player.y ?? pos.y) : pos.y;
       netPos.set(pos.x, y, pos.z);
-      return { pos: netPos, face: v.yaw + Math.PI / 2 /* protocol.ts `vehFace()`, written out: the boot's code needn't hold the protocol */, pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear };
+      return { pos: netPos, face: v.yaw + Math.PI / 2 /* protocol.ts `vehFace()`, written out: the boot's code needn't hold the protocol */, pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear, low: false };
     },
     /** His own vehicles, for everyone else to draw: the one he's in, and those left parked (multiplayer.ts `vehicleOf()`) */
     own: drive,
