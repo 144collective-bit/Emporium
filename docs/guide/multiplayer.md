@@ -91,7 +91,7 @@ keep it up to date when what it describes changes.
 - **Endswood Homes** (this branch's experiment, `docs/estate-agent-plan.md` step 1): the menu of the homes, a page of the hub opened by a
   button on its Map tab (`netparts.ts` `putHomes()`, so only a build with a game server has it): `homes-ui.ts`, its own chunk; which NFT is
   which home and what a home can say in `homesale.ts` (DOM-free); its styles `homes.css`, its pictures `src/assets/homes` (`npm run
-  homethumbs`, off the NFT cards). A preview: who holds what is made up, a home for sale says "Price to come", its Mintra buttons go nowhere. *Take me
+  homethumbs`, off the NFT cards). Nothing's for sale yet, and it says so: no prices, no way to Mintra. *Take me
   there* is a waypoint (`hubHooks.map.pin()`, which takes a spot and a name).
 - **The homes' office** (the same plan's step 2), Endswood Homes on the High Road (`shop-16`, the trade `homes` in `highroaddress.ts`): its
   door goes inside (below; `netparts.ts` joins it to the deeds' `prompts()` and `use()`), its window's cards are
