@@ -186,13 +186,17 @@ keep it up to date when what it describes changes.
   its far form (about 1,750 triangles) goes into the far cars' one mesh the
   same way (`refar()`: each with a twin for what its paint doesn't colour).
   Its dash, gauges, screen and console are `carcockpit.ts`'s (`cockpit()`,
-  `dashLine()`), not the boxes carcabin.ts lays in the others.
+  `dashLine()`), not the boxes carcabin.ts lays in the others; its quilted
+  seats, steering wheel and the engine under its glass are `carseats.ts`'s.
   Its doors' shut lines, window seals and inner cards are drawn by the
-  converter (`DOORWAY`, `WINDOW`, `seal()`, `card()`), not the mesh's own.
+  converter (`DOORWAY`, `WINDOW`, `seal()`, `card()`), not the mesh's own;
+  so are its paint's edges, vents, lamps, windscreen and engine cover
+  (`SLIT`, `DUCTS`, `VENTS`, `SLASHES`, `WINDSCREEN`, `COVER`). It may have
+  80,000 triangles, the owner's call (your own car only).
   Where the mesh isn't the
   box its numbers draw, `MODELS` (the wheels) and carlook.ts `MADE` (the
   kit, the door number) say so; its seat and seams are in `SEATS` and
-  carspec.ts. Its rims in their stock style are the mesh's, in any colour;
+  carspec.ts. Its rims in their stock style are its file's (`spokes()`), in any colour;
   the garage's other styles are `rimWheel()`'s, sized up to its arches.
 - `drive.ts` drives one vehicle at a time, your car or your kart (both can
   be out: "Get in" takes the nearest; `carState` / `inCar` are the car's

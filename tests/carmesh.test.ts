@@ -7,6 +7,7 @@ import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { shapeOf, without } from '../src/scripts/city3d/carmesh';
 import { cockpit, whole } from '../src/scripts/city3d/carcockpit';
+import { engine, seats, steering } from '../src/scripts/city3d/carseats';
 import { DRAWN } from '../src/scripts/city3d/carspec';
 import { doorPanel, kitFit } from '../src/scripts/city3d/carlook';
 import { INTERIORS } from '../src/scripts/city3d/carinside';
@@ -103,8 +104,31 @@ test('the garage can take its wing off, and its lamps are at its ends', () => {
 test('it stays light: its triangles and its file', () => {
   const b = shape.body(true);
   const total = tris(b.paint) + tris(b.detail) + tris(shape.glass) + tris(shape.head) + tris(shape.tail) + shape.doors.reduce((t, d) => t + tris(d.paint) + tris(d.detail) + tris(d.glass), 0) + 4 * tris(shape.wheel('#ffffff'));
-  assert.ok(total > 25000 && total < 55000, `${total} triangles`);
-  assert.ok(statSync(FILE).size < 220 * 1024);
+  assert.ok(total > 25000 && total < 80000, `${total} triangles`);
+  assert.ok(statSync(FILE).size < 270 * 1024);
+});
+
+test('its seats, wheel and engine are where he, his hands and the glass are', () => {
+  const all = (parts: THREE.BufferGeometry[]) => {
+    const b = new THREE.Box3();
+    for (const g of parts) {
+      for (const v of g.getAttribute('position').array) assert.ok(Number.isFinite(v));
+      b.union(box(g));
+    }
+    return b;
+  };
+  const both = all(seats(n));
+  assert.ok(both.min.y > n.floor - 0.01 && both.max.y < box(shape.body(true).paint).max.y - 0.03, 'between the floor and the roof');
+  assert.ok(both.max.z < Math.abs(n.hip[2]) + 0.2 && Math.abs(both.max.z + both.min.z) < 0.01, 'a pair, inside the doors');
+  assert.ok(both.min.x < n.hip[0] - 0.1 && both.max.x > n.hip[0] + 0.15, 'behind him and under his knees');
+  const w = all(steering(n.wheelR));
+  assert.ok(Math.abs(w.max.z - n.wheelR) < 0.02 && Math.abs(w.min.z + n.wheelR) < 0.02, 'its rim in his hands');
+  assert.ok(w.max.y > n.wheelR && w.min.y > -n.wheelR, 'flat at its foot');
+  // (under the glass: over the bay's floor, behind the seats)
+  const e = all(engine());
+  const over = box(shape.glass);
+  assert.ok(e.min.y > 0.23 && e.max.y < over.max.y && e.max.x < both.min.x && e.min.x > -1);
+  assert.ok([...seats(n), ...steering(n.wheelR), ...engine()].reduce((t, g) => t + tris(g), 0) < 14000);
 });
 
 test('what this body has of its own is left out of the inside', () => {

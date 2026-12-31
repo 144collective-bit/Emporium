@@ -118,8 +118,8 @@ driver's seat, the Hyper Comet had the code-built cars' two boxes.
    mesh had no dash to keep, so it's made in code, about 3,000 triangles.
 2. **The gauges** stand in a hood of their own further back, over the
    wheel's rim (they were in front of it); their needles turn as they did.
-3. The seats and the steering wheel are still the code-built ones, and the
-   doors' linings are Phase 2d's.
+3. The doors' linings are Phase 2d's, the seats and the steering wheel
+   Phase 2e's.
 
 ## Phase 2d: its doors' lines (built 2026-12-31, put live on the owner's word the same day)
 
@@ -140,6 +140,30 @@ them now ("Your own car's doorway, cleaned up" in `scripts/car-model.mjs`):
 
 The street's file is the same to the byte; your own car's is about 182 KB
 and under its 55,000 triangles.
+
+## Phase 2e: the whole car finished (built 2026-12-31, waiting on the owner's look)
+
+The owner's ask: "clean up the entire car to fix any irregular lines and
+messy design. sculpt the seats and wheel and finish the car to an extreme
+premium finish that fits the game." Their picks: a cream cabin, a glass
+engine cover, and up to 80,000 triangles on your own car (it was 55,000; its
+file may be 270 KB, it was 220).
+
+1. **The paint's lines** are drawn again, not followed off the texture ("The
+   body's colours drawn again" in `scripts/car-model.mjs`): the edges
+   smoothed, specks and pinholes filled, and the bonnet's slits, the ducts,
+   the vents, the headlamps' slashes and the tail's dark band each cut on an
+   outline of its own.
+2. **The windscreen and the engine's cover** are cut clean, with a black seal
+   like the side windows' (`topSeal()`).
+3. **The engine** is under one smooth pane in a bay of its own (`bay()`):
+   made in code (`carseats.ts` `engine()`).
+4. **The rims' stock style** is five forked spokes over a drilled disc
+   (`spokes()`), in place of the mesh's lumpy ones; it still takes any colour.
+5. **The cabin**: quilted cream seats with piped bolsters and a cream and
+   dark steering wheel, flat at its foot (`carseats.ts`).
+
+The street's file is the same to the byte.
 
 ## Phase 3: the other cars (only on the owner's word)
 

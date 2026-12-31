@@ -39,6 +39,7 @@ import { bareOf, STOCK_PARTS } from './carlook';
 import { cleanLook, type PlayerCar } from './mycar';
 import { dress } from './carstyle';
 import { cockpit } from './carcockpit';
+import { engine, seats, steering } from './carseats';
 import { MODELS, carShape, wear, type Worn } from './carmesh';
 import { ANKLE_H, HIP_HEIGHT, holdOn, reachArm, reachLeg, torsoFrame } from './skeleton';
 
@@ -518,7 +519,9 @@ function insideOf(s: CarSpec, n: Interior, h0: number, h1: number): Inside {
     box(0.06, 0.1, w * 0.5, bx - Math.sin(recline) * (back / 2 + 0.07), y + Math.cos(recline) * (back + 0.07) + 0.02, z, BOLSTER, recline);
   };
   const seatW = Math.min(0.32, cw / 2 - 0.06);
-  for (const z of [n.hip[2], -n.hip[2]]) seat(n.hip[0], z, seatW, n.recline);
+  // (a car made from a model has sculpted ones, and its engine behind them under glass: carseats.ts)
+  if (MODELS[s.id]) parts.push(...seats(n), ...engine());
+  else for (const z of [n.hip[2], -n.hip[2]]) seat(n.hip[0], z, seatW, n.recline);
   if (n.rear) seat(n.rear.x, 0, cw - 0.12, n.rear.recline);
 
   // The dash from the wheel to the windscreen's foot, its binnacle and two gauges facing him (lit at night, their
@@ -564,11 +567,14 @@ function insideOf(s: CarSpec, n: Interior, h0: number, h1: number): Inside {
   const tilt = n.wheelTilt;
   const steer: THREE.BufferGeometry[] = [];
   const toWheel = (g: THREE.BufferGeometry) => g.rotateY(Math.PI / 2);
-  add(toWheel(new THREE.TorusGeometry(n.wheelR, 0.013, 6, 20)), RIM, steer);
-  add(toWheel(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10).rotateX(Math.PI / 2)), STEER, steer);
-  for (const a of [0, Math.PI / 2, Math.PI]) add(toWheel(new THREE.BoxGeometry(n.wheelR, 0.012, 0.012).translate(n.wheelR / 2, 0, 0).rotateZ(a - Math.PI / 2)), STEER, steer);
-  // (a mark at the top of the rim, so you see it turn)
-  add(toWheel(new THREE.BoxGeometry(0.014, 0.03, 0.03).translate(0, n.wheelR, 0)), NEEDLE, steer);
+  if (MODELS[s.id]) steer.push(...steering(n.wheelR));
+  else {
+    add(toWheel(new THREE.TorusGeometry(n.wheelR, 0.013, 6, 20)), RIM, steer);
+    add(toWheel(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10).rotateX(Math.PI / 2)), STEER, steer);
+    for (const a of [0, Math.PI / 2, Math.PI]) add(toWheel(new THREE.BoxGeometry(n.wheelR, 0.012, 0.012).translate(n.wheelR / 2, 0, 0).rotateZ(a - Math.PI / 2)), STEER, steer);
+    // (a mark at the top of the rim, so you see it turn)
+    add(toWheel(new THREE.BoxGeometry(0.014, 0.03, 0.03).translate(0, n.wheelR, 0)), NEEDLE, steer);
+  }
   const col = new THREE.CylinderGeometry(0.018, 0.022, 0.24, 8).translate(0, 0.12, 0).rotateZ(-Math.PI / 2 - tilt).translate(n.wheel[0], n.wheel[1], n.wheel[2]);
   add(col, STEER);
 

@@ -14,16 +14,16 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Interior } from './carinside';
 import { paintAll } from './carparts';
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
-const PAD = '#2b2836';
-const UNDER = '#1d1b25';
-const SUEDE = '#474157';
-const BLADE = '#c9c6da';
-const HOOD = '#22202b';
-const FRAME = '#8d88a3';
-const HOLE = '#0f0e15';
-const RED = '#ff3b5c';
+export const PAD = '#2b2836';
+export const UNDER = '#1d1b25';
+export const CREAM = '#f1e4c8';
+export const BLADE = '#c9c6da';
+export const HOOD = '#22202b';
+export const FRAME = '#8d88a3';
+export const HOLE = '#0f0e15';
+export const RED = '#ff3b5c';
 const FACE = '#e6eeff';
 const LIGHT = '#ff5ad8';
 const CYAN = '#27d9ff';
@@ -50,7 +50,7 @@ export interface Cockpit {
  * A shape's triangles on their own, smooth where they meet under `crease` (radians) and sharp over it. (three's own
  * `toCreasedNormals()` would go in the boot's chunk with the rest of its file)
  */
-function creased(from: THREE.BufferGeometry, crease: number) {
+export function creased(from: THREE.BufferGeometry, crease: number) {
   const g = from.index ? from.toNonIndexed() : from;
   const p = g.attributes.position;
   const least = Math.cos(crease);
@@ -81,7 +81,7 @@ function creased(from: THREE.BufferGeometry, crease: number) {
 }
 
 /** A skin over rows of points, each row as long as the next; `flip` turns it over */
-function skin(rows: V3[][], flip = false) {
+export function skin(rows: V3[][], flip = false) {
   const pos: number[] = [];
   for (let i = 0; i + 1 < rows.length; i++)
     for (let j = 0; j + 1 < rows[i].length; j++) {
@@ -91,7 +91,7 @@ function skin(rows: V3[][], flip = false) {
   return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
 }
 /** A flat face over a ring of points round its middle */
-function cap(ring: V3[], flip = false) {
+export function cap(ring: V3[], flip = false) {
   const mid = ring.reduce((m, p) => [m[0] + p[0] / ring.length, m[1] + p[1] / ring.length, m[2] + p[2] / ring.length], [0, 0, 0]) as V3;
   return skin([ring, ring.map(() => mid)], flip);
 }
@@ -127,7 +127,7 @@ const BANDS: [from: number, to: number, hex: string][] = [
   [0, 5, PAD],
   [5, 6, BLADE],
   [6, 9, UNDER],
-  [9, 12, SUEDE],
+  [9, 12, CREAM],
   [12, 15, UNDER],
 ];
 
