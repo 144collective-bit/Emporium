@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { heardAt, type Heard } from './finish';
 import { BLAST_CARRIES } from './gunsound';
 import type { Sfx } from './combat';
+import type { Left } from './cover';
 import { flyGrenade, grenadeWorld, newGrenade, NADE, type Grenade } from './grenade';
 import { bare, moving, toon } from './kit';
 import type { Pose } from './skeleton';
@@ -75,6 +76,8 @@ export interface NadeViewDeps {
   reduced: boolean;
   groundAt(x: number, z: number, y: number): number;
   sfx(kind: Sfx, gain?: number, from?: Heard): void;
+  /** Every car left parked, for a grenade to bounce off */
+  parked(): Left[];
 }
 
 export function createNadeView(d: NadeViewDeps) {
@@ -209,6 +212,7 @@ export function createNadeView(d: NadeViewDeps) {
     /** After walk mode has placed the camera */
     update(dt: number) {
       clock += dt;
+      if (flying.size) world.cars = d.parked();
       for (const [id, n] of flying) {
         const out = flyGrenade(n.g, dt, world);
         // (its thrower left, or the word's late: it waits a moment for the blast, then goes)

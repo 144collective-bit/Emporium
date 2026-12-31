@@ -22,6 +22,7 @@ import { THROW_TIME, createNadeView, throwArm } from './nadeview';
 import { GORE, PVP, ZONE, type Stood, type Zone } from './pvp-sim';
 import { WEAPONS, WEAPON_IDS } from './weapons';
 import { SLAB } from './groundheight';
+import type { Left } from './cover';
 import type { NetEvent } from '../net/protocol';
 import type { Look } from '../net/profile-data';
 import type { Pose } from './skeleton';
@@ -53,6 +54,8 @@ export interface PvpDeps extends Omit<GoreDeps, 'reduced'> {
   finishIt(): void;
   /** They threw a grenade */
   toss(id: number): void;
+  /** Every car left parked (cover.ts) */
+  parked(): Left[];
   /** The grenade button, on a touch screen */
   throwIt(): void;
 }
@@ -73,7 +76,7 @@ function how(zone: number, off: number, w: number) {
 export function createPvpView(d: PvpDeps) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const gore = createGore({ scene: d.scene, low: d.low, reduced, groundAt: d.groundAt, rayWorld: d.rayWorld });
-  const nades = createNadeView({ scene: d.scene, camera: d.camera, low: d.low, reduced, groundAt: d.groundAt, sfx: d.sfx });
+  const nades = createNadeView({ scene: d.scene, camera: d.camera, low: d.low, reduced, groundAt: d.groundAt, sfx: d.sfx, parked: d.parked });
   /** The finishing move we're in, ours or somebody's on us: where the two stand, to be stood up there again */
   let hold: { by: number; to: number; them: Stood } | null = null;
   const finishes = createFinishView({

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BLAST, NADE, blastDamage, blastDir, blastGore, exposed, flyGrenade, grenadeWorld, newGrenade, toss, type GrenadeWorld } from '../src/scripts/city3d/grenade';
+import { carBoxes, inCar } from '../src/scripts/city3d/cover';
 import { rayBoxes } from '../src/scripts/city3d/solids';
 import { createSim } from '../src/scripts/city3d/combat-sim';
 import { GORE, PVP, createPvp, type V } from '../src/scripts/city3d/pvp-sim';
@@ -47,6 +48,36 @@ test('a wall sends it back, never lets it through, however thin or fast', () => 
   const t = toss(feet, ahead);
   const g = fly(t.p, t.v, w);
   assert.ok(g.p.z < 4 && g.bounces >= 1, `${g.p.z}`);
+});
+
+test('a parked car sends it back too, and it can lie on the roof; one left on top of it lets it go', () => {
+  const w = grenadeWorld();
+  w.ground = () => 0.15;
+  const at = { x: 0, y: 0.15, z: 40 };
+  const solid = w.solid(0, 0.4, 44);
+  assert.ok(!solid, 'open road');
+  for (const id of ['hatch', 'super', 'van'] as const)
+    for (const yaw of [0, 0.6, Math.PI / 2]) {
+      const car = { k: 'car', id, at: [0, 0.15, 44, yaw] as const };
+      // (hard and flat, at the doors)
+      const v = { x: 0, y: 0.6, z: 13 };
+      w.cars = [];
+      assert.ok(fly({ x: 0, y: 0.6, z: 40 }, v, w).p.z > 46, 'past where it stood');
+      w.cars = [car];
+      const g = fly({ x: 0, y: 0.6, z: 40 }, v, w);
+      assert.ok(g.p.z < 44 && g.bounces > 0 && !inCar(car, g.p), `${id} ${yaw}: ${g.p.z}`);
+      // (dropped on the roof: it stays up there or rolls off, never into it)
+      const top = fly({ x: 0, y: 3, z: 44 }, { x: 0.2, y: 0, z: 0 }, w);
+      assert.ok(!inCar(car, top.p), `${id} from above`);
+      assert.ok(top.p.y > 0.15 + carBoxes(id)[0][4] || Math.hypot(top.p.x, top.p.z - 44) > 0.4, `${id}: on it or off it`);
+    }
+  w.cars = [{ k: 'car', id: 'van', at: [0, 0.15, 44, 0] }];
+  const out = fly({ x: 0, y: 0.3, z: 44 }, { x: 0, y: 0, z: 9 }, w);
+  assert.ok(out.p.z > 45, 'let out');
+  // Thrown from right behind the car it's cover for, it clears the bonnet or comes back, both ends the same
+  const a = fly(toss(at, ahead).p, toss(at, ahead).v, w);
+  const b = fly(toss(at, ahead).p, toss(at, ahead).v, w, 1 / 25);
+  assert.ok(Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z) < 1e-6);
 });
 
 test('on the city itself: it never ends up in a wall, under the ground or out of the world', () => {

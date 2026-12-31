@@ -775,6 +775,7 @@ export class City {
       out.push(['b', p.id]);
     }
     for (const h of [...this.holds]) if ((h.left -= dt) <= 0 && this.holds.includes(h)) out.push(...this.snap(h));
+    if (this.nades.length) this.world.cars = this.cover();
     for (const n of this.nades.filter((o) => flyGrenade(o.g, dt, this.world))) {
       this.nades.splice(this.nades.indexOf(n), 1);
       out.push(...this.blast(n.by, n.id, n.g.p));

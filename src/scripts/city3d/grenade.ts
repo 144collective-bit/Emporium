@@ -8,12 +8,14 @@
  *   sends, so both ends agree; where it went off is the server's word.
  * - It bounces off what shots stop at (`SOLID_GRIDS`' last) and rolls on the
  *   city's ground (`createGroundHeight()`), and goes off when its fuse is out.
+ *   A parked car is as solid (`cars`, both ends' own list of them).
  * - The blast weakens with distance, and with how much of a body something
  *   solid covers (`exposed()`): behind a wall it does nothing. It hurts whoever
  *   threw it too.
  */
 import { createGroundHeight } from './groundheight';
 import { FIGURE_SCALE } from './figure';
+import { inCar, type Left } from './cover';
 import { CHEST, EYE, GORE, PVP, heightOf, type Low, type V } from './pvp-sim';
 import { SOLID_GRIDS } from './solids';
 
@@ -43,12 +45,15 @@ export interface GrenadeWorld {
   solid(x: number, y: number, z: number): boolean;
 }
 /** The city as a grenade meets it (Liberty Bridge taken as down: its leaves lift by each browser's own clock) */
-export function grenadeWorld(): GrenadeWorld {
+export function grenadeWorld() {
   const shots = SOLID_GRIDS[SOLID_GRIDS.length - 1];
-  return {
+  const w: GrenadeWorld & { cars: readonly Left[] } = {
+    /** The cars parked now: whoever flies the grenades keeps it up to date */
+    cars: [],
     ground: createGroundHeight({ leavesOpen: () => true }),
-    solid: (x, y, z) => shots.near(x, z, NADE.size).some((b) => b[4] >= 0.3 && y < b[4] && y > ((b as number[])[5] ?? -1)),
+    solid: (x, y, z) => shots.near(x, z, NADE.size).some((b) => b[4] >= 0.3 && y < b[4] && y > ((b as number[])[5] ?? -1)) || w.cars.some((v) => inCar(v, { x, y, z }, NADE.size)),
   };
+  return w;
 }
 
 export interface Grenade {

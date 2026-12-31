@@ -90,8 +90,8 @@ The server was parked while the city grew. Getting it fit for today's city:
      the windows; standing behind a low one your head shows
      over its roof. Not bikes or karts, not the traffic. **Grenades too** (the
      owner's ask, the same day): behind a car a blast reaches only what shows
-     over it, like a wall; a grenade still rolls through a parked car, and
-     one that goes off under it is stopped by nothing (`clearOf()`).
+     over it, like a wall, and a grenade bounces off a parked car or lands on
+     it (`grenadeWorld()`'s `cars`, the same list on both ends).
    - **Crouching** *(2026-12-31, the owner's ask)*: it was only on your own screen; the others saw you standing and the
      server had your head at full height. `FLAG.low` says it (a slide too; only on foot, on the ground: `lowOf()`),
      and the hit boxes, the eye a shot has to see from, the middle a blast and aim assist go by, and the name tag

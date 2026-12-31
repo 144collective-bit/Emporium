@@ -131,6 +131,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     back: (id) => remotes.back(id),
     toss: (id) => remotes.toss(id),
     throwIt: () => throwNade(),
+    parked: () => parked(),
     hold: (id, on) => remotes.hold(id, on),
     near: (ok) => remotes.near(ok),
     finishIt: () => void snapNeck(),
@@ -139,8 +140,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     // (the camera's behind him: nobody nearer to it than he is)
     hit: (from: THREE.Vector3, dir: THREE.Vector3, max: number) => remotes.hit(from, dir, max, Math.max(0, (walk.position.x - from.x) * dir.x + (walk.position.y + 0.55 - from.y) * dir.y + (walk.position.z - from.z) * dir.z)),
     aims: () => remotes.aims(),
-    // (everybody's parked cars, and his own)
-    cover: (from: THREE.Vector3, dir: THREE.Vector3, max: number) => coverFrom(walk.position, from, dir, max, [...remotes.parked(), ...walk.own.left.map(leftAt)]),
+    cover: (from: THREE.Vector3, dir: THREE.Vector3, max: number) => coverFrom(walk.position, from, dir, max, parked()),
   };
   let myId = 0;
   let room = '';
@@ -153,6 +153,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   /** What we last told the room we're in (undefined: not told yet in this city) */
   /** Where one of our own stands, to the centimetre, as the room hears of it */
   const leftAt = (q: (typeof walk.own.left)[number]) => ({ k: q.kind, id: q.model, at: [q.state.x, q.y, q.state.z, q.state.yaw].map(cm) as Parked['at'] });
+  /** Everybody's parked cars, and his own */
+  const parked = () => [...remotes.parked(), ...walk.own.left.map(leftAt)];
   /** One of our own as the room hears of it: its model and the paint on it */
   const owned = (v: Own) => ({ k: v.kind, id: v.model, p: (v.kind === 'car' ? loadCar() : v.kind === 'bike' ? loadBike() : walk.myKart()).paint });
   /** What we're in, for everyone else to draw */

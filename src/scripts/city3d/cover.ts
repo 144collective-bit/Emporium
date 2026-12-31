@@ -10,7 +10,7 @@
  * - A shot flies from the shooter's camera, which is behind them: a car
  *   between the two isn't in its way (`coverFrom()`).
  * - It shelters whoever is behind it from a grenade too (grenade.ts
- *   `exposed()`), but not from one that rolled under it (`clearOf()`).
+ *   `exposed()`), and a grenade bounces off it (`inCar()`).
  */
 import { CARS, type CarId } from './carspec';
 import { CHEST, rayBox, type V } from './pvp-sim';
@@ -50,17 +50,17 @@ const into = (v: Left, p: V) => {
   const z = p.z - v.at[2];
   return [x * c - z * s, p.y - v.at[1], x * s + z * c];
 };
-/**
- * The cars that shelter anyone from a blast at `at`: not one it went off under or in (a grenade rolls straight
- * through a parked car), which would otherwise keep all of it in
- */
-export function clearOf(at: V, list: Iterable<Left>): Left[] {
-  return [...list].filter((v) => {
-    if (v.k !== 'car') return false;
-    const p = into(v, at);
-    return !carBoxes(v.id).some((b) => p.every((n, k) => n >= b[k] && n <= b[k + 3]));
-  });
+/** Is a point in a parked car, or within `m` of its outside? */
+export function inCar(v: Left, at: V, m = 0): boolean {
+  if (v.k !== 'car') return false;
+  const p = into(v, at);
+  return carBoxes(v.id).some((b) => p.every((n, k) => n >= b[k] - m && n <= b[k + 3] + m));
 }
+/**
+ * The cars that shelter anyone from a blast at `at`: not one it went off in (left there on top of the grenade),
+ * which would otherwise keep all of it in
+ */
+export const clearOf = (at: V, list: Iterable<Left>): Left[] => [...list].filter((v) => v.k === 'car' && !inCar(v, at));
 
 /** How far a ray gets before a parked car stops it, at most `max` (`dir` a unit vector). One it starts inside doesn't */
 export function rayParked(from: V, dir: V, max: number, list: Iterable<Left>): number {
