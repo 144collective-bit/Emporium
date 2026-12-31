@@ -9,6 +9,7 @@ import tseslint from 'typescript-eslint';
 const DOM_FREE = [
   'src/scripts/city3d/carhollow.ts',
   'src/scripts/city3d/wheelgrip.ts',
+  'src/scripts/city3d/drivefeel.ts',
   'src/scripts/city3d/meshy-rig.ts',
   'src/scripts/city3d/film.ts',
   'src/scripts/city3d/airfieldbeds.ts',

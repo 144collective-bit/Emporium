@@ -34,7 +34,7 @@ import { addLodSwitch } from './lod';
 
 import { CAR_SCALE, DRAWN as CARS, DRAWN_FIFTH_WHEEL as FIFTH_WHEEL, DRAWN_TRAILER as TRAILER, type CarId, type CarSpec } from './carspec';
 import type { Degen } from './character';
-import type { CarState } from './drive-sim';
+import type { CarState, DriveInput } from './drive-sim';
 export { CARS, CAR_SCALE, PAINTS } from './carspec';
 export type { CarId, CarSpec };
 type V2 = [number, number];
@@ -1509,11 +1509,13 @@ export function lampMaterials() {
  * Degen at the wheel, or null to take him out; `from` 1: in by the passenger's door), `door` (open a front door, 0 the
  * driver's, 1 the passenger's, and shut it after `hold` seconds), `doorAt` (a door put this far open, a film's), `ride` (a frame of driving: the springs, the wheel, the needles, the
  * marks; `revs` 0..1, `top` the top speed, `y` the car's height; true when it leaned the body itself) and `eye` (the
- * driver's-seat camera: where it is and what it looks at, turned by `yaw` and `pitch`)
+ * driver's-seat camera: where it is and what it looks at, turned by `yaw` and `pitch`) and `feel` (what you ask of the
+ * wheel and pedals, eased before the driving's rules get it: drivefeel.ts)
  */
 export type Car = ReturnType<typeof createCar> & {
   seat?(degen: Degen | null, from?: number): void;
   door?(side: number, hold: number): void;
+  feel?(inp: DriveInput, s: CarState, top: number, dt: number): DriveInput;
   doorAt?(side: number, k: number): void;
   ride?(s: CarState, dt: number, slip: number, accel: number, revs: number, top: number, y: number, ground: (x: number, z: number, y?: number) => number): boolean;
   eye?(pos: THREE.Vector3, at: THREE.Vector3, yaw: number, pitch: number): void;

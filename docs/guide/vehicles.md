@@ -190,6 +190,8 @@ keep it up to date when what it describes changes.
   seats, steering wheel and the engine under its glass are `carseats.ts`'s.
   His hands on any car's wheel, and the wheel's easing, are `wheelgrip.ts`'s: put the rim where `HOLD` has it if his
   hand or the rim changes, and `tests/wheelgrip.test.ts` holds them to it.
+  What you ask of any car of yours goes through `drivefeel.ts` (`ease()`: the wheel gentler at speed, the pedals
+  squeezed) by the car's `feel` hook before `stepCar()`; the karts and bikes don't.
   Its doors' shut lines, window seals and inner cards are drawn by the
   converter (`DOORWAY`, `WINDOW`, `seal()`, `card()`), not the mesh's own;
   so are its paint's edges, vents, lamps, windscreen and engine cover
