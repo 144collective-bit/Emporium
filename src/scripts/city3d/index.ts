@@ -2178,13 +2178,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         else if (act === 'walk') m.walkHere(p);
         else if (act === 'travel') m.travel(p);
         else if (act === 'taxi') m.taxi(p);
-        else this.pin(spot);
+        else this.pin(p.at, placeName(root, p).name);
       },
-      pin(spot) {
-        const p = placeOf(spot);
-        if (!p) return;
-        const name = placeName(root, p).name;
-        m.setWaypoint({ x: p.at.x, z: p.at.z }, name);
+      pin(at, name) {
+        m.setWaypoint(at, name);
         game.toast(`Waypoint · ${name}`);
       },
     };

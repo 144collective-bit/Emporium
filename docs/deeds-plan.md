@@ -391,3 +391,5 @@ its holder; visitors by invitation.
   linked to `bungalow-14` (`DEEDS_TEST`, the owner's to type in).
 - 2026-12-28: before linking a real NFT the owner asked for an estate agent's: a menu of homes and prices, Buy on Mintra, and an
   office in the city. Written as [estate-agent-plan](estate-agent-plan.md), with seven questions. It takes in Phases 4 and 5. Nothing built.
+- 2026-12-31: the owner: "Build the menu". Endswood Homes built as [estate-agent-plan](estate-agent-plan.md)'s step 1, a preview with made-up owners and
+  prices. `main` brought in the same day. Not deployed.

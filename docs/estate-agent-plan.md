@@ -2,7 +2,8 @@
 
 > The deeds experiment's branch only ([deeds-plan](deeds-plan.md)): Phases 4 and 5 of it, in more detail. Asked for by the owner,
 > 2026-12-28: a menu "where players can view the homes available and their prices", a Buy button that opens the home's own page on
-> Mintra, and an estate agent's in the city. **Written, not built. Waiting for the owner's answers below.**
+> Mintra, and an estate agent's in the city. **Step 1, the menu, is built (the owner's "Build the menu", 2026-12-31), a preview:
+> not deployed. The rest waits for the owner.**
 
 ## In four lines
 
@@ -95,8 +96,10 @@ with a desk can come later.
 
 ## The steps, each stopping for the owner
 
-- [ ] **1. The menu**, with made-up states and no prices or links: the list, a home's page, Your homes, phones first. It loads only when
-  opened. From the hub's Map tab.
+- [x] **1. The menu** (built 2026-12-31), with made-up owners, noughts for prices and no links: the list, a home's page, Yours, How it
+  works, phones first. **Endswood Homes** on the hub's Map tab, a page of the hub (`homes-ui.ts`, its own chunk; the rules
+  `homesale.ts`; the pictures `src/assets/homes`, `npm run homethumbs`). The Mintra buttons only say what they'll do. *Take me there*
+  is real.
 - [ ] **2. The office** on the High Road: its sign, its window, its door, its place on the map.
 - [ ] **3. Linking all sixteen** (instead of the deeds desk's one at a time): one setting, the collection's address. The numbers are
   settled, so that ties every home at once. The server checks each NFT is there and named as its home before it counts.
@@ -108,6 +111,8 @@ The page and the boot are almost at their size limits (the boot 774.9 of 775 KB)
 The limits aren't raised.
 
 ## Questions for the owner
+
+2026-12-31: "Build the menu", on 2 A and 3 A (its name can still change). The owner wants to change some of the others: open.
 
 | | Question | Picked | Or |
 |---|---|---|---|

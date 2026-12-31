@@ -14,8 +14,8 @@ export interface MapHooks {
   here(): { x: number; z: number };
   /** Go to a place the way Go says (maptab.ts `goAct()`) */
   go(spot: string, act: GoAct): void;
-  /** A waypoint at a place */
-  pin(spot: string): void;
+  /** A waypoint there, by its name */
+  pin(at: { x: number; z: number }, name: string): void;
 }
 
 export const hubHooks: { map?: MapHooks } = {};

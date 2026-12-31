@@ -79,6 +79,11 @@ keep it up to date when what it describes changes.
 - **Addresses** (the same branch, `docs/home-cards-plan.md`): a home's is `homeAddress()` (`deedhomes.ts`), an opening door's
   `addressOf()` (`deeddoors.ts`: its prompt and the fade), its number plate `doorplates.ts`, and the NFTs' cards
   `npm run homecards`.
+- **Endswood Homes** (this branch's experiment, `docs/estate-agent-plan.md` step 1): the menu of the homes, a page of the hub opened by a
+  button on its Map tab (`netparts.ts` `putHomes()`, so only a build with a game server has it): `homes-ui.ts`, its own chunk; which NFT is
+  which home and what a home can say in `homesale.ts` (DOM-free); its styles `homes.css`, its pictures `src/assets/homes` (`npm run
+  homethumbs`, off the NFT cards). A preview: who holds what is made up, its prices noughts, its Mintra buttons go nowhere. *Take me
+  there* is a waypoint (`hubHooks.map.pin()`, which takes a spot and a name).
 - **On the deeds experiment's Worker alone** a player logged in with a wallet may type a screen name, nobody else's
   (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
   `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also

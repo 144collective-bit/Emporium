@@ -1,0 +1,161 @@
+/* The homes menu (homes-ui.ts, docs/estate-agent-plan.md; the deeds experiment's branch only): a page of the hub */
+
+.homes-preview {
+  margin: 0;
+  padding: 7px 10px 6px;
+  border: 2px dashed var(--m-coin);
+  color: var(--m-text);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.homes-preview b {
+  margin-right: 6px;
+  color: var(--m-coin);
+  font-family: var(--font-pixel);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.homes-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.homes-list li {
+  display: grid;
+}
+.homes-card {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 0 9px;
+  border: 2px solid var(--m-edge);
+  background: var(--m-bezel);
+  color: var(--m-text);
+  text-align: left;
+  cursor: pointer;
+}
+.homes-card:hover {
+  border-color: var(--m-dim);
+}
+.homes-card:focus-visible {
+  outline: none;
+  border-color: var(--m-coin);
+}
+.homes-card img,
+.homes-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.homes-card > :not(img) {
+  margin: 0 9px;
+}
+.homes-card b {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.homes-card small {
+  overflow-wrap: anywhere;
+  font: 400 11.5px/1.3 var(--font-mono);
+}
+.homes-says {
+  color: var(--m-dim);
+  font: 700 11px/1.2 var(--font-pixel);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.homes-says[data-says="sale"] {
+  color: var(--m-go);
+}
+.homes-says[data-says="yours"] {
+  color: var(--m-coin);
+}
+.homes-says:is([data-says="auction"], [data-says="ask"]) {
+  color: var(--m-text);
+}
+
+.homes-back {
+  justify-self: start;
+}
+.homes-one {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.homes-shot {
+  border: 2px solid var(--m-edge);
+}
+.homes-about {
+  display: grid;
+  gap: 10px;
+}
+.homes-name {
+  margin: 0;
+  color: var(--m-coin);
+  font: 700 24px/1.1 var(--font-pixel);
+}
+.homes-name:focus {
+  outline: none;
+}
+.homes-facts {
+  margin: 0;
+}
+.homes-facts div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--m-edge);
+  font-size: 13px;
+}
+.homes-facts dt {
+  color: var(--m-dim);
+}
+.homes-facts dd {
+  margin: 0;
+  text-align: right;
+}
+.homes-note {
+  margin: 0;
+  color: var(--m-coin);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.homes-note:empty {
+  display: none;
+}
+.homes-how {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.homes-how li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 2px 8px;
+  padding: 10px;
+  border: 2px solid var(--m-edge);
+  background: var(--m-bezel);
+  counter-increment: step;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.homes-how li::before {
+  content: counter(step);
+  grid-row: span 2;
+  color: var(--m-coin);
+  font: 700 22px/1 var(--font-pixel);
+}
+.homes-how span {
+  color: var(--m-dim);
+}

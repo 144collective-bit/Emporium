@@ -11,7 +11,7 @@
  */
 import { AREA_CHOICES, areaHere, areaLabel, goAct, GO_LABEL, type AreaId, type GoAct } from './maptab';
 import { hubHooks } from './hubhooks';
-import { PLACES } from './places';
+import { placeName, PLACES } from './places';
 import { bindPicker, paintChoice } from './pickerkit';
 import { clue } from './lot9story';
 import { readStory } from './storysave';
@@ -20,7 +20,7 @@ import { esc } from './ui';
 const at = (spot: string) => PLACES.find((p) => p.spot === spot)?.at;
 
 export function createHubTabs(root: HTMLElement, hub: HTMLElement) {
-  const map = createMapTab(hub);
+  const map = createMapTab(hub, root);
   const profile = createProfileTab(root);
   return {
     shown(tab: 'map' | 'profile' | 'missions') {
@@ -40,7 +40,7 @@ function paintNoticed(hub: HTMLElement) {
   el.innerHTML = found.length ? `<p class="walk-skins-head"><span>Noticed</span></p><ul class="badge-list">${found.map((id) => `<li><i class="badge-mark" aria-hidden="true"></i><b>${esc(clue(id)!.name)}</b><small>${esc(clue(id)!.say)}</small></li>`).join('')}</ul>` : '';
 }
 
-function createMapTab(hub: HTMLElement) {
+function createMapTab(hub: HTMLElement, root: HTMLElement) {
   const box = hub.querySelector<HTMLElement>('[data-map-tab]');
   if (!box) return { shown() {} };
   const picker = box.querySelector<HTMLElement>('[data-pick="area"]')!;
@@ -54,6 +54,11 @@ function createMapTab(hub: HTMLElement) {
     return h ? areaHere(h.x, h.z, at) : null;
   };
   const current = () => picked ?? here() ?? AREA_CHOICES[0];
+  /** A waypoint at a place */
+  const pinAt = (spot: string) => {
+    const p = PLACES.find((q) => q.spot === spot);
+    if (p) hubHooks.map?.pin(p.at, placeName(root, p).name);
+  };
 
   function paint() {
     const cur = current();
@@ -92,12 +97,12 @@ function createMapTab(hub: HTMLElement) {
     const go = t.closest<HTMLButtonElement>('[data-map-go]');
     if (go) return void hubHooks.map?.go(go.dataset.mapGo!, (go.dataset.act as GoAct) ?? 'route');
     const pin = t.closest<HTMLButtonElement>('[data-map-pin]');
-    if (pin) hubHooks.map?.pin(pin.dataset.mapPin!);
+    if (pin) pinAt(pin.dataset.mapPin!);
   });
   // X on a gamepad (hub.ts): the focused row's waypoint
   box.addEventListener('mk-alt', (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>('[data-map-row]');
-    if (row) hubHooks.map?.pin(row.dataset.mapRow!);
+    if (row) pinAt(row.dataset.mapRow!);
   });
 
   return {
