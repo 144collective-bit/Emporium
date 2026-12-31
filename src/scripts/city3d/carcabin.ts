@@ -733,6 +733,11 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
     holdOn(driver.pose);
     driver.update();
   };
+  // A car made from a model has a real one's low roof: he's let into its cushion and a little smaller in it, so the
+  // tallest of his hats (the cap back to front) stays under it
+  const low = !!MODELS[s.id];
+  const size = DRIVER_SCALE * (low ? 0.93 : 1);
+  const hipY = n.hip[1] - (low ? 0.012 : 0);
   car.seat = (degen) => {
     if (driver) {
       driver.g.removeFromParent();
@@ -742,8 +747,8 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
     if (!degen) return;
     const g = degen.g;
     g.rotation.set(0, Math.PI / 2, 0);
-    g.scale.setScalar(DRIVER_SCALE);
-    g.position.set(n.hip[0], n.hip[1] - HIP_HEIGHT * DRIVER_SCALE, n.hip[2]);
+    g.scale.setScalar(size);
+    g.position.set(n.hip[0], hipY - HIP_HEIGHT * size, n.hip[2]);
     if (degen.held) degen.held.visible = false;
     body.add(g);
     const p = degen.pose;
@@ -755,7 +760,7 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
     // His feet on the pedals (in the hips' space, his own size), the knees up
     for (const [i, l] of p.legs.entries()) {
       const side = i === 0 ? -1 : 1;
-      ankle.set(side * 0.02, (n.floor + ANKLE_H * DRIVER_SCALE - n.hip[1]) / DRIVER_SCALE, (n.pedals - 0.04 - n.hip[0]) / DRIVER_SCALE);
+      ankle.set(side * 0.02, (n.floor + ANKLE_H * size - hipY) / size, (n.pedals - 0.04 - n.hip[0]) / size);
       reachLeg(l, side, ankle, 0);
       // (toes up on the pedal)
       l.foot = -0.25;
