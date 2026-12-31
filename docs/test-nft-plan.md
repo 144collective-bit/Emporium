@@ -1,6 +1,6 @@
 # The test NFT: one real door, proved
 
-> The deeds experiment's branch only ([deeds-plan](deeds-plan.md)). Round 4 of the homes: the owner's "Plan the test NFT", 2026-12-31. **A plan:
+> The deeds experiment's branch only ([deeds-plan](deeds-plan.md)). Round 4 of the homes: the owner's "Plan the test NFT", 2026-12-31. **Agreed;
 > nothing here is made, linked or bought yet.** The steps are the owner's to do, in their own wallet; the city never asks a wallet for a transaction.
 
 **The point:** one throwaway NFT, made on Mintra, opens 1 Gate Lane (`bungalow-14`) for the wallet that holds it, and for nobody else. Nothing to
@@ -54,9 +54,7 @@ Then burn it, and delete the setting. The sixteen real ones are the next round, 
 - The fee's far over the ones above, or the network isn't PulseChain (369).
 - The door opens for anybody else: delete `DEEDS_TEST`, which shuts it at once.
 
-## The owner's to settle
+## Settled (the owner's "Go with your picks", 2026-12-31)
 
-1. **Which wallet:** a new one with only the fee in it (pick: a wallet that makes a collection is public for good), or their usual one.
-2. **What it looks like:** a plain "Door test" picture, with no name of the city's on it (pick), or 1 Gate Lane's own card.
-3. **The hand-over try (4):** do it, with a second wallet (pick), or leave it.
-4. **After:** burn it once everything's passed (pick), or keep it for later tests.
+A new wallet holding only the fee money; a plain "Door test" picture with no name of the city's on it; the hand-over try, with a second wallet;
+burned once everything's passed. Waiting for the owner to make it and give the collection's address.
