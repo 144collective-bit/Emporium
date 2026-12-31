@@ -92,8 +92,8 @@ The server was parked while the city grew. Getting it fit for today's city:
      day: `BIKE_BOXES`, `KART_BOXES`, as drawn): a bike hides you to about
      the chest, a kart your shins. Not the traffic. **Grenades too** (the
      owner's asks, the same day): behind any of them a blast reaches only what
-     shows over it, like a wall. A grenade bounces off a parked car or lands on
-     it, and rolls through a bike or a kart (`grenadeWorld()`'s `cars`, the same list on both ends).
+     shows over it, like a wall. A grenade bounces off any of them or lands on
+     it (`grenadeWorld()`'s `cars`, the same list on both ends).
    - **Crouching** *(2026-12-31, the owner's ask)*: it was only on your own screen; the others saw you standing and the
      server had your head at full height. `FLAG.low` says it (a slide too; only on foot, on the ground: `lowOf()`),
      and the hit boxes, the eye a shot has to see from, the middle a blast and aim assist go by, and the name tag
