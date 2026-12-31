@@ -20,7 +20,9 @@ keep it up to date when what it describes changes.
     branch deeds ("Homes": going in; the way out always works)) are what can
     be switched; the command
     center reads these lists from here, so a new place or feature is added
-    once, here.
+    once, here (a feature's name in `FEATURE_NAMES`, what closing it stops in
+    `withStops()`: `LIVE_FEATURES` is made of both, and the page's own script,
+    8 KB at the most, leaves the notes out).
   - `live-client.ts` fetches it: once at the boot (the 3D city's boot waits
     at most `LIVE_TIMEOUT` for it, while its code downloads: `go3d()` in
     CityMap.astro asks for the code first, docs/spawn-plan.md Phase 3a), again every

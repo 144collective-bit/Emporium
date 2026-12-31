@@ -191,12 +191,16 @@ keep it up to date when what it describes changes.
     neon blades (`streetscreens.ts`) and the port's ship stacks, coaster and
     tugs (`docksberths.ts`): 1.0 KB with the squares' maker folded away; and
     since 2026-12-31 Liberty Bridge's and Harbour Bridge's drawing
-    (`bridges-draw.ts`: `libertybridge.ts`, `harbour3d.ts`), fetched while the
+    (`landmarks-draw.ts`: `libertybridge.ts`, `harbour3d.ts`), fetched while the
     boot goes on like the metro's and drawn into their spots' groups once the
     tiles are made, their spots and pools left at the boot in `bridges.ts`,
     their far forms asked for through lod.ts `FAR_LATER` (so not in the
     boot's own queue: a far form made twice nests one in the other): 6.8 KB,
-    the boot from 774.9 to 768.1) behind `lazyFront()` (`lazyfront.ts`): the same
+    the boot from 774.9 to 768.1; and the Armoury's (`armoury.ts`) in the
+    same chunk, its spot left in `landmarks.ts`: it's by the opening view,
+    so the chunk's asked for with the art and the reveal waits for it with
+    the built textures (8 s at the most, as theirs is): 4.9 KB, the boot from
+    768.2 to 763.3) behind `lazyFront()` (`lazyfront.ts`): the same
     shape, fetched once the first frame is drawn, answering from `idle`
     until then ("not driving, nothing near": every getter walk.ts reads has
     its stand-in there, since anything else comes back as a do-nothing

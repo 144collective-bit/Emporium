@@ -5,7 +5,8 @@ keep it up to date when what it describes changes.
 
 - **The Emporium** (the complex: its towers, its insides and every game in them) has a guide file of its own,
   `docs/guide/emporium.md` (moved there from here word for word, the plan's Phase 15).
-- The Armoury (`armoury()` in `armoury.ts`) is a modern
+- The Armoury (`drawArmoury()` in `armoury.ts`, in `landmarks-draw.ts`'s chunk, in
+  by the time the city's shown; its spot is at the boot, `landmarks.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign
   gantry) and a flat-roofed concrete gun store with a shopfront, canopy sign
@@ -73,7 +74,7 @@ keep it up to date when what it describes changes.
   "Lift · Deck"), a fade like Sector 7 Tower's (`rideTo()`), closed with
   the place by the owner's live settings.
 - **At the boot:** `bridges.ts` `libertyPlace()`: its spot and its pools of
-  light; the drawing is a chunk of its own (`bridges-draw.ts`), fetched while
+  light; the drawing is a chunk of its own (`landmarks-draw.ts`), fetched while
   the boot goes on.
 - **Drawn by** `libertybridge.ts` (`drawLibertyBridge()`): the towers (an outline with the arch
   cut up into it, extruded; the pier with its cutwaters and a dark band at
@@ -164,7 +165,7 @@ keep it up to date when what it describes changes.
   and benches keep off), `HARBOUR_STREET` (its street in the plan:
   `riverBridges()` gives its full width, so the river walls' gap is the
   deck's).
-- **Drawn by** `harbour3d.ts` (`drawHarbourBridge()`, in `bridges-draw.ts`'s
+- **Drawn by** `harbour3d.ts` (`drawHarbourBridge()`, in `landmarks-draw.ts`'s
   chunk; its spot and pools are at the boot, `bridges.ts` `harbourPlace()`): the
   towers (an outline with the arches cut up into it, extruded; rings of
   stones round the arches, a blind lancet up each leg, a string course,

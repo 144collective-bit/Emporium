@@ -32,7 +32,6 @@ import { SLAB as S, addLamp, addTree, placedMark, shiftPlaced, type Tick } from 
 import { seat } from './layout';
 import { V, beam, cylAt, sign, signMat, spot, walls } from './landmark-kit';
 import { complexCentre } from './towers';
-import { armoury } from './armoury';
 import { sidePodiums } from './podiums';
 
 export interface Spot {
@@ -261,7 +260,8 @@ export function buildLandmarks(scene: THREE.Scene, ctx: LandmarkCtx) {
   const spots = [
     // (the Emporium is the complex's centre now, drawn where it stands: docs/emporium-plan.md Phase 3)
     complexCentre(scene, ctx, crowd),
-    onBlock(22, 22, () => armoury(scene, ctx)),
+    // (the Armoury's place only: its drawing, armoury.ts, comes in landmarks-draw.ts's chunk)
+    onBlock(22, 22, () => spot(scene, 'plan', V(26.5, 1.8, 26.6), 9, V(26.6, 6.6, 25.8))),
     onBlock(11, 0, () => signal(scene, ctx)),
     onBlock(22, 0, () => apartments(scene, ctx)),
     // (Drop 001, the Workshop, the Vault and the post office in the complex's side podiums, drawn where they stand:

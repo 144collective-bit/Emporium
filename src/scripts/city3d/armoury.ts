@@ -1,6 +1,7 @@
 /*
- * The Armoury (buildLandmarks() in landmarks.ts puts it on its lot): a modern military compound and the
- * players' gun store, mirrored in solids.ts.
+ * The Armoury: a modern military compound and the players' gun store, mirrored in solids.ts. Its place (its
+ * group on its lot, its pin) is at the boot, landmarks.ts; this is drawn into it from a chunk of its own
+ * (landmarks-draw.ts), in by the time the city's shown.
  */
 import * as THREE from 'three';
 import { nearGate } from './nearby';
@@ -23,9 +24,9 @@ import { SOLDIER, createCrowd, loadGuns, type Crowd, type Outfit } from './chara
 import { secondsOf, strideOf } from './crowdclips';
 import { walker } from './life';
 import { SLAB as S } from './world';
-import { design } from './layout';
+import { design, seat } from './layout';
 import type { LandmarkCtx } from './landmarks';
-import { V, beam, cylAt, paintMat, sign, signMat, spot, unitBox, walls, unitPlane } from './landmark-kit';
+import { V, beam, cylAt, paintMat, sign, signMat, unitBox, walls, unitPlane } from './landmark-kit';
 
 /* ---------- The Armoury: a modern military compound and the players' gun store ---------- */
 
@@ -135,9 +136,16 @@ function watchtower(b: Batch, x: number, z: number, m: { steel: THREE.Material; 
   b.add(l, m.lamp);
 }
 
-export function armoury(scene: THREE.Scene, ctx: LandmarkCtx) {
-  const sp = spot(scene, 'plan', V(26.5, 1.8, 26.6), 9, V(26.6, 6.6, 25.8));
-  const g = sp.group;
+/** The compound into its place's group (landmarks.ts puts that on its lot at the boot), its painted ground into the scene */
+export function drawArmoury(g: THREE.Group, scene: THREE.Scene, ctx: LandmarkCtx) {
+  /** What's painted on the ground or the roof: straight into the scene, moved onto the lot as the group was */
+  const [dx, dz] = seat(22, 22);
+  const flat = (m: THREE.Mesh) => {
+    m.position.x += dx;
+    m.position.z += dz;
+    scene.add(fx(m));
+    m.updateMatrix();
+  };
   const b = new Batch();
   const concrete = toon('#b3ae9e');
   const concreteDk = toon('#8f8b7e');
@@ -287,7 +295,7 @@ export function armoury(scene: THREE.Scene, ctx: LandmarkCtx) {
     sb.scale.set(2.2, 0.22, 1);
     // Just over the lot's paving (level with it, it flickers)
     sb.position.set(27.1, S + 0.014, 29.85);
-    scene.add(fx(sb));
+    flat(sb);
     const chevron = canvasTex(128, 128, (c) => {
       c.strokeStyle = '#3cff7a';
       c.lineWidth = 22;
@@ -307,7 +315,7 @@ export function armoury(scene: THREE.Scene, ctx: LandmarkCtx) {
       m.rotation.set(-Math.PI / 2, 0, Math.PI - yaw);
       m.scale.set(0.42, 0.42, 1);
       m.position.copy(from).lerp(to, k / 2.2).setY(S + 0.016);
-      scene.add(fx(m));
+      flat(m);
     }
   }
 
@@ -506,7 +514,7 @@ export function armoury(scene: THREE.Scene, ctx: LandmarkCtx) {
     m.rotation.x = -Math.PI / 2;
     m.scale.set(2.3, 2.3, 1);
     m.position.set(24.75, S + HH + 0.012, 25.15);
-    scene.add(fx(m));
+    flat(m);
     for (const [x, z] of [
       [26.35, 23.55],
       [26.35, 24.3],
@@ -582,7 +590,7 @@ export function armoury(scene: THREE.Scene, ctx: LandmarkCtx) {
       m.rotation.x = -Math.PI / 2;
       m.scale.set(w, d, 1);
       m.position.set(x + w / 2, S + 0.006, z + d / 2);
-      scene.add(fx(m));
+      flat(m);
     }
   }
 
@@ -810,7 +818,6 @@ export function armoury(scene: THREE.Scene, ctx: LandmarkCtx) {
     });
   }
   b.build(g);
-  return sp;
 }
 
 /** The apartments: a tower and a lower block with Degen on the billboard. The tower is a place (staff to hire). */
