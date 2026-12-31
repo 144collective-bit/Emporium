@@ -60,7 +60,7 @@ test('nobody behind a car is hit by a camera that looks over it, nor hits', () =
   assert.ok(EYE > carBoxes('hatch')[0][4], 'an eye sees over a bonnet');
 });
 
-test('a car shelters whoever is behind it from a grenade, all of them crouched; not from one it was left on top of, nor out in the open', () => {
+test('something parked shelters whoever is behind it from a grenade, a car all of them crouched; not from one it was left on top of, nor out in the open', () => {
   /** As the server has it (room.ts `blast()`): the share of somebody the blast reaches */
   const reach = (at: V, feet: V, list: Left[], low: Low = 0) => {
     const cars = clearOf({ ...at, y: at.y + 0.12 }, list);
@@ -79,8 +79,24 @@ test('a car shelters whoever is behind it from a grenade, all of them crouched; 
   }
   // One car it's under and another between: the other still shelters
   assert.equal(reach({ x: 0, y: 0.06, z: 3 }, feet, [car('van', 0, 0.8), car('van', 0, 3)]), 0);
-  // A bike's no shelter
-  assert.equal(reach({ x: 0, y: 0.06, z: 1.9 }, feet, [{ k: 'bike', id: 'scooter', at: [0, 0, 0.8, 0] }]), 1);
+  // A bike or a kart shelters as much of them as it hides: a bike all of them crouched, a kart no more than their legs
+  // and what's low behind its seat
+  const by = { x: 0, y: 0.06, z: 1.9 };
+  const at = (k: string, id: string, x = 0.2): Left[] => [{ k, id, at: [x, 0, 0.8, 0] }];
+  const third = (n: number) => Math.round(n * 3);
+  for (const id of ['streetbike', 'atv']) {
+    assert.equal(reach(by, feet, at('bike', id)), 0, `${id}: right on the other side`);
+    assert.equal(reach({ ...by, z: 4 }, feet, at('bike', id), 1), 0, `${id}: further off, crouched`);
+    assert.equal(third(reach({ ...by, z: 4 }, feet, at('bike', id))), 1, `${id}: further off, standing: the head`);
+  }
+  for (const [k, ids] of [['bike', PLAYER_BIKES], ['kart', PLAYER_KARTS]] as const)
+    for (const id of ids) {
+      const less = third(reach(by, feet, at(k, id)));
+      assert.ok(k === 'bike' ? less <= 1 : less === 1 || less === 2, `${id}: ${less} thirds of them`);
+      assert.equal(reach({ x: 0, y: 0, z: 0.8 }, feet, at(k, id)), 1, `${id}: under it`);
+      assert.equal(reach({ ...by, z: -2 }, feet, at(k, id)), 1, `${id}: on your side of it`);
+      assert.equal(reach(by, { x: 4, y: 0, z: 1.9 }, at(k, id)), 1, `${id}: out in the open`);
+    }
 });
 
 test('a shot stops on a parked bike or kart as it is drawn: not over it, not past its ends, nor where you can see through it', () => {
@@ -103,7 +119,7 @@ test('a shot stops on a parked bike or kart as it is drawn: not over it, not pas
   const aim = (y: number) => coverFrom(feet, { x: -0.3, y, z: -2 }, Z, 40, [{ k: 'bike', id: 'streetbike', at: [0, 0, 5, 0] }]);
   assert.ok(aim(0.3) < 8);
   assert.equal(aim(CHEST), 40);
-  // Shots only: a grenade does not bounce off one
+  // A grenade does not bounce off one
   assert.ok(!inCar({ k: 'bike', id: 'atv', at: [0, 0, 0, 0] }, { x: 0, y: 0.2, z: 0 }));
 });
 
