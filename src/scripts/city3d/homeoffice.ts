@@ -69,3 +69,41 @@ export const cardSpots = (): CardSpot[] =>
     const [x, z] = officeAt((r.x0 + r.x1) / 2, CARDS.v);
     return { x, y: OFFICE.base + (r.y0 + r.y1) / 2, z, w: r.x1 - r.x0, h: r.y1 - r.y0 };
   });
+
+/** Its A-board out on the sidewalk (highroaddress.ts `STREET`, drawn by highroad3d.ts): where it stands, its size, how far its leaves lean */
+export const BOARD = { x: -2.28, v: 0.14, out: 0.2, h: 0.42, lean: 0.22, w: 0.26, tall: 0.36 } as const;
+
+interface P3 {
+  x: number;
+  y: number;
+  z: number;
+}
+/**
+ * The card he's looking at, stood on the sidewalk at a window: its place in `cardSpots()`, or -1. `eye` and `to`, the camera
+ * and the way it looks: the card nearest where that meets the window. Before the door, none (the door's own prompt)
+ */
+export function cardLookedAt(p: P3, eye: P3, to: P3): number {
+  const [fx, fz] = OFFICE.face;
+  const along = (q: P3) => fz * (q.x - OFFICE.at[0]) - fx * (q.z - OFFICE.at[1]);
+  const off = (q: P3) => fx * (q.x - OFFICE.at[0]) + fz * (q.z - OFFICE.at[1]);
+  const x = along(p);
+  const v = off(p);
+  const ends = OFFICE.windows.flat();
+  if (v < 0 || v > 1.2 || p.y > 1 || x < Math.min(...ends) - 0.2 || x > Math.max(...ends) + 0.2 || Math.abs(x - OFFICE.door) < 0.35) return -1;
+  const toward = -(fx * to.x + fz * to.z);
+  if (toward < 0.3) return -1;
+  const far = (off(eye) - CARDS.v) / toward;
+  const hx = along(eye) + (fz * to.x - fx * to.z) * far;
+  const hy = eye.y + to.y * far - OFFICE.base;
+  if (hx < Math.min(...ends) - 0.3 || hx > Math.max(...ends) + 0.3) return -1;
+  let best = -1;
+  let d = Infinity;
+  OFFICE.windows.flatMap((w) => cardRects(w)).forEach((r, i) => {
+    const e = Math.hypot((r.x0 + r.x1) / 2 - hx, (r.y0 + r.y1) / 2 - hy);
+    if (e < d) [best, d] = [i, e];
+  });
+  return best;
+}
+/** A card's prompt's id, and the home's number it stands for (0 for the door's) */
+export const CARD_ID = 'homes:card:';
+export const cardHome = (id: string) => (id.startsWith(CARD_ID) ? +id.slice(CARD_ID.length) : 0);

@@ -415,3 +415,5 @@ its holder; visitors by invitation.
   so the pool cue's rules load with the first game of pool. The server's shot boxes (`server/walls.txt`, made by its build) had
   been kept in git by mistake: taken out. Checked online on a computer and a phone: the menu, a home's page, Take me there.
 - 2026-12-31: the owner: "Use Page Turners". The office built there ([estate-agent-plan](estate-agent-plan.md) step 2). Not deployed.
+- 2026-12-31: the owner: "Build round 1, then put it all live together". The office's first polish built ([estate-agent-plan](estate-agent-plan.md)
+  step 2b), for `multiplayer` and `emporium-estate` with the office.

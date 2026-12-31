@@ -470,6 +470,10 @@ export function createMultiplayer(d: MultiplayerDeps) {
     get pvp() {
       return pvp;
     },
+    /** In a city with others (the hub's top line: netparts.ts) */
+    get connected() {
+      return online();
+    },
     /** Multiplayer picked on the title screen: into a city before he's in the game, behind the loading screen
      * (joinscreen.ts). False if the visitor goes back; the switch is left as it was then */
     async join(start: HTMLElement) {

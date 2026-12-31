@@ -96,7 +96,7 @@ with a desk can come later.
 
 ## The steps, each stopping for the owner
 
-- [x] **1. The menu** (built 2026-12-31), with made-up owners, noughts for prices and no links: the list, a home's page, Yours, How it
+- [x] **1. The menu** (built 2026-12-31), with made-up owners, no prices ("Price to come"; noughts at first) and no links: the list, a home's page, Yours, How it
   works, phones first. **Endswood Homes** on the hub's Map tab, a page of the hub (`homes-ui.ts`, its own chunk; the rules
   `homesale.ts`; the pictures `src/assets/homes`, `npm run homethumbs`). The Mintra buttons only say what they'll do. *Take me there*
   is real.
@@ -105,6 +105,11 @@ with a desk can come later.
   lit after dark; its door opens the menu; its own place on the world map, so a taxi, a waypoint and fast travel find it. No
   inside yet. `homeoffice.ts` (its door, windows and place, DOM-free), `homewindow.ts` (the cards, a chunk of their own drawn
   within 30 of it), both reached from `netparts.ts`: a build with no game server has the sign and a bare board, no door.
+- [x] **2b. Polish, round 1** (the owner's "Build round 1, then put it all live together", 2026-12-31): stood at the window, the card
+  he looks at is the prompt, by its address, and opens that home's page (`cardLookedAt()`); "Price to come" for the noughts; the A-board
+  moved off the window to the pillar, the office's name on it; and online the hub's top line says "Online: you can still be hit"
+  (or "safe in here", in a home), not "Paused". Later rounds, the owner's to ask for: 2, an inside, safe as the homes are; 3, a show
+  home anyone can look round. Safe at the office's door was offered: not taken, so PvP is everywhere still.
 - [ ] **3. Linking all sixteen** (instead of the deeds desk's one at a time): one setting, the collection's address. The numbers are
   settled, so that ties every home at once. The server checks each NFT is there and named as its home before it counts.
 - [ ] **4. Real prices and links:** the server reads the listings, keeps the answers a minute or two, and makes the links. Tried on

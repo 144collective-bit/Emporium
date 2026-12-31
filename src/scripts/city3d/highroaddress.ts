@@ -133,10 +133,11 @@ const WANT: { shop: string; kind: StreetKind; x: number; v?: number }[] = [
     const w = s.w / 2;
     const out: { shop: string; kind: StreetKind; x: number; v?: number }[] = [];
     const away = d.flat == null ? 1 : -Math.sign(d.flat);
-    if (['cafe', 'barber', 'homes', 'grocer', 'pharmacy'].includes(d.trade)) out.push({ shop: d.id, kind: 'aboard', x: d.door + away * (FRONT.door / 2 + 0.35) });
+    if (['cafe', 'barber', 'grocer', 'pharmacy'].includes(d.trade)) out.push({ shop: d.id, kind: 'aboard', x: d.door + away * (FRONT.door / 2 + 0.35) });
     if (d.trade === 'greengrocer') out.push({ shop: d.id, kind: 'crates', x: d.door + away * (FRONT.door / 2 + 0.8) });
     if (d.trade === 'hardware') out.push({ shop: d.id, kind: 'buckets', x: d.door + away * (FRONT.door / 2 + 0.55) });
-    void w;
+    // (the homes' office's before the pier past its window, clear of the cards in it: its name on it is homewindow.ts's)
+    if (d.trade === 'homes') out.push({ shop: d.id, kind: 'aboard', x: away * (w - 0.02) });
     return out;
   }),
   // (out at the kerb: the bins, the post box, a cycle stand or two)

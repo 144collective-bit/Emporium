@@ -91,14 +91,17 @@ keep it up to date when what it describes changes.
 - **Endswood Homes** (this branch's experiment, `docs/estate-agent-plan.md` step 1): the menu of the homes, a page of the hub opened by a
   button on its Map tab (`netparts.ts` `putHomes()`, so only a build with a game server has it): `homes-ui.ts`, its own chunk; which NFT is
   which home and what a home can say in `homesale.ts` (DOM-free); its styles `homes.css`, its pictures `src/assets/homes` (`npm run
-  homethumbs`, off the NFT cards). A preview: who holds what is made up, its prices noughts, its Mintra buttons go nowhere. *Take me
+  homethumbs`, off the NFT cards). A preview: who holds what is made up, a home for sale says "Price to come", its Mintra buttons go nowhere. *Take me
   there* is a waypoint (`hubHooks.map.pin()`, which takes a spot and a name).
 - **The homes' office** (the same plan's step 2), Endswood Homes on the High Road (`shop-16`, the trade `homes` in `highroaddress.ts`): its
   door's prompt opens the menu (`netparts.ts` joins it to the deeds' `prompts()` and `use()`), its window's cards are
   `homewindow.ts` (one mesh, one picture, `src/assets/homes-window.webp`, `npm run homethumbs`), drawn within 30 of it once the street's
   own chunk is in. `homeoffice.ts` writes its door and windows down rather than read the street's data (the test holds the two together),
   and nothing lazy but `netparts.ts` imports it, so it stays out of the boot. `netparts.ts` adds its place to `PLACES` as it
-  loads, before the save is read.
+  loads, before the save is read. Stood at a window, the prompt is the card he's looking at (`cardLookedAt()`, off the camera), and opens
+  that home's page. Its A-board (`BOARD`; the street's, by the pillar) has its name from the same picture as the cards.
+- **The hub's top line** (`hubLine()`, `netparts.ts`): "Paused" in the solo city; in a city with others "Online: you can still be hit", or
+  "safe in here" in a home a deed opens. Nothing pauses for the others while a menu's open.
 - **On the homes' Workers alone** (`emporium-estate`, `emporium-test`) a player logged in with a wallet may type a screen name, nobody else's
   (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
   `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also

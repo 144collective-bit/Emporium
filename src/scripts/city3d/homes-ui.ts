@@ -10,7 +10,7 @@
  */
 import { addressOf, type DeedDoor } from './deeddoors';
 import { lookOf } from './deedlooks';
-import { homesNow, MINTRA, PREVIEW, SAYS, type HomeForSale } from './homesale';
+import { homesNow, MINTRA, PREVIEW, SAYS, TO_COME, type HomeForSale } from './homesale';
 import { esc } from './ui';
 
 const PICS = import.meta.glob<string>('../../assets/homes/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -55,7 +55,7 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   const says = (h: HomeForSale) => `<span class="homes-says" data-says="${h.state}">${SAYS[h.state]}</span>`;
   const shot = (h: HomeForSale) => `<img src="${pic(h.n)}" width="640" height="529" alt="" loading="lazy" decoding="async">`;
   const card = (h: HomeForSale) =>
-    `<li><button type="button" class="homes-card" data-home="${h.n}">${shot(h)}<b>${h.door.no} ${esc(h.door.street)}</b>${says(h)}${h.price ? `<small>${esc(h.price)}</small>` : ''}</button></li>`;
+    `<li><button type="button" class="homes-card" data-home="${h.n}">${shot(h)}<b>${h.door.no} ${esc(h.door.street)}</b>${says(h)}${h.state === 'sale' ? `<small>${esc(h.price ?? TO_COME)}</small>` : ''}</button></li>`;
   const row = (k: string, v: string) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
   const list = (of: readonly HomeForSale[]) => `<ul class="homes-list">${of.map(card).join('')}</ul>`;
 
@@ -67,7 +67,7 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
         <div class="homes-shot">${shot(h)}</div>
         <div class="homes-about">
           <h3 class="homes-name" tabindex="-1">${h.door.no} ${esc(h.door.street)}</h3>
-          <dl class="homes-facts">${row('Area', 'Endswood')}${row('Type', 'Bungalow')}${row('Inside', `${look[0].toUpperCase()}${look.slice(1)} colours`)}${row('Now', says(h))}${h.price ? row('Price', `<b>${esc(h.price)}</b>`) : ''}</dl>
+          <dl class="homes-facts">${row('Area', 'Endswood')}${row('Type', 'Bungalow')}${row('Inside', `${look[0].toUpperCase()}${look.slice(1)} colours`)}${row('Now', says(h))}${h.state === 'sale' ? row('Price', h.price ? `<b>${esc(h.price)}</b>` : 'To come') : ''}</dl>
           ${mintra ? `<button type="button" class="mk-btn is-main" data-homes-mintra>${mintra} ↗</button>` : ''}
           <button type="button" class="mk-btn" data-homes-go>Take me there</button>
           <p class="homes-note" role="status">${esc(note)}</p>
@@ -86,7 +86,7 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
 
   function paint() {
     const h = homes.find((x) => x.n === looking);
-    page.innerHTML = `<p class="homes-preview"><b>Preview</b> Prices and owners are made up</p>
+    page.innerHTML = `<p class="homes-preview"><b>Preview</b> Owners are made up, prices to come</p>
       <div class="set-tabs" role="group" aria-label="${HOMES_NAME}">${(Object.keys(SECTIONS) as Section[]).map((s) => `<button type="button" data-homes-section="${s}" aria-pressed="${s === section}">${SECTIONS[s]}</button>`).join('')}</div>
       ${h ? oneHome(h) : section === 'homes' ? list(homes) : section === 'yours' ? yours() : how()}`;
   }
@@ -154,10 +154,11 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   });
 
   return {
-    /** Shown in the hub, which is open: from the list's top */
-    open() {
+    /** Shown in the hub, which is open: from the list's top, or at the home of this number */
+    open(n?: number) {
       tab.click();
       pick('homes');
+      if (n) look(n);
     },
   };
 }

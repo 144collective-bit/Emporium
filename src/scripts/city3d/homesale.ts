@@ -26,21 +26,24 @@ export type SaleState = keyof typeof SAYS;
 /** The button to a home's own page on Mintra, by what it says; the rest have none */
 export const MINTRA: Partial<Record<SaleState, string>> = { sale: 'Buy on Mintra', auction: 'See it on Mintra', ask: 'See it on Mintra', yours: 'Sell on Mintra' };
 
+/** What a home for sale says before it has a price */
+export const TO_COME = 'Price to come';
+
 export interface Listing {
   state: SaleState;
-  /** As it's listed, in its own coin; only when it's for sale */
+  /** As it's listed, in its own coin; only when it's for sale (none yet: `TO_COME`) */
   price?: string;
 }
 export const PREVIEW: Readonly<Record<string, Listing>> = {
-  'bungalow-14': { state: 'sale', price: '000,000 PLS' },
+  'bungalow-14': { state: 'sale' },
   'bungalow-3': { state: 'yours' },
   'bungalow-10': { state: 'owned' },
   'bungalow-0': { state: 'owned' },
-  'bungalow-15': { state: 'sale', price: '00,000,000 PLS' },
+  'bungalow-15': { state: 'sale' },
   'bungalow-11': { state: 'auction' },
-  'bungalow-9': { state: 'sale', price: '000,000 PLS' },
+  'bungalow-9': { state: 'sale' },
   'bungalow-12': { state: 'ask' },
-  'bungalow-7': { state: 'sale', price: '0,000,000 PLS' },
+  'bungalow-7': { state: 'sale' },
 };
 
 export interface HomeForSale extends Listing {
