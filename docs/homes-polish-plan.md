@@ -1,7 +1,7 @@
 # The homes' office and show home: a polish round
 
 > The deeds experiment's branch only ([estate-agent-plan](estate-agent-plan.md)). The owner's "Plan the small polish round. But make it extensive",
-> 2026-12-31. **A plan: nothing here is built.** No new places, no prices, no links; none of it touches the NFTs' linking.
+> 2026-12-31; built the same day, on the owner's "Build all six parts with your picks". No new places, no prices, no links; none of it touches the NFTs' linking.
 
 ## Looked at first (the live site, 2026-12-31, on a phone's screen and a wide one)
 

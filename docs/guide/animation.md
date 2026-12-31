@@ -158,7 +158,9 @@ keep it up to date when what it describes changes.
   spine's lean, the arms where `arms` is set, laid on the capture's bones
   at the bake, `overlay()`): the `wait` row (the second captured idle with
   a look both ways, `kerbLook()` / `KERB_LOOK` in pedestrians.ts; a walker
-  at a kerb faces across and plays it from the moment they stopped) and
+  at a kerb faces across and plays it from the moment they stopped), the
+  `nod` row (that same idle, a nod over it twice a loop, `nodding()`: Marnie's
+  in the homes' office, put on and taken off without a jump) and
   the `hurry` row (the captured walk with the chest forward, the head down
   and the arms held in, `HURRY`; from `HURRY_RAIN`, `hurrying()`, every
   walker's walk). The brisk crossing step stays the walk at `CROSS_PACE`

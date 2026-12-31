@@ -17,6 +17,8 @@ export const ABOUT = 'Same rooms in every home';
 
 /** The chart on the front wall between the window and the door: its middle along it and up, its size; a column a scheme, the first on the left */
 export const CHART = { z: 0.2, y: 0.86, w: 1, h: 0.5 } as const;
+/** What of its height a column has, under the heading across the top (scripts/homethumbs.mjs: 80 to 510 of 512) */
+export const COLUMN = { h: (430 / 512) * CHART.h, y: CHART.y - (39 / 512) * CHART.h } as const;
 /** A column's middle along the wall */
 export const chartAt = (i: number) => CHART.z - CHART.w / 2 + ((i + 0.5) * CHART.w) / LOOK_IDS.length;
 

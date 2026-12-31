@@ -106,13 +106,21 @@ keep it up to date when what it describes changes.
   phones: `npm run homethumbs`), `office-ui.ts` the door, the prompts and the way out, through the homes' own fade and camera
   (`deed-ui.ts` `enter()`). `roompaint.ts` is the painting it shares with the homes' rooms. Safe as a home is, but anyone can go in,
   so the server keeps out whoever's in a fight (`PVP.hideAfter`) and protects whoever comes out (`cameOut()`); the page only says so
-  (`multiplayer.ts` `fighting`).
+  (`multiplayer.ts` `fighting`). Marnie turns to whoever's near the desk (`agentFaces()`), nods (the crowd's `nod` row) and has a line for
+  what he's done, once a visit (`visitLines()`, 50 letters at most, so one line on a phone). The picture he's looking at has a gold frame.
 - **The show home** (the same plan's step 2d): `showhome.ts` its paint chart, what he's looking at on it (`chartLookedAt()`) and its
   prompts; `showhome3d.ts` the chart, drawn (its picture `homes-chart.webp`, from the homes' cards: `npm run homethumbs`); the rooms are the
-  homes' own (`deedroom3d.ts`, painted with `wear()`). It stands behind the office underground (`SHOW_MID`), drawn one at a time with it, and
+  homes' own (`deedroom3d.ts`, painted with `wear()`; stood in it, softly: only the colours of its corners change, over `PAINTING`).
+  **See inside** on a home's page in the menu goes there in that home's colours from the office; from anywhere else it marks the way to
+  the office and keeps them for when he gets there (`office-ui.ts` `wanted`). It stands behind the office underground (`SHOW_MID`), drawn one at a time with it, and
   walked as one with it (`bothRooms()`), so the fade between them changes nothing under his feet. `homeInside()` says `homes:show`
   there, so who's in one isn't seen in the other; the server has both as one safe place (`officeHas()`), so going between them is
   neither coming out nor going in.
+- **The screen in one of these rooms, or a deed's home** (`roomscreen.ts`, `docs/homes-polish-plan.md`): the root's class `in-room`. The
+  health, the gun slots, Guard, the gun's buttons and the grenades go (`homes.css`; only the screen's, the server's rule is its own), the
+  prompt comes down over the touch buttons (`--pr-low`), and messages sit under the tick and the View button. The controls card waits
+  till he's outside (`walk.ts` `cardFrame()`, `inSealed()`). The doors make the house door's sound (`rideTo()`'s last argument), and the
+  street's as quiet as in Degen's house (`index.ts`, the ambience's `home`).
 - **The hub's top line** (`hubLine()`, `netparts.ts`): "Paused" in the solo city; in a city with others "Online: you can still be hit", or
   "safe in here" in a home a deed opens. Nothing pauses for the others while a menu's open.
 - **On the homes' Workers alone** (`emporium-estate`, `emporium-test`) a player logged in with a wallet may type a screen name, nobody else's

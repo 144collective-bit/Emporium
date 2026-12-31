@@ -8,7 +8,7 @@ import { ROOM } from './deedroom';
 import type { LookId } from './deedlooks';
 import { lit } from './kit';
 import { frameOf, paint, shade } from './roompaint';
-import { CHART, chartAt, LOOK_IDS } from './showhome';
+import { CHART, chartAt, COLUMN, LOOK_IDS } from './showhome';
 
 export { createDeedRoom } from './deedroom3d';
 
@@ -23,14 +23,14 @@ export function createChart() {
   const gold = lit(new THREE.MeshBasicMaterial({ vertexColors: true }), 0.95, 0.9);
   const bar = new THREE.Mesh(paint(new THREE.BoxGeometry(0.02, 0.025, CHART.w / LOOK_IDS.length - 0.02), '#e2ad3b', shade), gold);
   // (inside its column, so it's clear of the bar)
-  const frame = new THREE.Mesh(frameOf(CHART.w / LOOK_IDS.length - 0.036, CHART.h - 0.036, 0.018, '#e2ad3b'), gold);
+  const frame = new THREE.Mesh(frameOf(CHART.w / LOOK_IDS.length - 0.036, COLUMN.h - 0.036, 0.018, '#e2ad3b'), gold);
   frame.visible = false;
   g.add(board, bar, frame);
   return {
     g,
     /** The scheme he's looking at, framed, or none */
     seen(id: LookId | null) {
-      if ((frame.visible = !!id)) frame.position.set(ROOM.x - 0.016, CHART.y, chartAt(LOOK_IDS.indexOf(id!)));
+      if ((frame.visible = !!id)) frame.position.set(ROOM.x - 0.016, COLUMN.y, chartAt(LOOK_IDS.indexOf(id!)));
     },
     now: (id: LookId) => void bar.position.set(ROOM.x - 0.012, CHART.y - CHART.h / 2 - 0.02, chartAt(LOOK_IDS.indexOf(id))),
   };
