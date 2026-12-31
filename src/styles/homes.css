@@ -79,6 +79,14 @@
   color: var(--m-text);
 }
 
+.homes-only {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
 .homes-back {
   justify-self: start;
 }

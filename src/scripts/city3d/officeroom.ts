@@ -12,7 +12,7 @@ import { SLAB } from './groundheight';
 import { OFFICE, officeAt } from './homeoffice';
 import type { SealedRect, SealedSeat } from './sealed';
 import type { SealedRoom } from './sealedroom';
-import { OFFICE_ID, OFFICE_MID as MID, OFFICE_ROOM as ROOM } from './officerect';
+import { OFFICE_MID as MID, OFFICE_ROOM as ROOM } from './officerect';
 
 /** Its door's half width and height; how far in the prompt stands, and where he comes in */
 export const DOOR = { half: 0.36, h: 1.2, prompt: 0.35, stand: 1.5 } as const;
@@ -47,7 +47,7 @@ export const DESK = { rect: [-2.1, 1.05, -0.7, 1.45] as SealedRect, h: 0.42 } as
 export const AGENT = { name: 'Marnie Lark', x: -1.4, z: 1.88 } as const;
 /** What Marnie says as he comes in, one a visit, and when a home's picked on the model */
 export const MARNIE = {
-  hello: ["Have a look round. They're all on the walls.", "Pick one on the table and I'll mark the way.", 'Same rooms in every one. It\'s the colours that change.', 'Take your time. Nobody can touch you in here.'],
+  hello: ["Have a look round. They're all on the walls.", "Pick one on the table and I'll mark the way.", 'Same rooms in every one. It\'s the colours that change.', 'Take your time. Nobody can touch you in here.', 'The show home\'s through the back.'],
   marked: "It's marked on your map.",
 } as const;
 export const says = (line: string) => `${AGENT.name} · ${line}`;
@@ -90,6 +90,12 @@ export const comingOut = () => {
   return { x, z, y: 0, yaw: Math.atan2(-OFFICE.face[0], -OFFICE.face[1]) };
 };
 
+/** The show home's door in the wall across from the front one, between the model and the desk (showhome.ts): its middle, half width and height */
+export const SHOW_DOOR = { x: 0.15, half: 0.34, h: 1.12 } as const;
+/** Back from the show home: by its door, looking up the room */
+export const comingBack = () => ({ x: MID[0] + SHOW_DOOR.x, z: MID[1] + ROOM.z - 0.95, y: ROOM.floor - SLAB, yaw: 0 });
+
+export const SHOW_IN = 'homes:show:in';
 export const OUT_ID = 'homes:out';
 export const DESK_ID = 'homes:desk';
 export const PIN_ID = 'homes:pin:';
@@ -102,7 +108,7 @@ interface P3 {
 /** What he's looking at, stood near it: a home's picture on the wall, or the house nearest his gaze on the model (the home's place in the list, from 0); or null */
 export function lookedAt(p: P3, eye: P3, to: P3, homes: readonly DeedDoor[]): { on: 'wall' | 'model'; i: number } | null {
   const [px, pz] = [p.x - MID[0], p.z - MID[1]];
-  if (Math.hypot(px, pz + ROOM.z - DOOR.prompt) < 0.6) return null;
+  if (Math.hypot(px, pz + ROOM.z - DOOR.prompt) < 0.6 || Math.hypot(px - SHOW_DOOR.x, pz - ROOM.z + 0.3) < 0.5) return null;
   const [ex, ey, ez] = [eye.x - MID[0], eye.y - ROOM.floor, eye.z - MID[1]];
   const [x0, z0, x1, z1] = TABLE.rect;
   if (to.y < 0.15 && Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1)) < 0.75) {
@@ -136,11 +142,9 @@ export function lookedAt(p: P3, eye: P3, to: P3, homes: readonly DeedDoor[]): { 
   return near.up < 0.6 && near.along < 0.5 ? { on: 'wall', i: near.q.i } : null;
 }
 
-/** Its prompts where nothing's looked at: the way out, and the desk */
+/** Its prompts where nothing's looked at: the way out, the desk, the show home */
 export const officePrompts = () => [
   { id: OUT_ID, x: MID[0], z: MID[1] - ROOM.z + DOOR.prompt, label: 'Go out' },
   { id: DESK_ID, x: MID[0] + AGENT.x, z: MID[1] + DESK.rect[1] - 0.3, label: 'See all homes' },
+  { id: SHOW_IN, x: MID[0] + SHOW_DOOR.x, z: MID[1] + ROOM.z - 0.3, label: 'Show home' },
 ];
-
-/** Is he in it? */
-export const inOffice = (inside: string | null) => inside === OFFICE_ID;

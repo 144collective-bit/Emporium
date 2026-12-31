@@ -7,6 +7,7 @@ import type * as THREE from 'three';
 import type { Account } from './account';
 import type { AccountHooks, AccountUI } from './account-ui';
 import { createDeeds, type DeedDeps, type Deeds } from './deed-ui';
+import type { LookId } from './deedlooks';
 import { BOARD, CARD_ID, cardHome, cardLookedAt, cardSpots, OFFICE, officeAt, OFFICE_DOOR, OFFICE_PLACE, OFFICE_TURN, STREET_UP } from './homeoffice';
 import { homesNow } from './homesale';
 import { hubHooks } from './hubhooks';
@@ -41,9 +42,9 @@ export interface NetPartsDeps {
 }
 
 /** The homes menu (homes-ui.ts): its button on the hub's Map tab, under the world map's, and what opens it from the office's window and inside it */
-function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast'>) {
+function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast'> & { seeInside(home: string): boolean }) {
   const hub = root.querySelector<HTMLElement>('[data-hub]')!;
-  const load = lazy(() => import('./homes-ui').then((m) => m.createHomesMenu(hub, { waypoint: (at, name) => hubHooks.map?.pin(at, name) })), 'the homes');
+  const load = lazy(() => import('./homes-ui').then((m) => m.createHomesMenu(hub, { waypoint: (at, name) => hubHooks.map?.pin(at, name), seeInside: d.seeInside })), 'the homes');
   const b = document.createElement('button');
   Object.assign(b, { type: 'button', className: 'mk-btn hub-wide hub-3d', textContent: 'Endswood Homes' });
   b.dataset.homesOpen = '';
@@ -56,12 +57,12 @@ function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast'>) {
   // (the hub may have been closed while it loaded)
   b.addEventListener('click', () => ask((m) => !hub.hidden && m.open()));
   hub.querySelector('[data-worldmap-open]')!.after(b);
-  /** At the office: the hub opened on it, or on one home (its number), if he's `still` there */
-  return (still: () => boolean, n?: number) =>
+  /** At the office: the hub opened on it, on one home (its number) or on the homes in a scheme, if he's `still` there */
+  return (still: () => boolean, n?: number, look?: LookId) =>
     ask((m) => {
       if (!hub.hidden || !still()) return;
       root.querySelector<HTMLElement>('[data-hub-open]')!.click();
-      m.open(n);
+      m.open(n, look);
     });
 }
 
@@ -129,8 +130,13 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         at: () => walk.position,
         still,
       });
-      const office = createOffice({ ...door, camera, low, at: () => walk.position, still, fighting: () => mp.fighting }, deeds.enter);
-      const openHomes = putHomes(root, door);
+      const office = createOffice({ ...door, camera, low, at: () => walk.position, still, fighting: () => mp.fighting, inColours: (look) => menuHere(0, look) }, deeds.enter);
+      const openHomes = putHomes(root, { ...door, seeInside: office.seeInside });
+      /** The menu opened where he stands */
+      const menuHere = (n: number, look?: LookId) => {
+        const from = { ...walk.position };
+        openHomes(() => still(from), n, look);
+      };
       const cards = officeWindow(scene);
       const line = hubLine(root);
       return {
@@ -141,8 +147,7 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
           use(id: string) {
             const n = cardHome(id);
             if (id !== DESK_ID && !n) return office.use(id) || deeds.use(id);
-            const from = { ...walk.position };
-            openHomes(() => still(from), n);
+            menuHere(n);
             return true;
           },
           frame(on: boolean) {

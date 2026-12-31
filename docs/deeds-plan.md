@@ -419,4 +419,4 @@ its holder; visitors by invitation.
   step 2b), for `multiplayer` and `emporium-estate` with the office. Deployed the same day; checked live on a phone's screen: the office's
   door, two window cards and their pages, the labels ("safe in here" inside 10 Gate Lane), still online.
 - 2026-12-31: the owner: "Build round 2 with your picks once round 1 is live", then "Build round 3 with your picks straight after round 2".
-  The office's inside built ([estate-agent-plan](estate-agent-plan.md) step 2c). Not deployed.
+  The office's inside, then the show home behind it, built ([estate-agent-plan](estate-agent-plan.md) steps 2c and 2d). Not deployed.

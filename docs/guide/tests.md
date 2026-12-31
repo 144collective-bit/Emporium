@@ -164,6 +164,8 @@ keep it up to date when what it describes changes.
 - `tests/officeroom.test.ts` (the same branch, docs/estate-agent-plan.md step 2c): the homes' office's inside: clear of every home's
   room, everything in it reached on foot, each home picked by looking at its picture or its house on the model, the way out, and
   that nobody gets in out of a fight and coming out is safe for a moment.
+- `tests/showhome.test.ts` (the same branch, step 2d): the show home: clear of the office and every home, walked as one with the
+  office, one safe place with it, its door clear, the paint chart picked by looking, and its homes the cards' own.
 - `tests/deedroom.test.ts` (the same branch): the server's answer at a home's door, the inside's layout (every room
   reached, the seats, the way out), the room found by where he is, those inside and those in the street kept apart, and
   the page never loading the server's rule or its list of homes; the four colour schemes, four bungalows each and none

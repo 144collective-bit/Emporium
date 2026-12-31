@@ -13,7 +13,7 @@ import { LOOKS, lookOf } from './deedlooks';
 import { OFFICE } from './homeoffice';
 import { fx, glowMat, lit } from './kit';
 import { FIGURE_SCALE } from './figure';
-import { AGENT, DOOR, MODEL, onModel, PICS, pics, TABLE, THINGS, type ThingKind } from './officeroom';
+import { AGENT, DOOR, MODEL, onModel, PICS, pics, SHOW_DOOR, TABLE, THINGS, type ThingKind } from './officeroom';
 import { OFFICE_MID, OFFICE_ROOM as ROOM } from './officerect';
 import { merged, paint, painter, shade, type Parts } from './roompaint';
 import type { SealedRect } from './sealed';
@@ -59,7 +59,8 @@ function shapes(homes: readonly DeedDoor[]) {
     const [d0, d1] = s < 0 ? [-X, -DOOR.half - 0.05] : [DOOR.half + 0.05, X];
     box([d0, 0, -Z, d1, 0.16, -Z + 0.015], C.navy);
   }
-  box([-X, 0, Z - 0.015, X, 0.16, Z], C.navy);
+  box([-X, 0, Z - 0.015, SHOW_DOOR.x - SHOW_DOOR.half - 0.06, 0.16, Z], C.navy);
+  box([SHOW_DOOR.x + SHOW_DOOR.half + 0.06, 0, Z - 0.015, X, 0.16, Z], C.navy);
 
   /* The door from inside, the street's daylight through its glass; a mat */
   const D = DOOR.half;
@@ -68,6 +69,12 @@ function shapes(homes: readonly DeedDoor[]) {
   box([-D + 0.09, 0.42, -Z + 0.045, D - 0.09, DOOR.h - 0.1, -Z + 0.05], '#bfe6ff', lamps, 1);
   box([D - 0.08, 0.5, -Z + 0.045, D - 0.04, 0.66, -Z + 0.07], C.gold);
   box([-D, 0, -Z + 0.12, D, 0.014, -Z + 0.5], C.ink);
+  /* The show home's door in the back wall */
+  const [s0, s1] = [SHOW_DOOR.x - SHOW_DOOR.half, SHOW_DOOR.x + SHOW_DOOR.half];
+  box([s0 - 0.06, 0, Z - 0.03, s1 + 0.06, SHOW_DOOR.h + 0.06, Z], C.gold);
+  box([s0, 0.01, Z - 0.045, s1, SHOW_DOOR.h, Z - 0.03], C.pink);
+  for (const [a, b] of [[0.1, 0.46], [0.56, 0.68]]) box([s0 + 0.1, a, Z - 0.052, s1 - 0.1, b, Z - 0.045], '#c43f7b');
+  box([s0 + 0.05, 0.52, Z - 0.07, s0 + 0.09, 0.56, Z - 0.045], C.gold);
   // A runner down the middle, from the mat to the desk's end of the room
   box([-0.4, 0, -Z + 0.62, 0.4, 0.012, 1.7], C.blue);
   box([-0.33, 0.012, -Z + 0.69, 0.33, 0.017, 1.63], C.cream);
@@ -175,9 +182,11 @@ function pictures() {
   }
   const S = 1728 / 2048;
   sheet(1.9, 1.9 * (320 / 1024), [0, S, 0.5, 1]).translate(1.6, 0.86, -Z + 0.012);
-  sheet(1.5, 1.5 * (160 / 1024), [0.5, S, 1, S + 80 / 1024]).rotateY(Math.PI).translate(0, 1.2, Z - 0.012);
+  sheet(1.25, 1.25 * (160 / 1024), [0.5, S, 1, S + 80 / 1024]).rotateY(Math.PI).translate(SHOW_DOOR.x, 1.36, Z - 0.012);
+  // (on the show home's door)
+  sheet(0.5, 0.5 * (160 / 384), [0.5 + 640 / 2048, S + 80 / 1024, 1, 1]).rotateY(Math.PI).translate(SHOW_DOOR.x, 0.86, Z - 0.051);
   // (along the table's front)
-  sheet(0.84, 0.84 * (160 / 1024), [0.5, S + 80 / 1024, 1, 1]).rotateY(Math.PI).translate((TABLE.rect[0] + TABLE.rect[2]) / 2, TABLE.h - 0.072, TABLE.rect[1] - 0.006);
+  sheet(0.52, 0.52 / 4, [0.5, S + 80 / 1024, 0.5 + 640 / 2048, 1]).rotateY(Math.PI).translate((TABLE.rect[0] + TABLE.rect[2]) / 2, TABLE.h - 0.072, TABLE.rect[1] - 0.006);
   return merged(list);
 }
 

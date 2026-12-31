@@ -11,8 +11,8 @@ import { addressOf, DEED_DOORS, deedDoor, deedPrompts, goingIn, goingOut, IN, ty
 import { lookOf } from './deedlooks';
 import { ROOM, roomAt } from './deedroom';
 import { lazy } from './lazy';
-import { inSealed, setSealed } from './sealed';
-import { sealRoom, type SealedRoom } from './sealedroom';
+import { inSealed, setSealed, type Sealed } from './sealed';
+import { sealRoom } from './sealedroom';
 
 type Spot = { x: number; y: number; z: number };
 export interface DeedDeps {
@@ -65,11 +65,11 @@ export function createDeeds(d: DeedDeps) {
     return room.g;
   }
   /** Into a room under the ground: its drawing `g`, its walls, and where the fade puts him in it */
-  function enter(g: THREE.Group, walls: SealedRoom, to: { x: number; z: number; y: number; yaw: number }, arrived: string) {
+  function enter(g: THREE.Group, walls: Sealed, to: { x: number; z: number; y: number; yaw: number }, arrived: string) {
     if (drawn && drawn !== g) drawn.visible = false;
     if (!g.parent) d.scene.add(g);
     drawn = g;
-    setSealed(sealRoom(walls));
+    setSealed(walls);
     d.go(to, arrived);
   }
 
@@ -118,7 +118,7 @@ export function createDeeds(d: DeedDeps) {
       const g = await roomFor(door.home).catch(() => null);
       if (!g || !d.still(from)) return;
       g.position.set(door.mid[0], ROOM.floor, door.mid[1]);
-      enter(g, roomAt(door.mid), goingIn(door), `Your home · ${addressOf(door)}`);
+      enter(g, sealRoom(roomAt(door.mid)), goingIn(door), `Your home · ${addressOf(door)}`);
     } finally {
       asking = false;
     }

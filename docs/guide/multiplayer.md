@@ -107,6 +107,12 @@ keep it up to date when what it describes changes.
   (`deed-ui.ts` `enter()`). `roompaint.ts` is the painting it shares with the homes' rooms. Safe as a home is, but anyone can go in,
   so the server keeps out whoever's in a fight (`PVP.hideAfter`) and protects whoever comes out (`cameOut()`); the page only says so
   (`multiplayer.ts` `fighting`).
+- **The show home** (the same plan's step 2d): `showhome.ts` its paint chart, what he's looking at on it (`chartLookedAt()`) and its
+  prompts; `showhome3d.ts` the chart, drawn (its picture `homes-chart.webp`, from the homes' cards: `npm run homethumbs`); the rooms are the
+  homes' own (`deedroom3d.ts`, painted with `wear()`). It stands behind the office underground (`SHOW_MID`), drawn one at a time with it, and
+  walked as one with it (`bothRooms()`), so the fade between them changes nothing under his feet. `homeInside()` says `homes:show`
+  there, so who's in one isn't seen in the other; the server has both as one safe place (`officeHas()`), so going between them is
+  neither coming out nor going in.
 - **The hub's top line** (`hubLine()`, `netparts.ts`): "Paused" in the solo city; in a city with others "Online: you can still be hit", or
   "safe in here" in a home a deed opens. Nothing pauses for the others while a menu's open.
 - **On the homes' Workers alone** (`emporium-estate`, `emporium-test`) a player logged in with a wallet may type a screen name, nobody else's

@@ -9,7 +9,7 @@
  *   they'll do. **Take me there** is real: a waypoint at the home's gate.
  */
 import { addressOf, type DeedDoor } from './deeddoors';
-import { lookOf } from './deedlooks';
+import { lookOf, type LookId } from './deedlooks';
 import { homesNow, MINTRA, PREVIEW, SAYS, TO_COME, type HomeForSale } from './homesale';
 import { esc } from './ui';
 
@@ -29,7 +29,7 @@ const HOW: readonly [string, string][] = [
 const SMALL_PRINT = "18 or over. Sold on Mintra, not in the game. It's one place in an experimental game that may change or end.";
 const WALLET = 'We only read which homes your wallet holds. We never ask it for a payment.';
 
-export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number; z: number }, name: string): void }) {
+export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number; z: number }, name: string): void; seeInside(home: string): boolean }) {
   const tab = document.createElement('button');
   Object.assign(tab, { type: 'button', hidden: true, textContent: HOMES_NAME });
   tab.dataset.tab = 'homes';
@@ -49,6 +49,8 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   /** The home looked at, by its number, and how far down the list you were */
   let looking: number | null = null;
   let was = 0;
+  /** Only the homes in this scheme, from the show home's chart */
+  let only: LookId | null = null;
   /** What a button that isn't ready says */
   let note = '';
 
@@ -69,12 +71,17 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
           <h3 class="homes-name" tabindex="-1">${h.door.no} ${esc(h.door.street)}</h3>
           <dl class="homes-facts">${row('Area', 'Endswood')}${row('Type', 'Bungalow')}${row('Inside', `${look[0].toUpperCase()}${look.slice(1)} colours`)}${row('Now', says(h))}${h.state === 'sale' ? row('Price', h.price ? `<b>${esc(h.price)}</b>` : 'To come') : ''}</dl>
           ${mintra ? `<button type="button" class="mk-btn is-main" data-homes-mintra>${mintra} ↗</button>` : ''}
+          <button type="button" class="mk-btn" data-homes-inside>See inside</button>
           <button type="button" class="mk-btn" data-homes-go>Take me there</button>
           <p class="homes-note" role="status">${esc(note)}</p>
           ${h.state === 'sale' || h.state === 'ask' ? `<p class="hub-text">${SMALL_PRINT}</p>` : ''}
         </div>
       </div>`;
   }
+  const shown = () =>
+    only
+      ? `<p class="homes-only"><span>In ${only[0].toUpperCase()}${only.slice(1)} colours</span><button type="button" class="mk-btn is-small" data-homes-all>All homes</button></p>${list(homes.filter((h) => lookOf(h.door.home) === only))}`
+      : list(homes);
   const yours = () => {
     const mine = homes.filter((h) => h.state === 'yours');
     return `${mine.length ? list(mine) : '<p class="hub-text">No homes yet</p>'}
@@ -88,10 +95,11 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     const h = homes.find((x) => x.n === looking);
     page.innerHTML = `<p class="homes-preview"><b>Preview</b> Owners are made up, prices to come</p>
       <div class="set-tabs" role="group" aria-label="${HOMES_NAME}">${(Object.keys(SECTIONS) as Section[]).map((s) => `<button type="button" data-homes-section="${s}" aria-pressed="${s === section}">${SECTIONS[s]}</button>`).join('')}</div>
-      ${h ? oneHome(h) : section === 'homes' ? list(homes) : section === 'yours' ? yours() : how()}`;
+      ${h ? oneHome(h) : section === 'homes' ? shown() : section === 'yours' ? yours() : how()}`;
   }
   const focus = (sel: string) => page.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
-  function pick(s: Section) {
+  function pick(s: Section, just: LookId | null = null) {
+    only = just;
     section = s;
     looking = null;
     note = '';
@@ -135,7 +143,11 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     else if ('homesBack' in b.dataset) back();
     else if ('homesBought' in b.dataset) say('Preview: this will check your wallet again', '[data-homes-bought]');
     else if ('homesMintra' in b.dataset) say("Preview: this will open the home's own page on Mintra", '[data-homes-mintra]');
-    else if ('homesGo' in b.dataset && h) {
+    else if ('homesAll' in b.dataset) pick('homes');
+    else if ('homesInside' in b.dataset && h) {
+      if (d.seeInside(h.door.home)) hub.querySelector<HTMLElement>('[data-hub-close]')!.click();
+      else say('The show home is at our office on the High Road', '[data-homes-inside]');
+    } else if ('homesGo' in b.dataset && h) {
       hub.querySelector<HTMLElement>('[data-hub-close]')!.click();
       d.waypoint(gate(h.door), addressOf(h.door));
     }
@@ -154,10 +166,10 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   });
 
   return {
-    /** Shown in the hub, which is open: from the list's top, or at the home of this number */
-    open(n?: number) {
+    /** Shown in the hub, which is open: from the list's top, or at the home of this number, or the homes in a scheme */
+    open(n?: number, just?: LookId) {
       tab.click();
-      pick('homes');
+      pick('homes', just);
       if (n) look(n);
     },
   };
