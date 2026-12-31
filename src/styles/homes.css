@@ -59,23 +59,19 @@
   font-size: 13px;
   line-height: 1.25;
 }
-.homes-card small {
-  overflow-wrap: anywhere;
-  font: 400 11.5px/1.3 var(--font-mono);
-}
 .homes-says {
   color: var(--m-dim);
   font: 700 11px/1.2 var(--font-pixel);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.homes-says[data-says="sale"] {
+.homes-says[data-says="free"] {
   color: var(--m-go);
 }
 .homes-says[data-says="yours"] {
   color: var(--m-coin);
 }
-.homes-says:is([data-says="auction"], [data-says="ask"]) {
+.homes-says:is([data-says="held"], [data-says="contract"]) {
   color: var(--m-text);
 }
 

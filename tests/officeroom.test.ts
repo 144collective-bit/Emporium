@@ -20,7 +20,7 @@ import { SOLIDS } from '../src/scripts/city3d/solids';
 const R = 0.17; // walk.ts RADIUS
 const [MX, MZ] = OFFICE_MID;
 const IN = comingIn();
-const HOMES = homesNow({}).map((h) => h.door);
+const HOMES = homesNow().map((h) => h.door);
 const walls = sealRoom(officeRoom());
 const EYE = 0.77;
 

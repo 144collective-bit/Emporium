@@ -5,7 +5,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { doorState, type Deed } from '../../src/scripts/net/deeds';
-import type { DoorState } from '../../src/scripts/net/door';
+import type { DoorState, Stands } from '../../src/scripts/net/door';
 import { createReader } from './chain';
 import { createHolders } from './holders';
 import type { Env } from './index';
@@ -27,6 +27,14 @@ export class Deeds extends DurableObject<Env> {
     if (!who) return 'login';
     const got = await this.holderOf(deed, who);
     return got && doorState(got, who);
+  }
+
+  /** How it stands, for the menu: said to anybody, `yours` only to the login that holds it. `out`: that login isn't one any more */
+  async stands(deed: Deed, token: string | null, from: string): Promise<{ state: Stands | null; out: boolean } | 'slow'> {
+    if (this.often(from)) return 'slow';
+    const who = token ? await this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName('main')).check(token) : null;
+    const got = await this.holderOf(deed, who ?? '');
+    return { state: got && doorState(got, who ?? ''), out: !!token && !who };
   }
 
   private often(from: string) {

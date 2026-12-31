@@ -6,7 +6,7 @@
  * out never asks anything.
  */
 import * as THREE from 'three';
-import { DOOR_SAYS, pretendName, readAnswer, type DoorState } from '../net/door';
+import { DOOR_SAYS, pretendName, readAnswer, readHomes, type DoorState, type HomesAnswer } from '../net/door';
 import { addressOf, DEED_DOORS, deedDoor, deedPrompts, goingIn, goingOut, IN, type DeedDoor } from './deeddoors';
 import { lookOf } from './deedlooks';
 import { ROOM, roomAt } from './deedroom';
@@ -90,18 +90,19 @@ export function createDeeds(d: DeedDeps) {
     }
   }
 
-  async function ask(home: string): Promise<DoorState | null> {
+  /** A question to the server, with who's asking: `read` of its answer, or null. `out`: the answer says that login's over */
+  async function get<T>(path: string, q: Record<string, string>, read: (v: unknown) => T | null, out: (a: T) => boolean): Promise<T | null> {
     try {
-      const q = new URLSearchParams({ home, ...(who ? { as: who } : {}) });
       const token = d.login();
-      const res = await fetch(`${base}/deeds/door?${q}`, { signal: AbortSignal.timeout(WAIT), ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) });
-      const state = res.ok ? readAnswer(await res.json(), home) : null;
-      if (state === 'login' && token && token === d.login()) d.loggedOut();
-      return state;
+      const res = await fetch(`${base}/deeds/${path}?${new URLSearchParams({ ...q, ...(who ? { as: who } : {}) })}`, { signal: AbortSignal.timeout(WAIT), ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) });
+      const a = res.ok ? read(await res.json()) : null;
+      if (a !== null && out(a) && token && token === d.login()) d.loggedOut();
+      return a;
     } catch {
       return null;
     }
   }
+  const ask = (home: string) => get<DoorState>('door', { home }, (v) => readAnswer(v, home), (a) => a === 'login');
 
   async function knock(door: DeedDoor) {
     const shut = d.shut();
@@ -129,6 +130,8 @@ export function createDeeds(d: DeedDeps) {
 
   return {
     enter,
+    /** How all the homes stand, for the menu; null: can't say */
+    homes: () => (d.online() ? get<HomesAnswer>('homes', {}, readHomes, (a) => a.out === true) : Promise.resolve(null)),
     prompts: () => {
       const p = d.at();
       return deedPrompts(p.x, p.z, p.y);

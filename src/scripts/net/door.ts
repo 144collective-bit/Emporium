@@ -25,3 +25,22 @@ export function readAnswer(v: unknown, home: string): DoorState | null {
   const a = v as Partial<DoorAnswer> | null;
   return a && typeof a === 'object' && a.home === home && typeof a.state === 'string' && (a.state === 'yours' || Object.hasOwn(DOOR_SAYS, a.state)) ? a.state : null;
 }
+
+/** How a home stands, to whoever's asking: a door's words, but nobody has to log in to be told whether one's taken */
+export type Stands = Exclude<DoorState, 'login'>;
+const STANDS: readonly unknown[] = ['yours', 'held', 'free', 'contract'] satisfies Stands[];
+/** Every home with a door at once, for the menu: never whose any is. One left out couldn't be checked */
+export interface HomesAnswer {
+  homes: Record<string, Stands>;
+  /** Some of the holders are made up, for trying (`DEEDS_PRETEND`) */
+  pretend: boolean;
+  /** The login sent is no longer one the server knows */
+  out?: true;
+}
+/** The answer as the page may trust it: words it knows, for homes named like homes; what isn't is left out, and null is no answer */
+export function readHomes(v: unknown): HomesAnswer | null {
+  const a = v as Partial<HomesAnswer> | null;
+  if (!a || typeof a !== 'object' || !a.homes || typeof a.homes !== 'object' || Array.isArray(a.homes)) return null;
+  const homes = Object.fromEntries(Object.entries(a.homes).filter(([id, s]) => /^[a-z]+-[0-9]+$/.test(id) && STANDS.includes(s)));
+  return { homes, pretend: a.pretend !== false, ...(a.out === true ? { out: true as const } : {}) };
+}

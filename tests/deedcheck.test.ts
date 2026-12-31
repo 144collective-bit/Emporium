@@ -197,6 +197,12 @@ test("a node a little behind can't bring the old holder back", async () => {
   assert.equal(await k.door(ANN), 'yours', 'sold back since: a newer block says so');
 });
 
+test('asked with no login, as the menu may, a home is taken, nobody\'s or in a contract, and never yours', () => {
+  assert.equal(doorState({ holder: null }, ''), 'free');
+  assert.equal(doorState({ holder: ANN }, ''), 'held');
+  assert.equal(doorState({ holder: CONTRACT, contract: true }, ''), 'contract');
+});
+
 test('the door: open to its holder alone, and every other word has its own line', () => {
   assert.equal(doorState({ holder: ANN }, ANN), 'yours');
   assert.equal(doorState({ holder: CONTRACT, contract: true }, CONTRACT), 'yours', 'a wallet that is a contract, if one ever logs in');

@@ -25,7 +25,7 @@ PLACES.push(OFFICE_PLACE);
 PLACE_IDS.push(OFFICE_PLACE.id);
 
 /** What the city asks of the homes' doors and the office's (index.ts) */
-export type Doors = Omit<Deeds, 'enter'>;
+export type Doors = Omit<Deeds, 'enter' | 'homes'>;
 
 export interface NetPartsDeps {
   scene: THREE.Scene;
@@ -43,9 +43,9 @@ export interface NetPartsDeps {
 }
 
 /** The homes menu (homes-ui.ts): its button on the hub's Map tab, under the world map's, and what opens it from the office's window and inside it */
-function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast'> & { seeInside(home: string): boolean }) {
+function putHomes(root: HTMLElement, d: Pick<DeedDeps, 'shut' | 'toast' | 'online' | 'login'> & { seeInside(home: string): boolean; homes: Deeds['homes'] }) {
   const hub = root.querySelector<HTMLElement>('[data-hub]')!;
-  const load = lazy(() => import('./homes-ui').then((m) => m.createHomesMenu(hub, { waypoint: (at, name) => hubHooks.map?.pin(at, name), seeInside: d.seeInside })), 'the homes');
+  const load = lazy(() => import('./homes-ui').then((m) => m.createHomesMenu(hub, { waypoint: (at, name) => hubHooks.map?.pin(at, name), seeInside: d.seeInside, ask: d.homes, online: d.online, login: d.login })), 'the homes');
   const b = document.createElement('button');
   Object.assign(b, { type: 'button', className: 'mk-btn hub-wide hub-3d', textContent: 'Endswood Homes' });
   b.dataset.homesOpen = '';
@@ -109,7 +109,7 @@ function officePrompt(p: { x: number; y: number; z: number }, camera: THREE.Came
   const e = camera.matrixWorld.elements;
   const i = cardLookedAt(p, { x: e[12], y: e[13], z: e[14] }, { x: -e[8], y: -e[9], z: -e[10] });
   if (i < 0) return OFFICE_DOOR;
-  const h = homesNow({})[i];
+  const h = homesNow()[i];
   return { id: CARD_ID + h.n, x: p.x, z: p.z, label: `${h.door.no} ${h.door.street}` };
 }
 
@@ -121,13 +121,13 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
     plugIn({ scene, camera, low, sfx, walk, profile, walking, ...door }: NetPartsDeps) {
       const mp = createMultiplayer({ root, scene, camera, low, sfx, walk, combat: walk.combat, profile, online, wallet, opened: () => walking() && walk.releaseMouse() });
       const still = (from: { x: number; y: number; z: number }) => walking() && walk.onFoot && stayedPut(from, walk.position);
+      const who = { online: () => online.on, login: () => wallet.account.token };
       const deeds = createDeeds({
         ...door,
         server,
         scene,
         camera,
-        online: () => online.on,
-        login: () => wallet.account.token,
+        ...who,
         loggedOut: () => wallet.account.expired(),
         at: () => walk.position,
         still,
@@ -140,7 +140,7 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         },
       });
       const office = createOffice({ ...door, brush: () => sfx('brush', 0.8), camera, low, at: () => walk.position, still, me: () => mp.id, fighting: () => mp.fighting, inColours: (look) => menuHere(0, look) }, deeds.enter);
-      const openHomes = putHomes(root, { ...door, seeInside: office.seeInside });
+      const openHomes = putHomes(root, { ...door, ...who, seeInside: office.seeInside, homes: deeds.homes });
       /** The menu opened where he stands */
       const menuHere = (n: number, look?: LookId) => {
         const from = { ...walk.position };

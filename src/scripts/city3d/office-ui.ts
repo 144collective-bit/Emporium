@@ -45,7 +45,7 @@ export interface OfficeDeps {
   inColours(look: LookId): void;
 }
 export function createOffice(d: OfficeDeps, enter: Deeds['enter']) {
-  const homes = homesNow({}).map((h) => h.door);
+  const homes = homesNow().map((h) => h.door);
   const load = lazy(() => import('./officeroom3d'), 'the office');
   const loadShow = lazy(() => import('./showhome3d'), 'the show home');
   let room: ReturnType<typeof import('./officeroom3d').createOfficeRoom> | null = null;

@@ -110,6 +110,11 @@ keep it up to date when what it describes changes.
   what he's done, once a visit (`visitLines()`, 50 letters at most, so one line on a phone). The picture he's looking at has a gold frame.
   Two players through a door together don't land on one spot: `arrivals.ts` `arrive()` gives each their own round it, by their number in
   the city (`mp.id`), clear of the walls. And anybody the camera's inside isn't drawn that frame (`remote.ts`, `onLens()`), as the crowd.
+- **How each home stands in the menu** (`docs/homes-next-plan.md` round 2): `GET /deeds/homes` says all sixteen at once in the doors' own words
+  (`yours`, `held`, `free`, `contract`), never whose; `yours` only to the login that holds it. The made-up ones are `net/deeds.ts`
+  `pretendStands()`, one with a deed `server/src/deeds.ts` `stands()`, kept as long as a door's answer and counted in the same limit. One
+  that couldn't be checked is left out. The page reads it strictly (`net/door.ts` `readHomes()`), asks as the menu opens (not again for
+  `FRESH`), puts it in where it stands (`homes-ui.ts` `fill()`), and says "Can't check now" rather than guess (`homesale.ts` `saysOf()`).
 - **A home's locked front door** opens that home's page in the menu, with the server's reason at the top (`deed-ui.ts` `page`, `netparts.ts`,
   `homes-ui.ts` `door`). Not in a fight (`mp.fighting`), nor with no answer from the server: then it's the message alone.
 - **The show home** (the same plan's step 2d): `showhome.ts` its paint chart, what he's looking at on it (`chartLookedAt()`) and its

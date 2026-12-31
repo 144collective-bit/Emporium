@@ -8,14 +8,15 @@
  *
  * - /auth (HTTP, JSON): logging in with a wallet and its basic profile, see accounts.ts.
  * - GET /deeds/door (JSON): the deeds experiment (docs/deeds-plan.md): does a home's front door open for whoever asks?
+ * - GET /deeds/homes (JSON): how every home with a door stands, for the homes menu: taken or not, never whose
  *   The one with a deed asks PulseChain (deeds.ts), the rest are made up. Only on a Worker with `DEEDS_PRETEND` set
  *   (wrangler.estate.jsonc); nothing on any other.
  * - Everything else: the website itself (static files built into ../dist).
  *
  * Only pages listed in ALLOWED_ORIGINS can connect.
  */
-import { doorAnswer, testDeed } from '../../src/scripts/net/deeds';
-import type { DoorAnswer } from '../../src/scripts/net/door';
+import { doorAnswer, pretendStands, testDeed } from '../../src/scripts/net/deeds';
+import type { DoorAnswer, HomesAnswer } from '../../src/scripts/net/door';
 import { Accounts, bearer } from './accounts';
 import { Boards } from './boards';
 import { Deeds } from './deeds';
@@ -97,8 +98,8 @@ export default {
       out.headers.set('Cache-Control', 'no-store');
       return out;
     }
-    if (url.pathname === '/deeds/door' && env.DEEDS_PRETEND !== undefined) {
-      // Read only, and nothing in it but the door's one word: never who holds the home
+    if ((url.pathname === '/deeds/door' || url.pathname === '/deeds/homes') && env.DEEDS_PRETEND !== undefined) {
+      // Read only, and nothing in it but the doors' own words: never who holds a home
       const origin = req.headers.get('Origin');
       if (origin && !allowed(origin, env)) return new Response('Forbidden', { status: 403 });
       const headers: Record<string, string> = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin', ...(origin ? { 'Access-Control-Allow-Origin': origin } : {}) };
@@ -108,9 +109,18 @@ export default {
       if (req.method !== 'GET') return say({ error: 'Read only' }, 405);
       const deed = testDeed(env.DEEDS_TEST);
       if (deed && (deed === 'unreadable' || !env.DEEDS)) return say({ error: "Can't check right now" }, 503);
+      const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
+      if (url.pathname === '/deeds/homes') {
+        const homes = pretendStands(url.searchParams.get('as'), env.DEEDS_PRETEND, deed?.home);
+        const got = deed && (await env.DEEDS!.get(env.DEEDS!.idFromName('main')).stands(deed, bearer(req.headers.get('Authorization')), ip).catch(() => null));
+        if (got === 'slow') return say({ error: 'Slow down' }, 429);
+        // (one that couldn't be checked is left out: the menu says so)
+        if (deed && got?.state) homes[deed.home] = got.state;
+        return say({ homes, pretend: env.DEEDS_PRETEND.trim() !== '', ...(got?.out ? { out: true as const } : {}) } satisfies HomesAnswer);
+      }
       if (deed && url.searchParams.get('home') === deed.home) {
         const state = await env.DEEDS!.get(env.DEEDS!.idFromName('main'))
-          .door(deed, bearer(req.headers.get('Authorization')), req.headers.get('CF-Connecting-IP') ?? 'local')
+          .door(deed, bearer(req.headers.get('Authorization')), ip)
           .catch(() => null);
         if (state === 'slow') return say({ error: 'Slow down' }, 429);
         return state ? say({ home: deed.home, state } satisfies DoorAnswer) : say({ error: "Can't check right now" }, 503);

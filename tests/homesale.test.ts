@@ -1,11 +1,14 @@
 // The homes for sale (docs/estate-agent-plan.md, this branch's experiment): each number's its own home, as its card has it,
-// with its picture; and until the owner's review nothing in the menu is a real price or a way out of the game.
+// with its picture; what the menu says of it is the server's answer or that there's none; and until the owner's review it
+// has no price and no way out of the game.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import '../src/scripts/city3d/golfbake';
 import { test } from 'node:test';
 import { addressOf, DEED_DOORS } from '../src/scripts/city3d/deeddoors';
-import { HOME_NFTS, homesNow, MINTRA, PREVIEW, SAYS, TO_COME, type SaleState } from '../src/scripts/city3d/homesale';
+import { HOME_NFTS, homesNow, SAYS, saysOf } from '../src/scripts/city3d/homesale';
+import { DOOR_SAYS, readHomes } from '../src/scripts/net/door';
+import { doorAnswer, pretendStands } from '../src/scripts/net/deeds';
 import { SHOPS, HEIGHT } from '../src/scripts/city3d/highroad';
 import { FRONT, SHOP_DRESS, STREET, STREET_SOLIDS } from '../src/scripts/city3d/highroaddress';
 import { BOARD, CARD_ID, cardHome, cardLookedAt, CARDS, cardRects, cardSpots, OFFICE, officeAt, OFFICE_DOOR, OFFICE_PLACE, STREET_UP } from '../src/scripts/city3d/homeoffice';
@@ -18,7 +21,7 @@ test("every number is the home its NFT's card says, none missing or twice", () =
   assert.equal(new Set(HOME_NFTS).size, HOME_NFTS.length);
   assert.deepEqual([...HOME_NFTS].sort(), DEED_DOORS.map((d) => d.home).sort());
   assert.equal(HOME_NFTS.length, readdirSync(DIR).length);
-  for (const h of homesNow({})) {
+  for (const h of homesNow()) {
     const card = JSON.parse(readFileSync(`${DIR}/${h.n}.json`, 'utf8'));
     assert.equal(card.attributes.find((a: { trait_type: string }) => a.trait_type === 'Home ID').value, h.door.home);
     assert.equal(card.name, addressOf(h.door));
@@ -26,21 +29,41 @@ test("every number is the home its NFT's card says, none missing or twice", () =
   }
 });
 
-test("a home nothing's said of is coming soon, with no price and no button", () => {
-  for (const h of homesNow({})) assert.deepEqual([h.state, h.price, MINTRA[h.state]], ['soon', undefined, undefined]);
-  assert.equal(MINTRA.owned, undefined, "nor has somebody's home");
+test('the menu says what the server does of a home, and never guesses', () => {
+  const [home, other] = HOME_NFTS;
+  assert.equal(saysOf(home, undefined), 'asking', 'not till it has answered');
+  assert.equal(saysOf(home, null), 'unknown', 'no answer');
+  assert.equal(saysOf(home, { homes: { [other]: 'yours' }, pretend: false }), 'unknown', 'one it left out');
+  for (const s of ['yours', 'held', 'free', 'contract'] as const) assert.equal(saysOf(home, { homes: { [home]: s }, pretend: false }), s);
+  assert.equal(saysOf('constructor', { homes: {}, pretend: false }), 'unknown');
+  // (a line of its own for each, and a word for every locked door's)
+  assert.equal(new Set(Object.values(SAYS)).size, Object.keys(SAYS).length);
+  for (const s of Object.keys(DOOR_SAYS)) assert.ok(s === 'login' || s in SAYS, s);
 });
 
-test('the preview shows one of everything a home can say, none with a price yet', () => {
-  const homes = homesNow(PREVIEW);
-  for (const id of Object.keys(PREVIEW)) assert.ok(HOME_NFTS.includes(id), id);
-  assert.deepEqual([...new Set(homes.map((h) => h.state))].sort(), (Object.keys(SAYS) as SaleState[]).sort());
-  for (const h of homes) assert.equal(h.price, undefined, h.door.home);
-  assert.doesNotMatch(TO_COME, /\d/);
+test("the menu and the doors agree, home by home, whoever's asking, and neither says whose one is", () => {
+  const setting = 'bungalow-0=tester,bungalow-1=tester,bungalow-10=neighbour,semi-1=tester,nonsense';
+  for (const who of ['tester', 'neighbour', 'stranger', null, '0xABC']) {
+    const all = pretendStands(who, setting);
+    assert.deepEqual(Object.keys(all).sort(), [...HOME_NFTS].sort(), 'the sixteen and no more');
+    for (const id of HOME_NFTS) assert.equal(all[id], doorAnswer(id, who, setting)!.state, `${id} to ${who}`);
+    assert.doesNotMatch(JSON.stringify(all), /tester|neighbour|0x/i);
+  }
+  assert.equal(pretendStands('tester', 'bungalow-14=tester', 'bungalow-14')['bungalow-14'], undefined, "a home with a deed is never the made-up holders' to say");
+});
+
+test("the server's answer is read strictly: only homes and words it knows, and anything else is no answer", () => {
+  for (const v of [null, undefined, 'yours', 7, [], {}, { homes: null }, { homes: [] }, { homes: 'x' }]) assert.equal(readHomes(v), null);
+  const got = readHomes({ homes: { 'bungalow-1': 'yours', 'bungalow-2': 'login', 'bungalow-3': '<b>', '<img>': 'free', 'bungalow-4': 'free' }, pretend: false, out: 'yes', holder: '0xabc' });
+  assert.deepEqual(got, { homes: { 'bungalow-1': 'yours', 'bungalow-4': 'free' }, pretend: false });
+  assert.deepEqual(readHomes({ homes: {}, out: true }), { homes: {}, pretend: true, out: true }, "made up unless it says it isn't");
 });
 
 test('the menu has no way out to a sale yet', () => {
   for (const f of ['homesale.ts', 'homes-ui.ts']) assert.doesNotMatch(readFileSync(`src/scripts/city3d/${f}`, 'utf8'), /https?:|window\.open|location\.(href|assign)|<a /, f);
+  const menu = readFileSync('src/scripts/city3d/homes-ui.ts', 'utf8');
+  assert.doesNotMatch(menu, /Buy on|Sell on|For sale|\bPLS\b|Price/, 'no price, and no button to buy or sell');
+  assert.match(menu, /Sales aren't open yet/);
 });
 
 test("on a phone a tap in the hub doesn't fold the emotes kept in it, which would close the hub", () => {
@@ -119,7 +142,7 @@ test("stood at a window, the card he looks at is the home that opens; at the doo
   // (its prompt's id is that home's number, the door's none)
   for (const n of [1, 16]) assert.equal(cardHome(CARD_ID + n), n);
   assert.equal(cardHome(OFFICE_DOOR.id), 0);
-  assert.deepEqual(homesNow({}).map((h) => h.n), spots.map((_, i) => i + 1));
+  assert.deepEqual(homesNow().map((h) => h.n), spots.map((_, i) => i + 1));
 });
 
 test('online the menu never says the game is paused', () => {

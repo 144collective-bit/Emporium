@@ -5,13 +5,15 @@
  *
  * - Its tab is on the hub's strip but never shown there: pressing it by hand opens the page, and stepping the tabs passes it.
  * - Three sections, the settings' chips (LT / RT on a gamepad): Homes, a card each, and a home's own page; Yours; How it works.
- * - A preview for now: what it shows is made up (homesale.ts), and it says so at the top. The Mintra buttons only say what
- *   they'll do. **Take me there** is real: a waypoint at the home's gate.
+ * - Whose each home is, taken, nobody's or yours, is the server's answer (deed-ui.ts `homes()`), asked as the menu opens and put
+ *   in where it stands, so nothing moves under a finger. No answer says so. Nothing's for sale yet, and the top says that.
+ * - **Take me there** is a waypoint at the home's gate.
  */
 import type { DeedDoor } from './deeddoors';
 import { LOOKS, lookOf, type LookId } from './deedlooks';
 import { OFFICE, OFFICE_PLACE } from './homeoffice';
-import { homesNow, MINTRA, PREVIEW, SAYS, TO_COME, type HomeForSale } from './homesale';
+import type { HomesAnswer } from '../net/door';
+import { FRESH, homesNow, SAYS, saysOf, type Home } from './homesale';
 import { esc } from './ui';
 
 const PICS = import.meta.glob<string>('../../assets/homes/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -30,7 +32,16 @@ const HOW: readonly [string, string][] = [
 const SMALL_PRINT = "18 or over. Sold on Mintra, not in the game. It's one place in an experimental game that may change or end.";
 const WALLET = 'We only read which homes your wallet holds. We never ask it for a payment.';
 
-export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number; z: number }, name: string): void; seeInside(home: string): boolean }) {
+interface HomesDeps {
+  waypoint(at: { x: number; z: number }, name: string): void;
+  seeInside(home: string): boolean;
+  /** How the homes stand, from the server; null: no answer */
+  ask(): Promise<HomesAnswer | null>;
+  online(): boolean;
+  /** The login's token, or null */
+  login(): string | null;
+}
+export function createHomesMenu(hub: HTMLElement, d: HomesDeps) {
   const tab = document.createElement('button');
   Object.assign(tab, { type: 'button', hidden: true, textContent: HOMES_NAME });
   tab.dataset.tab = 'homes';
@@ -45,7 +56,12 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   const body = hub.querySelector<HTMLElement>('[data-mk-swipe]')!;
   body.append(page);
 
-  const homes = homesNow(PREVIEW);
+  const homes = homesNow();
+  /** The server's last answer (null: none came; undefined: awaited), when, and for which login */
+  let answer: HomesAnswer | null | undefined;
+  let asked = -Infinity;
+  let asker: string | null = null;
+  let turn = 0;
   let section: Section = 'homes';
   /** The home looked at, by its number, and how far down the list you were */
   let looking: number | null = null;
@@ -56,12 +72,13 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
   let note = '';
   let door = '';
 
-  const says = (h: HomeForSale) => `<span class="homes-says" data-says="${h.state}">${SAYS[h.state]}</span>`;
-  const shot = (h: HomeForSale) => `<img src="${pic(h.n)}" width="640" height="529" alt="" loading="lazy" decoding="async">`;
-  const card = (h: HomeForSale) =>
-    `<li><button type="button" class="homes-card" data-home="${h.n}">${shot(h)}<b>${h.door.no} ${esc(h.door.street)}</b>${says(h)}${h.state === 'sale' ? `<small>${esc(h.price ?? TO_COME)}</small>` : ''}</button></li>`;
+  const stateOf = (h: Home) => saysOf(h.door.home, answer);
+  const says = (h: Home) => `<span class="homes-says" data-stands="${h.n}" data-says="${stateOf(h)}">${SAYS[stateOf(h)]}</span>`;
+  const shot = (h: Home) => `<img src="${pic(h.n)}" width="640" height="529" alt="" loading="lazy" decoding="async">`;
+  const card = (h: Home) =>
+    `<li><button type="button" class="homes-card" data-home="${h.n}">${shot(h)}<b>${h.door.no} ${esc(h.door.street)}</b>${says(h)}</button></li>`;
   const row = (k: string, v: string) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
-  const list = (of: readonly HomeForSale[]) => `<ul class="homes-list">${of.map(card).join('')}</ul>`;
+  const list = (of: readonly Home[]) => `<ul class="homes-list">${of.map(card).join('')}</ul>`;
 
   /** A scheme's paints, as the chips and a home's page show them */
   const dabs = (id: LookId) => {
@@ -69,9 +86,9 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     return `<i class="homes-dabs" aria-hidden="true">${[l.wall, l.feature, l.door].map((c) => `<s style="background:${c}"></s>`).join('')}</i>`;
   };
   /** The homes on the list: all of them, or those in the scheme picked */
-  const listed = () => (section === 'yours' ? homes.filter((h) => h.state === 'yours') : only ? homes.filter((h) => lookOf(h.door.home) === only) : homes);
+  const listed = () => (section === 'yours' ? homes.filter((h) => stateOf(h) === 'yours') : only ? homes.filter((h) => lookOf(h.door.home) === only) : homes);
   /** On a home's page: which it is of the list he came from, and the ones either side of it, round and round */
-  function steps(h: HomeForSale) {
+  function steps(h: Home) {
     const all = listed();
     const at = all.indexOf(h);
     if (at < 0 || all.length < 2) return '';
@@ -82,42 +99,83 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     return `<div class="homes-steps">${to(-1, 'Previous', '‹')}<span>${at + 1} / ${all.length}</span>${to(1, 'Next', '›')}</div>`;
   }
 
-  function oneHome(h: HomeForSale) {
+  function oneHome(h: Home) {
     const look = lookOf(h.door.home);
-    const mintra = MINTRA[h.state];
     return `<div class="homes-bar"><button type="button" class="mk-btn is-small homes-back" data-homes-back>All homes</button>${steps(h)}</div>
       ${door ? `<p class="homes-door" role="status">${esc(door)}</p>` : ''}
       <div class="homes-one">
         <div class="homes-shot">${shot(h)}</div>
         <div class="homes-about">
           <h3 class="homes-name" tabindex="-1">${h.door.no} ${esc(h.door.street)}</h3>
-          <dl class="homes-facts">${row('Area', 'Endswood')}${row('Type', 'Bungalow')}${row('Inside', `${dabs(look)}${look[0].toUpperCase()}${look.slice(1)} colours`)}${row('Now', says(h))}${h.state === 'sale' ? row('Price', h.price ? `<b>${esc(h.price)}</b>` : 'To come') : ''}</dl>
-          ${mintra ? `<button type="button" class="mk-btn is-main" data-homes-mintra>${mintra} ↗</button>` : ''}
+          <dl class="homes-facts">${row('Area', 'Endswood')}${row('Type', 'Bungalow')}${row('Inside', `${dabs(look)}${look[0].toUpperCase()}${look.slice(1)} colours`)}${row('Now', says(h))}</dl>
           <button type="button" class="mk-btn" data-homes-inside>See inside</button>
           <button type="button" class="mk-btn" data-homes-go>Take me there</button>
-          <p class="homes-note" role="status">${esc(note)}</p>
-          ${h.state === 'sale' || h.state === 'ask' ? `<p class="hub-text">${SMALL_PRINT}</p>` : ''}
         </div>
       </div>`;
   }
   /** The schemes' chips: pressed, the homes painted that way */
-  const chip = (id: LookId | null) => {
-    return `<button type="button" data-homes-look="${id ?? ''}" aria-pressed="${id === only}">${id ? dabs(id) : ''}${id ? `${id[0].toUpperCase()}${id.slice(1)}` : 'All'}</button>`;
-  };
+  const chip = (id: LookId | null) =>
+    `<button type="button" data-homes-look="${id ?? ''}" aria-pressed="${id === only}">${id ? dabs(id) : ''}${id ? `${id[0].toUpperCase()}${id.slice(1)}` : 'All'}</button>`;
   const chips = () => `<div class="homes-looks" role="group" aria-label="Colours inside">${[null, ...(Object.keys(LOOKS) as LookId[])].map(chip).join('')}</div>`;
   const shown = () => chips() + list(listed());
-  const yours = () => {
-    const mine = listed();
-    return `${mine.length ? list(mine) : '<p class="hub-text">No homes yet</p>'}
+  /** His own homes, or why there's none to show */
+  const mine = () => {
+    const own = listed();
+    if (own.length) return list(own);
+    const why = answer === undefined ? 'Checking' : !d.online() ? 'Go online to see your homes' : !answer ? "Can't check right now" : d.login() ? 'No homes yet' : 'Connect your wallet to see your homes';
+    return `<p class="hub-text">${why}</p>`;
+  };
+  const yours = () =>
+    `<div data-homes-mine>${mine()}</div>
       <button type="button" class="mk-btn" data-homes-bought>I've just bought a home</button>
       <p class="homes-note" role="status">${esc(note)}</p>
       <p class="hub-text">${WALLET}</p>`;
-  };
   const how = () => `<ol class="homes-how">${HOW.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol><p class="hub-text">${SMALL_PRINT}</p><p class="hub-text">${WALLET}</p>`;
+
+  const top = () => `Sales aren't open yet${answer?.pretend ? '. Owners are made up for now' : ''}`;
+  /** The answer put in where it's read, so nothing under his finger or the keyboard goes */
+  function fill() {
+    page.querySelector('[data-homes-top]')!.textContent = top();
+    for (const el of page.querySelectorAll<HTMLElement>('[data-stands]')) {
+      const s = stateOf(homes.find((h) => h.n === +el.dataset.stands!)!);
+      el.dataset.says = s;
+      el.textContent = SAYS[s];
+    }
+    const own = page.querySelector<HTMLElement>('[data-homes-mine]');
+    if (!own) return;
+    const at = own.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.home : undefined;
+    own.innerHTML = mine();
+    if (at) focus(`[data-home="${at}"]`);
+  }
+  /** Asks how they stand, unless it's only just been told: `now` whatever */
+  async function check(now = false) {
+    const login = d.login();
+    if (login !== asker || !answer) answer = undefined;
+    else if (!now && performance.now() - asked < FRESH) return;
+    asker = login;
+    asked = performance.now();
+    const my = ++turn;
+    fill();
+    const got = await d.ask();
+    if (my !== turn) return;
+    answer = got;
+    fill();
+  }
+  /** Just bought: asked again, and said */
+  async function bought() {
+    if (answer && performance.now() - asked < FRESH) return say('Checked just now. Try again in a few seconds', '[data-homes-bought]');
+    const before = answer ? listed().length : -1;
+    say('Checking', '[data-homes-bought]');
+    await check(true);
+    // (gone to another page of it meanwhile)
+    if (section !== 'yours' || looking !== null) return;
+    const n = listed().length;
+    say(!answer ? "Can't check right now. Try again in a minute" : before < 0 && n ? 'Checked. These are yours' : n > before && n ? 'Found it. Its front door opens for you' : !d.login() ? 'Connect the wallet you bought it with' : 'Nothing new yet. It can take a minute', '[data-homes-bought]');
+  }
 
   function paint() {
     const h = homes.find((x) => x.n === looking);
-    page.innerHTML = `<p class="homes-preview"><b>Preview</b> Owners are made up, prices to come</p>
+    page.innerHTML = `<p class="homes-preview"><b>Preview</b> <span data-homes-top>${top()}</span></p>
       <div class="set-tabs" role="group" aria-label="${HOMES_NAME}">${(Object.keys(SECTIONS) as Section[]).map((s) => `<button type="button" data-homes-section="${s}" aria-pressed="${s === section}">${SECTIONS[s]}</button>`).join('')}</div>
       ${h ? oneHome(h) : section === 'homes' ? shown() : section === 'yours' ? yours() : how()}`;
   }
@@ -176,8 +234,7 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
     else if (b.dataset.home) look(+b.dataset.home);
     else if (b.dataset.homesStep) step(+b.dataset.homesStep, b.dataset.homesBy!);
     else if ('homesBack' in b.dataset) back();
-    else if ('homesBought' in b.dataset) say('Preview: this will check your wallet again', '[data-homes-bought]');
-    else if ('homesMintra' in b.dataset) say("Preview: this will open the home's own page on Mintra", '[data-homes-mintra]');
+    else if ('homesBought' in b.dataset) void bought();
     else if (b.dataset.homesLook !== undefined) {
       const to = b.dataset.homesLook;
       pick('homes', (to as LookId) || null);
@@ -212,6 +269,7 @@ export function createHomesMenu(hub: HTMLElement, d: { waypoint(at: { x: number;
       tab.click();
       pick('homes', just);
       if (n) look(n, why);
+      void check();
     },
   };
 }
