@@ -174,7 +174,7 @@ file may be 270 KB, it was 220).
 
 The street's file is the same to the byte.
 
-## Phase 2f: the driver's seat on a phone (built 2026-12-31, waiting on their look)
+## Phase 2f: the driver's seat on a phone (built 2026-12-31, put live on the owner's word)
 
 The owner's "fix all three and ensure his hands grip the wheel correctly and
 add animations to make steering look smooth turning", after a check on three
