@@ -256,6 +256,16 @@
       left: calc(env(safe-area-inset-left) + 66px);
     }
   }
+  /* (at the wheel, upright, there's the speed and Get out up there: the card goes under the health instead, and lower
+     with it while there's a way marked) */
+  @media (max-width: 640px) and (min-height: 501px) {
+    .city.is-driving:has(.pvp-hp) .ctrl-card {
+      top: calc(env(safe-area-inset-top) + 176px);
+    }
+    .city.is-driving:has(.pvp-hp):has(.wm-compass:not([hidden])) .ctrl-card {
+      top: calc(env(safe-area-inset-top) + var(--head-h) + 156px);
+    }
+  }
   /* (a round button like the others, controls.css; pvp-view.ts puts it by Crouch) */
   .city .pvp-nade.tc {
     display: grid;

@@ -312,7 +312,8 @@ keep it up to date when what it describes changes.
   hub's Settings > Controls > Controls card; Esc, × or the key again
   closes it); in `chrome`. On touch, one that came up by itself runs down
   four times as fast once your car moves, and at the wheel on an upright
-  phone news sits under the speed and Get out (walk.css, 2026-12-31). The boot's budget went to 710 with it. Phase 5
+  phone news sits under the speed and Get out (walk.css, 2026-12-31). On a phone in a vehicle it's two jobs a row, whole,
+  and clear of the health, Get out and the pedals both ways up (controls.css, pvp.css; 2027-01-01). The boot's budget went to 710 with it. Phase 5
   (hold or toggle) is built, waiting on the owner's sign-off, and the plan
   is done: `comfort.ts` (DOM-free, tested in `tests/comfort.test.ts`:
   `Holds`, `DEFAULTS` (as it always was: Sprint and Aim lock on touch,

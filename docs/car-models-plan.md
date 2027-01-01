@@ -267,10 +267,24 @@ The owner's pick: "Build the traffic version", pictures before it goes live.
 **Checked:** the tests, the studio, and the city by day, by night and at a
 phone's size. Not on a real phone.
 
-**On the homes' branch** (`emporium-estate`, live since 2027-01-01 on the
-owner's word): other players, and their parked cars, still show the code-built
-Street GT (`createCar()` in `remoteveh.ts`), so only its owner sees the
-sculpted one. Showing it to everyone is to do, on the owner's word.
+## On the homes' branch: other players' (built 2027-01-01; live on the owner's word)
+
+Your own Street GT went live on `emporium-estate` on 2027-01-01, but other
+players still saw the code-built one, and the code-built Hyper Comet before it
+(the owner's "Build both fixes"):
+
+1. **Another player's car**, driven or left parked, wears the street's light
+   cut (`wearStreet()` in `carstreet.ts`, from `remoteveh.ts`), on the meshes
+   it was made of: no more files and no more draw calls, its wheels still
+   rolling and steering.
+2. **Its stripes** are the colour its owner sees (`stripeOn()`). Its kit, its
+   livery and its rims still aren't sent, for any car.
+3. **Its lights**: the brakes on its own lamps, the headlamps' glow from dusk,
+   all of them off once it's parked.
+
+**Measured** (a full room: fifteen others' cars in view, no graphics card):
+about 778 draws, 801 with the code-built ones; 8,770 triangles a Street GT,
+4,900 before; a frame about 5% longer.
 
 ## Phase 4: the other cars (only on the owner's word)
 

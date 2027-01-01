@@ -6,9 +6,9 @@ import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { MODELS } from '../src/scripts/city3d/carmesh';
 import { FIGURE } from '../src/scripts/city3d/carparts';
-import { CAR_SCALE, carGeometry, initFarCars, sized } from '../src/scripts/city3d/cars';
+import { CAR_SCALE, carGeometry, createCar, initFarCars, sized } from '../src/scripts/city3d/cars';
 import { DRAWN } from '../src/scripts/city3d/carspec';
-import { LAMPS, LAMPS_ON, dress, farShape, refar, streetShape } from '../src/scripts/city3d/carstreet';
+import { CREAM, LAMPS, LAMPS_ON, dress, farShape, refar, streetShape, wearStreet } from '../src/scripts/city3d/carstreet';
 import { readGlb } from '../src/scripts/city3d/glb';
 import { nightU } from '../src/scripts/city3d/kit';
 
@@ -97,6 +97,64 @@ for (const id of ['super', 'coupe'] as const) {
     const n = mine.paint.attributes.position.count;
     dress(`${id}:false:false:true`, mine, shape);
     assert.equal(mine.paint.attributes.position.count, n);
+  });
+
+  test(`${NAME}: another player's wears it on the meshes it's made of: its wheels apart, its stripes its owner's, its lamps on its own`, () => {
+    const cars = [createCar(id, '#ffffff'), createCar(id, '#0000ff'), createCar(id, '#ffffff')];
+    const meshes = (c: (typeof cars)[number]) => {
+      let n = 0;
+      c.group.traverse((o) => void ((o as THREE.Mesh).isMesh && n++));
+      return n;
+    };
+    const was = meshes(cars[0]);
+    nightU.value = 0;
+    cars.forEach((c, i) => wearStreet(c, i < 2, shape));
+    const [white, blue, parked] = cars;
+    assert.equal(meshes(white), was, 'nothing more to draw');
+    assert.ok(white.parts.body.geometry === blue.parts.body.geometry, 'one shape for every one of them');
+    // (with its wheels it's the traffic's, triangle for triangle)
+    const n = (g: THREE.BufferGeometry) => g.attributes.position.count;
+    assert.equal(n(white.parts.trim.geometry) + 4 * n(shape.wheel), n(shape.detail(true)));
+    for (const g of [white.parts.trim.geometry, shape.wheel]) assert.deepEqual(Object.keys(g.attributes).sort(), Object.keys(shape.paint.attributes).sort());
+    for (const { pivot, front } of white.parts.wheels) assert.deepEqual([pivot.position.x, pivot.position.y, Math.abs(pivot.position.z)], [front ? MODELS[id]!.front : MODELS[id]!.rear, MODELS[id]!.r, MODELS[id]!.z]);
+    // (the stripes: red on white, as its owner sees them, white on blue; the traffic's stay as they were)
+    const count = (g: THREE.BufferGeometry, hex: string) => {
+      const c = new THREE.Color(hex);
+      const a = g.attributes.color;
+      let k = 0;
+      for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - c.r) + Math.abs(a.getY(i) - c.g) + Math.abs(a.getZ(i) - c.b) < 0.01) k++;
+      return k;
+    };
+    const cream = CREAM[id];
+    if (cream) {
+      const stripes = count(shape.detail(true), cream);
+      assert.ok(stripes > 300);
+      assert.ok(count(white.parts.trim.geometry, '#e0243c') >= stripes && !count(white.parts.trim.geometry, cream));
+      assert.equal(count(blue.parts.trim.geometry, cream), stripes);
+    } else assert.ok(white.parts.trim.geometry === blue.parts.trim.geometry);
+    // (its lamps: the brakes' where its own are, the headlamps' glow from dusk, all of them off once it's parked)
+    white.group.updateMatrixWorld(true);
+    for (const [list, at] of [[white.parts.heads, LAMPS[id]!.head], [white.parts.tails, LAMPS[id]!.tail]] as const) {
+      const z = list.map((l) => new THREE.Vector3().setFromMatrixPosition(l.matrixWorld).z).sort((a, b) => a - b);
+      assert.ok(Math.abs(z[0] + z[1]) < 1e-6 && z[1] > 0, 'one a side');
+      for (const l of list) {
+        const p = new THREE.Vector3().setFromMatrixPosition(l.matrixWorld).divideScalar(CAR_SCALE);
+        assert.ok(Math.hypot(p.x - at[0], p.y - at[1], Math.abs(p.z) - at[2]) < 0.06, `${p.toArray()}`);
+        assert.ok(l.matrixWorld.determinant() > 0);
+      }
+    }
+    const on = (c: (typeof cars)[number]) => [...c.parts.heads, ...c.parts.tails].map((l) => l.visible);
+    assert.deepEqual(on(white), [false, false, true, true]);
+    nightU.value = LAMPS_ON + 0.01;
+    for (const c of cars) c.lights(false, false, null);
+    assert.deepEqual(on(white), [true, true, true, true]);
+    assert.deepEqual(on(parked), [false, false, false, false]);
+    nightU.value = 0;
+    // (one taken away leaves the others their shapes)
+    let gone = 0;
+    for (const g of [shape.paint, shape.wheel, white.parts.trim.geometry]) g.addEventListener('dispose', () => gone++);
+    white.dispose();
+    assert.equal(gone, 0);
   });
 
   test(`${NAME}: its far form is its size, on the road and lighter still`, () => {

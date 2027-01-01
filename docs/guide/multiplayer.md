@@ -40,7 +40,8 @@ keep it up to date when what it describes changes.
   `PROTOCOL` 5; 6 since PvP, 7 since grenades, 8 with the homes, 9 with the finishing move, 10 with parked vehicles), and in a vehicle the controls carry its place and heading
   (`walk.netState()`, `vehFace()` / `faceYaw()`, an aircraft's height and
   `FLAG.gear`). `remoteveh.ts` draws it from their snapshots: the car
-  steering and braking, the bike leaning with its rider, the kart with its
+  steering and braking (a Hyper Comet or a Street GT, parked ones too, in the street's light cut of its model:
+  `theirCar()`, `wearStreet()` in carstreet.ts), the bike leaning with its rider, the kart with its
   driver, the aircraft pitching and banking (airframe.ts's surfaces and
   gear), the hire boat with its driver at the wheel (boat.ts
   `seatAtHelm()` / `helmPose()`); out of sight on a ride. A jump between

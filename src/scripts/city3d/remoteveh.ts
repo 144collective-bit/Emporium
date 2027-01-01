@@ -14,12 +14,12 @@
  * the first time anyone is seen in one.
  */
 import * as THREE from 'three';
-import { CAR_SCALE, createCar } from './cars';
+import { CAR_SCALE, FINE, createCar } from './cars';
 import { createFleet, type Fleet } from './aircraft';
 import { paintHex, type PlayerCar } from './mycar';
 import { BIKES, QUAD, type BikeId } from './mybike';
 import { KART_SIZE, type KartId } from './mykart';
-import { CARS } from './carspec';
+import { CARS, type CarId } from './carspec';
 import type { bodies } from './life';
 import type { PlaneId } from './myplane';
 import type { Degen } from './character';
@@ -55,6 +55,17 @@ export interface RemoteVehicle {
   dispose(): void;
 }
 
+/**
+ * Another player's car, `crew` with somebody at the wheel. The ones made from a model wear the street's light cut of it
+ * (carstreet.ts `wearStreet()`): at once if its file's in, else found by their mark when it comes. The rest are as built
+ */
+function theirCar(id: CarId, hex: string, crew: boolean) {
+  const car = createCar(id, hex);
+  car.group.userData.theirs = { car, crew };
+  FINE.street?.(car, crew);
+  return car;
+}
+
 /** What a vehicle takes up in the road, for the traffic to stop short of and yours to bump (life.ts `bodies.others`); null for an aircraft or a boat */
 export function inRoad(tag: Vehicle, x: number, y: number, z: number, face: number, speed: number): (typeof bodies.others)[number] | null {
   const s = tag.k === 'car' ? CARS[tag.id as PlayerCar] : tag.k === 'bike' ? BIKES[tag.id as BikeId] : tag.k === 'kart' ? KART_SIZE : null;
@@ -79,7 +90,7 @@ export function parkedVehicle(scene: THREE.Scene, v: Parked): () => void {
       m.dispose();
     };
   };
-  if (v.k === 'car') stand(createCar(v.id as PlayerCar, hex));
+  if (v.k === 'car') stand(theirCar(v.id as PlayerCar, hex, false));
   else if (v.k === 'bike') void import('./bikes').then(({ createBike }) => gone || stand(createBike(v.id as BikeId, hex), QUAD[v.id as BikeId] ? 0 : STAND));
   else void import('./karts').then(({ createKart }) => gone || stand(createKart(v.id as KartId, hex, { detail: 1 })));
   return () => {
@@ -114,7 +125,7 @@ export function remoteVehicle(scene: THREE.Scene, tag: Vehicle, fig: Degen): Rem
 
   // (each kind's model and how it moves; the bike, the kart and the boat once their chunks are in)
   if (tag.k === 'car') {
-    const car = createCar(tag.id as PlayerCar, hex);
+    const car = theirCar(tag.id as PlayerCar, hex, true);
     scene.add(car.group);
     const wheelbase = car.spec.L * 0.6 * CAR_SCALE;
     let lastSpeed = 0;

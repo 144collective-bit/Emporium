@@ -931,11 +931,12 @@ export function sized(g: CarGeometry) {
 
 /**
  * The cars' fine detail (vehicle plan Phase 1: carfine.ts, its own chunk, fetched after the boot): what it lays on
- * every model (`add`), and how it fits out your own car (`fit`: the inside, see-through glass, you at the wheel).
+ * every model (`add`), and how it fits out your own car (`fit`: the inside, see-through glass, you at the wheel);
+ * carstreet.ts, how another player's wears the street's model (`street`: remoteveh.ts).
  * carfine.ts sets it and builds every model in `cache` again with it, in place, so the traffic and the parked
  * cars take it on as they are; your cars carry themselves on their group (`userData.car`) for it to find.
  */
-export const FINE: { add?(p: Parts, s: CarSpec, wheels: boolean, crew: boolean): void; fit?(car: Car): void } = {};
+export const FINE: { add?(p: Parts, s: CarSpec, wheels: boolean, crew: boolean): void; fit?(car: Car): void; street?(car: Car, crew: boolean): void } = {};
 export { cache };
 
 /** (`raw`: square on its side outline, not yet bent into its shape: carcabin.ts cuts your own car out of it, then bends it) */
@@ -1426,6 +1427,7 @@ export function createCar(id: CarId, paint: string, mine = false, look?: object)
   const brakeMat = lit(new THREE.MeshBasicMaterial({ color: '#ff2b2b' }), 1.5, 3.2);
   const reverseMat = lit(new THREE.MeshBasicMaterial({ color: '#fff1d6' }), 1.1, 2.2);
   const turnMat = lit(new THREE.MeshBasicMaterial({ color: '#ffb020' }), 1.3, 2.6);
+  const heads: THREE.Mesh[] = [];
   const tails: THREE.Mesh[] = [];
   for (const [list, mat] of [
     [g.head, headMat],
@@ -1436,7 +1438,7 @@ export function createCar(id: CarId, paint: string, mine = false, look?: object)
       l.position.set(x, y, z);
       l.rotation.y = yaw ?? 0;
       group.add(fx(l));
-      if (mat === tailMat) tails.push(l);
+      (mat === tailMat ? tails : heads).push(l);
     }
   const lensGeo = new THREE.BoxGeometry(0.03, 0.04, 0.1);
   const lensOf = (ix: number[]) =>
@@ -1461,6 +1463,8 @@ export function createCar(id: CarId, paint: string, mine = false, look?: object)
   const car = {
     group,
     spec: s,
+    /** What it's drawn with (carstreet.ts puts another player's in the street's shapes) */
+    parts: { body, trim, wheels, heads, tails },
     /** Roll the wheels by a distance travelled, and steer the front ones (radians) */
     drive(dist: number, steer = 0) {
       roll -= dist / s.r;

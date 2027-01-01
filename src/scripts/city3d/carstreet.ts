@@ -12,15 +12,18 @@
  * isn't touched. `farShape()` and `refar()` do the same for the far cars' one
  * mesh (cars.ts `initFarCars()`), from the same file. If the file never
  * comes, the code-built car and the plain box stay.
+ *
+ * Another player's car (remoteveh.ts) wears the same shape, its wheels still
+ * turning: `wearStreet()`.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import cometUrl from '../../assets/models/hyper-comet-street.glb?url';
 import gtUrl from '../../assets/models/street-gt-street.glb?url';
-import { MODELS, part, type Model } from './carmesh';
-import { CARS, CAR_SCALE, GLASS, cache, sized, type CarGeometry, type Spot } from './cars';
+import { MODELS, part, stripeOn, type Model } from './carmesh';
+import { CARS, CAR_SCALE, FINE, GLASS, cache, sized, type Car, type CarGeometry, type Spot } from './cars';
 import { FIGURE, REST, STREAK } from './carparts';
-import type { CarId, CarSpec } from './carspec';
+import { DRAWN, type CarId, type CarSpec } from './carspec';
 import { readGlb, type Glb } from './glb';
 import { nightU } from './kit';
 
@@ -58,12 +61,19 @@ export interface StreetShape {
   paint: THREE.BufferGeometry;
   /** Everything else, with a driver behind the glass or nobody */
   detail(crew: boolean): THREE.BufferGeometry;
+  /** The same for a car whose wheels turn: without them, and its stripes (if it has any) in a colour */
+  alone(crew: boolean, stripe: string): THREE.BufferGeometry;
+  /** ... and one of its wheels, its rim facing out on the right */
+  wheel: THREE.BufferGeometry;
 }
 /** The far form in two: what's painted, and what isn't (its glass, trim, lamps and wheels) */
 export interface FarShape {
   paint: THREE.BufferGeometry;
   trim: THREE.BufferGeometry;
 }
+
+/** The stripes' own colour in a street file (street-gt-street.mjs `CREAMY`) */
+export const CREAM: Partial<Record<CarId, string>> = { coupe: '#fffaf0' };
 
 /** The glass's marks (car-model.mjs): the glass, the driver, a headrest, a highlight */
 const [, DRIVER, HEADREST, SHINE] = [0, 1, 2, 3];
@@ -103,13 +113,26 @@ export function streetShape({ parts }: Glb, model: Pick<Model, 'front' | 'rear' 
     const g = mergeGeometries(list)!;
     return g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
   };
-  const made = new Map<boolean, THREE.BufferGeometry>();
+  /** All but its paint and its wheels */
+  const rest = (crew: boolean) =>
+    both((z) => [...['trim', 'panels', 'tail'].filter((k) => k !== 'panels' || parts.some((q) => q.name === k)).map((k) => side(k, z)), ...['glass-screen', 'glass-deck', 'glass-side'].map((k) => glass(k, z, crew))]);
+  const made = new Map<string, THREE.BufferGeometry>();
+  const once = (key: string, make: () => THREE.BufferGeometry) => made.get(key) ?? (made.set(key, make()), made.get(key)!);
   return {
     paint: done(both((z) => [side('paint', z, true)])),
-    detail(crew) {
-      let g = made.get(crew);
-      if (!g) made.set(crew, (g = done([...both((z) => [...['trim', 'panels', 'tail'].filter((k) => k !== 'panels' || parts.some((q) => q.name === k)).map((k) => side(k, z)), ...['glass-screen', 'glass-deck', 'glass-side'].map((k) => glass(k, z, crew))]), ...wheels()])));
-      return g;
+    detail: (crew) => once(`${crew}`, () => done([...rest(crew), ...wheels()])),
+    alone: (crew, stripe) =>
+      once(`${crew}:${CREAM[s.id] && stripe}`, () => {
+        const g = done(rest(crew));
+        if (CREAM[s.id]) {
+          const [was, to] = [new THREE.Color(CREAM[s.id]), new THREE.Color(stripe)];
+          const c = g.attributes.color as THREE.BufferAttribute;
+          for (let i = 0; i < c.count; i++) if (Math.abs(c.getX(i) - was.r) + Math.abs(c.getY(i) - was.g) + Math.abs(c.getZ(i) - was.b) < 0.01) to.toArray(c.array, i * 3);
+        }
+        return g;
+      }),
+    get wheel() {
+      return once('wheel', () => done([side('wheel', 1)]));
     },
   };
 }
@@ -153,6 +176,42 @@ export function dress(key: string, g: CarGeometry, shape: StreetShape) {
   g.turn.splice(0, 4, ...pair(lamps.front), ...pair(lamps.rear));
   g.sized = false;
   if (was) sized(g);
+}
+
+/** The size of the lamps' boxes on a car of its own (cars.ts `createCar()`) */
+const BOX = [0.04, 0.08, 0.17] as const;
+
+/**
+ * Another player's car in the street's shape, `crew` with somebody at the wheel: on the meshes cars.ts made it of, so
+ * there's nothing more to draw. Its stripes are the colour its owner sees (carmesh.ts `stripeOn()`); a parked one's
+ * lights are off, and a driven one's headlamps glow from dusk, as the traffic's do
+ */
+export function wearStreet(car: Car, crew: boolean, shape: StreetShape) {
+  const { id } = car.spec;
+  const model = MODELS[id]!;
+  const lamps = LAMPS[id]!;
+  const { body, trim, wheels, heads, tails } = car.parts;
+  body.geometry = shape.paint;
+  trim.geometry = shape.alone(crew, stripeOn(body.material as THREE.MeshToonMaterial));
+  for (const { pivot, mesh, front } of wheels) {
+    pivot.position.set(front ? model.front : model.rear, model.r, Math.sign(pivot.position.z) * model.z);
+    mesh.geometry = shape.wheel;
+  }
+  // (each lamp's box at the traffic's size, in the drawing's numbers: the whole car's scaled)
+  const small = new THREE.Matrix4().makeScale(1 / CAR_SCALE, 1 / CAR_SCALE, 1 / CAR_SCALE);
+  const lay = (l: THREE.Mesh, [x, y, z, yaw = 0]: Spot, slash: Slash | undefined, lens: readonly [number, number, number]) => {
+    const k = l.position.z < 0 ? -1 : 1;
+    l.matrixAutoUpdate = false;
+    if (slash) l.matrix.copy(small).multiply(alongSlash(slash, k, BOX));
+    else l.matrix.makeRotationY(yaw * k).scale(new THREE.Vector3(...lens.map((n, i) => n / BOX[i] / CAR_SCALE))).setPosition(x, y, z * k);
+    l.matrixWorldNeedsUpdate = true;
+  };
+  for (const l of heads) lay(l, lamps.head, lamps.slash, LENS);
+  for (const l of tails) (lay(l, lamps.tail, lamps.blade, BRAKE), (l.visible = crew));
+  const was = car.lights;
+  const glow = () => heads.forEach((l) => (l.visible = crew && nightU.value > LAMPS_ON));
+  car.lights = (...a) => (was(...a), glow());
+  glow();
 }
 
 /** A street file's far form, at its size in the world */
@@ -216,6 +275,11 @@ export function refar(bm: THREE.BatchedMesh, id: CarId, shape: FarShape) {
 
 /** Fetch the street's shapes and put them on (carfine.ts, once its own detail's on); `done` when the city's have changed */
 export function street(scene: THREE.Object3D, done: () => void) {
+  const shapes = new Map<CarId, () => StreetShape>();
+  FINE.street = (car, crew) => {
+    const shape = shapes.get(car.spec.id);
+    if (shape) wearStreet(car, crew, shape());
+  };
   for (const [id, url] of Object.entries(FILES) as [CarId, string][])
     void fetch(url)
       .then(async (r) => {
@@ -223,7 +287,8 @@ export function street(scene: THREE.Object3D, done: () => void) {
         const mine = (key: string) => key.startsWith(`${id}:`);
         let shape: StreetShape | undefined;
         const glb = await readGlb(await r.arrayBuffer());
-        const put = (key: string, g: CarGeometry) => dress(key, g, (shape ??= streetShape(glb, MODELS[id]!, g.spec)));
+        const made = () => (shape ??= streetShape(glb, MODELS[id]!, DRAWN[id]));
+        const put = (key: string, g: CarGeometry) => dress(key, g, made());
         for (const [key, g] of cache) if (mine(key)) put(key, g);
         // The ones built from now on, as cars.ts keeps them
         const keep = cache.set.bind(cache);
@@ -233,6 +298,9 @@ export function street(scene: THREE.Object3D, done: () => void) {
         };
         const far = scene.getObjectByName('far-cars') as THREE.BatchedMesh | undefined;
         if (far) refar(far, id, farShape(glb));
+        // The other players' here already; the next as they come
+        shapes.set(id, made);
+        scene.traverse(({ userData: { theirs } }) => void (theirs?.car.spec.id === id && wearStreet(theirs.car, theirs.crew, made())));
         done();
       })
       .catch(() => {});
