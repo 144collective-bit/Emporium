@@ -11,7 +11,7 @@
 // In car space, as carspec.ts: +x the front, y up from the ground, +z the right.
 import fs from 'node:fs';
 import sharp from 'sharp';
-import { hex, inPoly, joined as join3, lining, log, noScraps, normals, reduce, rounded, seamed, slice, smooth, sub, unit, write } from './car-tools.mjs';
+import { behind, hex, inPoly, joined as join3, lining, log, noScraps, normals, reduce, rounded, seamed, slice, smooth, sub, unit, write } from './car-tools.mjs';
 
 const [, , FBX, PNG, OUT = 'src/assets/models/hyper-comet.glb'] = process.argv;
 
@@ -1304,29 +1304,8 @@ const SEEN = {
   // The glass, cut along who's behind it; the marks (red on its points, 0 to 3: glass, driver, headrest, highlight) are the
   // game's to colour: a driver in the traffic, nobody in a parked one
   for (const [name, g0] of Object.entries(glass)) {
-    let g = { p: g0.p, n: g0.n, f: g0.f };
-    let mark = new Uint8Array(g.f.length / 3);
-    const cut = (field, k) => {
-      const d = Float32Array.from({ length: g.p.length / 3 }, (_, v) => field(g.p[v * 3], raise(g.p[v * 3 + 1]), g.p[v * 3 + 2]));
-      const [m, side] = slice(g, d);
-      const to = new Uint8Array(m.f.length / 3);
-      const pos = (v) => (Math.abs(d[v]) < 1e-6 ? true : d[v] > 0);
-      let j = 0;
-      for (let i = 0; i < g.f.length; i += 3) {
-        const [a, b, c] = [pos(g.f[i]), pos(g.f[i + 1]), pos(g.f[i + 2])];
-        for (let e = a === b && b === c ? 1 : 3; e > 0; e--, j++) to[j] = side[j] ? k : mark[i / 3];
-      }
-      [g, mark] = [m, to];
-    };
     const seen = SEEN[name];
-    if (seen) {
-      const across = (x, z) => (name === 'side' ? x : z);
-      const oval = ([a, b, ra, rb]) => (x, y, z) => 1 - Math.hypot((across(x, z) - a) / ra, (y - b) / rb);
-      if (name === 'screen') cut((x, y, z) => 0.02 - Math.abs(z - 0.045 - (y - 0.5) * 0.12), 3);
-      cut(oval(seen.rest), 2);
-      cut(oval(seen.torso), 1);
-      cut(oval(seen.head), 1);
-    }
+    const [g, mark] = seen ? behind({ p: g0.p, n: g0.n, f: g0.f }, name === 'side', seen, name === 'screen' ? (x, y, z) => 0.02 - Math.abs(z - 0.045 - (y - 0.5) * 0.12) : null, raise) : [{ p: g0.p, n: g0.n, f: g0.f }, new Uint8Array(g0.f.length / 3)];
     const m = lift(reduce(seamed(g, mark, () => true), STREET.glass[name], 0.05, 0.1, true));
     m.n = unit(m.n);
     emit(`glass-${name}`, m, Uint8Array.from({ length: m.tag.length * 4 }, (_, i) => (i % 4 ? 255 : m.tag[i >> 2])));

@@ -1,8 +1,9 @@
 /*
  * The traffic's and the parked cars made from a model (docs/car-models-plan.md
  * Phase 2; the cars' fine-detail chunk, carfine.ts's): the same mesh as your
- * own (carmesh.ts) cut far lighter by `scripts/car-model.mjs`, in its own
- * small file, fetched once the city's up.
+ * own (carmesh.ts) cut far lighter by `scripts/car-model.mjs` (the Street
+ * GT's by `street-gt.mjs`), each in its own small file, fetched once the
+ * city's up.
  *
  * cars.ts builds every model in code and keeps it in `cache`; when the file's
  * in, `street()` puts its shapes into what's there, in place, so the fleets'
@@ -15,6 +16,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import cometUrl from '../../assets/models/hyper-comet-street.glb?url';
+import gtUrl from '../../assets/models/street-gt-street.glb?url';
 import { MODELS, part, type Model } from './carmesh';
 import { CARS, CAR_SCALE, GLASS, cache, sized, type CarGeometry, type Spot } from './cars';
 import { FIGURE, REST, STREAK } from './carparts';
@@ -22,9 +24,9 @@ import type { CarId, CarSpec } from './carspec';
 import { readGlb, type Glb } from './glb';
 import { nightU } from './kit';
 
-const FILES: Partial<Record<CarId, string>> = { super: cometUrl };
+const FILES: Partial<Record<CarId, string>> = { super: cometUrl, coupe: gtUrl };
 
-/** A headlamp that's a line: from the nose back to its tip, how tall it's lit and how deep the lit lens is */
+/** A lamp that's a line: from its inner end to its outer, how tall it's lit and how deep the lit lens is */
 interface Slash {
   from: V3;
   to: V3;
@@ -34,10 +36,22 @@ interface Slash {
 type V3 = [x: number, y: number, z: number];
 /** The traffic's lit lens (life.ts's `head`), which is laid along it */
 const LENS = [0.03, 0.08, 0.17] as const;
+/** ... and its lit brake lamp (its `tail`) */
+const BRAKE = [0.03, 0.07, 0.15] as const;
 
-/** Where its lamps are (cars.ts `Spot`), the right's: the headlamp, the tail lamp, the indicators front and back */
-export const LAMPS: Partial<Record<CarId, { head: Spot; tail: Spot; front: Spot; rear: Spot; slash: Slash }>> = {
+/** Where its lamps are (cars.ts `Spot`), the right's: the headlamp, the tail lamp, the indicators front and back;
+ * `slash` what the headlamp's lens is laid along, `blade` the brake lamp's where it isn't upright */
+export const LAMPS: Partial<Record<CarId, { head: Spot; tail: Spot; front: Spot; rear: Spot; slash: Slash; blade?: Slash }>> = {
   super: { head: [1.106, 0.318, 0.366, -0.67], tail: [-1.198, 0.39, 0.34, 0.36], front: [1.133, 0.25, 0.392, -0.67], rear: [-1.16, 0.355, 0.425, 0.6], slash: { from: [1.212, 0.293, 0.287], to: [1.048, 0.341, 0.458], tall: 0.015, deep: 0.018 } },
+  coupe: {
+    head: [1.133, 0.348, 0.35, -0.25],
+    tail: [-1.235, 0.4535, 0.25],
+    front: [1.2, 0.208, 0.315],
+    rear: [-1.235, 0.4035, 0.33],
+    // (its twin lamps, and the upper of its two blades)
+    slash: { from: [1.151, 0.345, 0.277], to: [1.112, 0.35, 0.422], tall: 0.04, deep: 0.012 },
+    blade: { from: [-1.235, 0.4535, 0.105], to: [-1.235, 0.4535, 0.394], tall: 0.028, deep: 0.008 },
+  },
 };
 
 export interface StreetShape {
@@ -55,13 +69,13 @@ export interface FarShape {
 const [, DRIVER, HEADREST, SHINE] = [0, 1, 2, 3];
 
 /** A street file read into the two shapes a fleet draws, in the drawing's numbers */
-export function streetShape({ parts }: Glb, model: Pick<Model, 'front' | 'rear' | 'z' | 'r'>, s: CarSpec): StreetShape {
+export function streetShape({ parts }: Glb, model: Pick<Model, 'front' | 'rear' | 'z' | 'r' | 'rim'>, s: CarSpec): StreetShape {
   const get = (name: string) => {
     const p = parts.find((q) => q.name === name);
     if (!p) throw new Error(`no ${name}`);
     return p;
   };
-  const side = (name: string, z: 1 | -1, paint = false) => part(get(name).geo, get(name).matrix, z, paint, s.rim);
+  const side = (name: string, z: 1 | -1, paint = false) => part(get(name).geo, get(name).matrix, z, paint, model.rim ?? s.rim);
   const cols = [GLASS, FIGURE, REST, STREAK].map((h) => new THREE.Color(h));
   const glass = (name: string, z: 1 | -1, crew: boolean) => {
     const g = part(get(name).geo, get(name).matrix, z, true);
@@ -94,7 +108,7 @@ export function streetShape({ parts }: Glb, model: Pick<Model, 'front' | 'rear' 
     paint: done(both((z) => [side('paint', z, true)])),
     detail(crew) {
       let g = made.get(crew);
-      if (!g) made.set(crew, (g = done([...both((z) => [...['trim', 'panels', 'tail'].map((k) => side(k, z)), ...['glass-screen', 'glass-deck', 'glass-side'].map((k) => glass(k, z, crew))]), ...wheels()])));
+      if (!g) made.set(crew, (g = done([...both((z) => [...['trim', 'panels', 'tail'].filter((k) => k !== 'panels' || parts.some((q) => q.name === k)).map((k) => side(k, z)), ...['glass-screen', 'glass-deck', 'glass-side'].map((k) => glass(k, z, crew))]), ...wheels()])));
       return g;
     },
   };
@@ -104,7 +118,7 @@ export function streetShape({ parts }: Glb, model: Pick<Model, 'front' | 'rear' 
 export const LAMPS_ON = 0.2;
 
 /** The lit lens laid along a slash, on the right (`side` 1) or the left, at its size in the world: slim, upright at its ends */
-export function alongSlash({ from, to, tall, deep }: Slash, side: 1 | -1) {
+export function alongSlash({ from, to, tall, deep }: Slash, side: 1 | -1, lens: readonly [number, number, number] = LENS) {
   const at = (p: V3) => new THREE.Vector3(p[0], p[1], p[2] * side).multiplyScalar(CAR_SCALE);
   const [a, b] = [at(from), at(to)];
   const along = b.clone().sub(a);
@@ -112,7 +126,7 @@ export function alongSlash({ from, to, tall, deep }: Slash, side: 1 | -1) {
   // (right-handed on both sides: a mirrored box would show its inside)
   const out = new THREE.Vector3().crossVectors(up, along).normalize();
   return new THREE.Matrix4()
-    .makeBasis(out.multiplyScalar((deep * CAR_SCALE) / LENS[0]), up.multiplyScalar((tall * CAR_SCALE) / LENS[1]), along.multiplyScalar(1 / LENS[2]))
+    .makeBasis(out.multiplyScalar((deep * CAR_SCALE) / lens[0]), up.multiplyScalar((tall * CAR_SCALE) / lens[1]), along.multiplyScalar(1 / lens[2]))
     .setPosition(a.add(b).multiplyScalar(0.5));
 }
 
@@ -133,7 +147,9 @@ export function dress(key: string, g: CarGeometry, shape: StreetShape) {
   const head = pair(lamps.head);
   head.forEach((p, k) => (p[4] = alongSlash(lamps.slash, k ? -1 : 1)));
   Object.defineProperty(g, 'head', { configurable: true, enumerable: true, get: () => (!g.sized || nightU.value > LAMPS_ON ? head : []) });
-  g.tail.splice(0, 2, ...pair(lamps.tail));
+  const tail = pair(lamps.tail);
+  if (lamps.blade) for (const [k, p] of tail.entries()) p[4] = alongSlash(lamps.blade, k ? -1 : 1, BRAKE);
+  g.tail.splice(0, 2, ...tail);
   g.turn.splice(0, 4, ...pair(lamps.front), ...pair(lamps.rear));
   g.sized = false;
   if (was) sized(g);

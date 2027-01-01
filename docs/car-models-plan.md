@@ -240,7 +240,32 @@ engine kept but lower, white with red stripes.
 6. **Unchanged**: how it drives, its size and price, and the traffic's, the
    parked and the far ones, which are the code-built Street GT still.
 
-To do, on the owner's word: its traffic's version, as Phase 2.
+The traffic's version followed as Phase 3b.
+
+## Phase 3b: the traffic's, the parked and the far Street GTs (built 2027-01-01, not live: waits on the owner's word)
+
+The owner's pick: "Build the traffic version", pictures before it goes live.
+
+1. **A second file from the same run** of `scripts/street-gt.mjs`:
+   `src/assets/models/street-gt-street.glb` (54 KB), by
+   `street-gt-street.mjs`: the same skin brought down far further, the
+   lamps, grille, engine and wing drawn again in a few faces each, solid
+   glass with the driver cut in (`behind()` in `car-tools.mjs`, shared with
+   the Hyper Comet's converter, whose files come out byte for byte the same).
+2. **About 8,700 triangles** with its wheels (the code-built one had 5,900);
+   its far form just under 2,000. No more draw calls: `carstreet.ts` puts
+   both models in the same way.
+3. **Its stripes are white on every paint**: a fleet's paint is its cars'
+   own, but what isn't painted is one colour for all of them. A white one
+   parked looks all but plain.
+4. **Its lamps**: the headlamps' glow is laid along the twin lamps, the
+   brake lamps along the upper blade (`LAMPS`' `blade`), the indicators on
+   the fog lamps and the lower blade.
+5. **Found on the way**: your own had a slit in the deck behind the back
+   window, where the mesh's old wing was cut off; closed in both.
+
+**Checked:** the tests, the studio, and the city by day, by night and at a
+phone's size. Not on a real phone.
 
 ## Phase 4: the other cars (only on the owner's word)
 

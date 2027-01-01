@@ -270,6 +270,33 @@ export function lining(m, thick, where, join = () => true) {
   r.n = normals(r);
   return r;
 }
+/**
+ * The street cars' glass, solid, cut along who's behind it: a mark a triangle (0 the glass, 1 the driver, 2 a headrest,
+ * 3 a highlight, from `shine`). `seen` its ovals [across, up, half its width, half its height], from the side or the front
+ */
+export function behind(glass, side, seen, shine, raise = (y) => y) {
+  let g = glass;
+  let mark = new Uint8Array(g.f.length / 3);
+  const cut = (field, k) => {
+    const d = Float32Array.from({ length: g.p.length / 3 }, (_, v) => field(g.p[v * 3], raise(g.p[v * 3 + 1]), g.p[v * 3 + 2]));
+    const [m, on] = slice(g, d);
+    const to = new Uint8Array(m.f.length / 3);
+    const pos = (v) => (Math.abs(d[v]) < 1e-6 ? true : d[v] > 0);
+    let j = 0;
+    for (let i = 0; i < g.f.length; i += 3) {
+      const [a, b, c] = [pos(g.f[i]), pos(g.f[i + 1]), pos(g.f[i + 2])];
+      for (let e = a === b && b === c ? 1 : 3; e > 0; e--, j++) to[j] = on[j] ? k : mark[i / 3];
+    }
+    [g, mark] = [m, to];
+  };
+  const oval = ([a, b, ra, rb]) => (x, y, z) => 1 - Math.hypot(((side ? x : z) - a) / ra, (y - b) / rb);
+  if (shine) cut(shine, 3);
+  cut(oval(seen.rest), 2);
+  cut(oval(seen.torso), 1);
+  cut(oval(seen.head), 1);
+  return [g, mark];
+}
+
 /* ---------- Written: small whole numbers, packed with meshopt (glb.ts reads it) ---------- */
 
 export function write(OUT, out, generator) {

@@ -191,7 +191,9 @@ keep it up to date when what it describes changes.
   **Your own Street GT is a model too** (`street-gt.glb`, by `scripts/street-gt.mjs` and `street-gt-parts.mjs`; the
   tools both converters share are `scripts/car-tools.mjs`): its stripes are parts of their own (`stripeOn()`), its
   cabin the Comet's in red and black (`sport()`), its doors' lines in `SEATS` (carinside.ts), where its wheels stand in
-  `MODELS`. The traffic's are still the code-built one.
+  `MODELS`. The traffic's, the parked and the far ones are
+  `street-gt-street.glb`'s, from the same run (`street-gt-street.mjs`), put in by `carstreet.ts` as the Comet's are;
+  their stripes are white whatever the paint.
   His hands on any car's wheel, and the wheel's easing, are `wheelgrip.ts`'s: put the rim where `HOLD` has it if his
   hand or the rim changes, and `tests/wheelgrip.test.ts` holds them to it.
   What you ask of any car of yours goes through `drivefeel.ts` (`ease()`: the wheel gentler at speed, the pedals

@@ -3,6 +3,9 @@
 //
 //   node scripts/street-gt.mjs <mesh.fbx> [out.glb]
 //
+// Two files: yours (out.glb), and the traffic's, the parked and the far ones' beside it (out-street.glb:
+// street-gt-street.mjs).
+//
 // The mesh isn't kept in the repository: the owner's upload of 2026-12-31. It's close to a real make, so only its
 // stance is used (the body, the flares, the roof, the bonnet), its dents, badges and scoops ironed out; its picture
 // isn't used at all. The nose, the lamps, the tail, the wing, the wheels, the engine and every colour's line are drawn
@@ -11,6 +14,7 @@
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { parts } from './street-gt-parts.mjs';
+import { street } from './street-gt-street.mjs';
 import { hex, inPoly, joined, lining, log, noScraps, normals, reduce, rounded, seamed, slice, smooth, sub, unit, write } from './car-tools.mjs';
 
 const [, , FBX, OUT = 'src/assets/models/street-gt.glb'] = process.argv;
@@ -268,7 +272,9 @@ const lay = { screen: above(SCREEN), back: above(BACK), side: bridge(car, WINDOW
 for (const a of ARCHES) car = cutOut(car, (x, y, z) => (z > 0.26 ? inPoly(a, x, y) : -1));
 // (the wheels' insides, the blower and the wing stand clear of the body: what's left of them is loose)
 car = cutOut(car, (x, y, z) => (y > 0.3 ? Math.max(x > 0.35 ? inPoly(BAY, z, x) : -1, x > 0 && x < 0.35 && y > 0.45 ? inPoly(SCREEN, z, x) : -1, x < -0.5 && y > 0.5 ? inPoly(BACK, z, x) : -1) : -1));
-car = cutOut(car, (x, y) => Math.min(y - (0.549 + Math.max(0, x + 1.12) * 0.18), -0.94 - x));
+// (but not the deck drawn over under it, which stands a little higher in the middle)
+const deckTop = (x, z) => (inPoly(SMOOTHED[4][0], z, x) > 0.004 ? sheets[4](z, x) + 0.004 : 0);
+car = cutOut(car, (x, y, z) => Math.min(y - Math.max(0.549 + Math.max(0, x + 1.12) * 0.18, deckTop(x, z)), -0.94 - x));
 car = cutOut(car, (x, y, z) => (z > 0.25 && y > 0.45 ? inPoly(WINDOW, x, y) : -1));
 car = cutOut(car, (x, y, z) => (x > 0.95 ? Math.max(inPoly(MOUTH, z, y), inPoly(INTAKE, z, y)) : x < -1.1 ? inPoly(TAIL, z, y) : -1));
 // (the side ends at its foot: a dark skirt under it)
@@ -330,7 +336,7 @@ const bodySkin = sub(skin, (_, a) => !(skin.tag[a] & DOOR_BIT));
 
 /* ---------- Drawing parts: shapes with their colours on their points ---------- */
 
-const C = { trim: hex('#2a2838'), black: hex('#14121b'), chrome: hex('#dcdaea'), steel: hex('#8e8aa3'), red: hex('#e0243c'), engine: hex('#c9263a'), brass: hex('#d9a441'), tyre: hex('#17151f'), white: hex('#f3f2f7'), amber: hex('#ff9d2e'), dark: hex('#211f2c') };
+const C = { trim: hex('#2a2838'), black: hex('#14121b'), chrome: hex('#dcdaea'), steel: hex('#8e8aa3'), red: hex('#e0243c'), engine: hex('#c9263a'), brass: hex('#d9a441'), tyre: hex('#17151f'), white: hex('#f3f2f7'), amber: hex('#ff9d2e'), dark: hex('#211f2c'), lamp: hex('#fff3c4'), glass: hex('#5cc8e8'), rim: hex('#c9c4e6') };
 /** A shape sharp where its faces meet over `crease` radians, smooth under it */
 function crisp(p, f, crease) {
   const n = f.length / 3;
@@ -705,3 +711,13 @@ emit('door-lining', lined.one());
 for (const [k, g] of Object.entries(panes)) emit(`glass-${k}`, g);
 for (const [k, kit] of Object.entries(made)) emit(k, kit.one());
 write(OUT, out, 'scripts/street-gt.mjs');
+
+/* ---------- The street's: the traffic's, the parked and the far ones' ---------- */
+
+{
+  // (black round the glass is on its skin there, in place of the seals)
+  const round = (poly, a, b) => 0.011 - Math.abs(inPoly(poly, a, b));
+  split((x, y, z) => (y > 0.45 ? Math.max(x > 0 && x < 0.36 ? round(SCREEN, z, x) : -1, x < -0.5 && x > -0.93 ? round(BACK, z, x) : -1, z > 0.25 ? round(WINDOW, x, y) : -1) : -1), BLACK);
+  const marks = Uint8Array.from(tag, (t) => (t & BLACK ? 4 : t & STRIPE ? 3 : t & GROOVE ? 2 : 1));
+  write(OUT.replace('.glb', '-street.glb'), street({ car, marks, C, Kit, at: at3, lay, nose: sheets[3], quarter: [SMOOTHED[1][0], sheets[1]], sheet, edges, by, ARCHES, MOUTH, INTAKE, TAIL, BAY, SCREEN, BACK, WINDOW, REAR, FRONT, R, WHEEL_Z, HALF_W, S0, S1 }), 'scripts/street-gt.mjs');
+}
