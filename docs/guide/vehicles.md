@@ -177,7 +177,8 @@ keep it up to date when what it describes changes.
 
 - **The Hyper Comet is a model** (`docs/car-models-plan.md`): your own one's
   body is the owner's Meshy mesh, `src/assets/models/hyper-comet.glb`, made
-  by `scripts/car-model.mjs` and worn by `carmesh.ts` (`wear()`) on the
+  by `scripts/car-model.mjs` (its tail and nose trim drawn in
+  `scripts/comet-parts.mjs`) and worn by `carmesh.ts` (`wear()`) on the
   meshes `fitOut()` makes, once its file's in; the code-built car shows till
   then. The traffic's and the parked ones wear a far lighter cut of the same
   mesh, `hyper-comet-street.glb` (about 9,200 triangles, solid glass, the

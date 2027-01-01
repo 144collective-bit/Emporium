@@ -99,6 +99,8 @@ export class Kit {
   }
   /** A plate cut to an outline [u, v]: `at(u, v, off)` where a point of it is, `deep` thick, its edges bevelled (`bevel` 0: square) */
   plate(poly, at, deep, colour, { bevel = 0.003, back = false, ...o } = {}) {
+    const flat = (i) => [0, -deep].every((h) => Math.abs(at(...poly[i], h)[2]) < 1e-6);
+    const mid = (i) => flat(i) && flat((i + 1) % poly.length);
     const inner = (k) => {
       // (each side brought in by k)
       const n = poly.length;
@@ -113,6 +115,13 @@ export class Kit {
         };
         const [m, w] = [nm([a, b]), nm([b, c])];
         const d = 1 + m[0] * w[0] + m[1] * w[1];
+        // (the edge on the car's middle stays there: its other half carries on from it)
+        const [x, y] = [mid((i + n - 1) % n), mid(i)];
+        const turn = m[0] * w[1] - m[1] * w[0];
+        if (x !== y && Math.abs(turn) > 0.05) {
+          const [s, t] = [x ? 0 : k, y ? 0 : k];
+          return [b[0] + (s * w[1] - t * m[1]) / turn, b[1] + (t * m[0] - s * w[0]) / turn];
+        }
         return [b[0] + ((m[0] + w[0]) * k) / Math.max(0.5, d), b[1] + ((m[1] + w[1]) * k) / Math.max(0.5, d)];
       });
     };
@@ -122,7 +131,7 @@ export class Kit {
     const last = rings.length - 1;
     const p = rings.flat(2);
     const f = [];
-    for (let r = 0; r < last; r++) for (let i = 0; i < n; i++) f.push(r * n + i, r * n + ((i + 1) % n), r * n + n + ((i + 1) % n), r * n + i, r * n + n + ((i + 1) % n), r * n + n + i);
+    for (let r = 0; r < last; r++) for (let i = 0; i < n; i++) if (!mid(i)) f.push(r * n + i, r * n + ((i + 1) % n), r * n + n + ((i + 1) % n), r * n + i, r * n + n + ((i + 1) % n), r * n + n + i);
     const tri = THREE.ShapeUtils.triangulateShape(top.map((q) => new THREE.Vector2(...q)), []);
     for (const t of tri) f.push(...t.map((v) => v + last * n));
     if (back) for (const t of tri) f.push(...[...t].reverse());

@@ -61,6 +61,12 @@ test('every triangle faces the way its normals say, on both sides', () => {
   }
 });
 
+test('the glass over its engine runs right across, its middle included', () => {
+  const over = new THREE.Mesh(shape.glass, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const down = new THREE.Vector3(0, -1, 0);
+  for (const x of [-0.45, -0.6]) for (const z of [-0.08, -0.03, 0.004, 0.03, 0.08]) assert.ok(new THREE.Raycaster(new THREE.Vector3(x, 2, z), down).intersectObject(over).length, `no glass at ${x}, ${z}`);
+});
+
 test('its doors hang from their hinges between the shut lines, one a side', () => {
   const d = n.door!;
   for (const [i, door] of shape.doors('').entries()) {

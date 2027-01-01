@@ -254,7 +254,7 @@ for (const [poly, axes, use, take = use, pin] of SMOOTHED) {
   const flat = sub({ p: m.p, f: m.f }, (t, a, b, c) => !side[t] || ((q(b, i) - q(a, i)) * (q(c, j) - q(a, j)) - (q(b, j) - q(a, j)) * (q(c, i) - q(a, i))) * way > 0);
   const [n, gone] = slice(flat, deep(flat).map((v) => v - HOLE));
   const kept = sub(n, (t) => !gone[t]);
-  const s = sheet(poly, axes, h, -0.0002, axes[0] === Z ? 0.008 : poly.length > 7 ? 0.01 : 0.006, HOLE - 0.003);
+  const s = sheet(poly, axes, h, -0.0002, axes[0] === Z ? 0.008 : poly.length > 7 ? 0.01 : 0.006, HOLE - 0.01);
   car = { p: Float32Array.from([...kept.p, ...s.p]), f: Uint32Array.from([...kept.f, ...s.f.map((v) => v + kept.p.length / 3)]) };
 }
 log('smoothed', car.f.length / 3);
@@ -294,6 +294,60 @@ car = cutOut(car, (x, y) => Math.min(0.205 - y, -0.94 - x));
 car = noScraps(car, 900);
 log('cut', car.f.length / 3);
 car.n = unit(smooth(car, normals(car), 3, 4));
+/**
+ * The way each point faces evened out over `reach` round it, in space rather than along the mesh: the scan's shallow
+ * dents and the laps between its skin and the nets catch no light of their own. What's turned away past a soft edge
+ * (an arch's lip, the nose's brow) isn't counted, so the edges stay
+ */
+function even(m, reach, close) {
+  const G = reach / 4;
+  const cells = new Map();
+  const key = (a, b, c) => (a + 400) * 1000000 + (b + 400) * 1000 + c + 400;
+  const { p, n, f } = m;
+  const area = new Float32Array(p.length / 3);
+  for (let i = 0; i < f.length; i += 3) {
+    const [a, b, c] = [f[i] * 3, f[i + 1] * 3, f[i + 2] * 3];
+    const [u, v] = [b, c].map((q) => [0, 1, 2].map((k) => p[q + k] - p[a + k]));
+    const s = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+    for (let k = 0; k < 3; k++) area[f[i + k]] += s;
+  }
+  // (each cell's faces kept in six lots by which way they look, so a thin edge's two sides don't mix)
+  for (let i = 0; i < p.length; i += 3) {
+    const [x, y, z] = [n[i], n[i + 1], n[i + 2]].map(Math.abs);
+    const k = x > y && x > z ? 0 : y > z ? 1 : 2;
+    const id = key(...[0, 1, 2].map((c) => Math.round(p[i + c] / G)));
+    let c = cells.get(id);
+    if (!c) cells.set(id, (c = new Float64Array(18)));
+    const o = (k * 2 + (n[i + k] > 0 ? 1 : 0)) * 3;
+    for (let e = 0; e < 3; e++) c[o + e] += n[i + e] * area[i / 3];
+  }
+  const near = [];
+  for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) for (let c = -4; c <= 4; c++) if (a * a + b * b + c * c <= 16) near.push([a, b, c]);
+  const out = new Float32Array(n.length);
+  for (let i = 0; i < p.length; i += 3) {
+    const at = [0, 1, 2].map((c) => Math.round(p[i + c] / G));
+    for (const [a, b, c] of near) {
+        // (its other half's the mirror of it)
+        const mirrored = at[2] + c < 0 ? -1 : 1;
+        const cell = cells.get(key(at[0] + a, at[1] + b, (at[2] + c) * mirrored));
+        if (!cell) continue;
+        const w = Math.exp(-((at[0] + a - p[i] / G) ** 2 + (at[1] + b - p[i + 1] / G) ** 2 + (at[2] + c - p[i + 2] / G) ** 2) / 4.5);
+        for (let o = 0; o < 18; o += 3) {
+          const [x, y, z] = [cell[o], cell[o + 1], cell[o + 2] * mirrored];
+          const l = Math.hypot(x, y, z);
+          if (!l) continue;
+          const d = (x * n[i] + y * n[i + 1] + z * n[i + 2]) / l;
+          const g = d < close ? 0 : w * ((d - close) / (1 - close));
+          (out[i] += x * g), (out[i + 1] += y * g), (out[i + 2] += z * g);
+        }
+      }
+  }
+  for (let i = 0; i < out.length; i += 3) if (!out[i] && !out[i + 1] && !out[i + 2]) out.set(n.subarray(i, i + 3), i);
+  m.n = unit(out);
+}
+for (let i = 0; i < 3; i++) even(car, 0.07, 0.8);
+car.n = unit(smooth(car, car.n, 3, 6));
+log('evened');
 const meet = (m) => {
   for (let i = 2; i < m.p.length; i += 3) if (m.p[i] < 0.0005) (m.p[i] = 0), (m.n[i] = 0);
   return m;
@@ -324,7 +378,7 @@ split((x, y, z) => (y > (x > 0.9 ? 0.27 : 0.12) ? Math.min(z - S0, S1 - z) : -1)
 const sill = (x, y, z) => (z > 0.36 && y < 0.3 ? Math.min(y - 0.162, 0.198 - y, x + 0.475 - (y - 0.16) * 0.7, 0.475 - x + (y - 0.16) * 0.7) : -1);
 split(sill, STRIPE);
 split((x, y, z) => (z > 0.33 ? inPoly(DOOR, x, y) : -1), DOOR_BIT);
-split((x, y, z) => (z > 0.33 && inPoly(WINDOW, x, y) < -0.02 ? 0.003 - Math.abs(inPoly(DOOR, x, y)) : -1), GROOVE);
+split((x, y, z) => (z > 0.33 && inPoly(WINDOW, x, y) < -0.02 ? 0.0035 - Math.abs(inPoly(DOOR, x, y)) : -1), GROOVE);
 split((x, y, z) => (z > 0.25 ? inPoly(QUARTER, x, y) : -1), BLACK);
 
 /* ---------- Brought down ---------- */
@@ -398,7 +452,7 @@ function bead(kit, poly, axes, h, ride, colour, { half = true, wide = 1, part = 
   const [u, v, w] = axes;
   const line = walk(poly, 0.014, half);
   const N = line.length;
-  const rows = [[0.0115 * wide, -0.006], [0.01 * wide, 0.002], [0.002, 0.0035], [-0.007 * wide, 0.001], [-0.009 * wide, -tuck]].map(([o, up]) => {
+  const rows = [[0.0115 * wide, -0.006], [0.01 * wide, 0.0045], [0.002, 0.006], [-0.007 * wide, 0.002], [-0.009 * wide, -tuck]].map(([o, up]) => {
     const at = line.map(([b, n]) => [half ? Math.max(0, b[0] + n[0] * o) : b[0] + n[0] * o, b[1] + n[1] * o]);
     let y = at.map(([a, b]) => {
       const [s, r] = [h(a, b), ride(a, b)];

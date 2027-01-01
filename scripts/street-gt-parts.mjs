@@ -199,10 +199,10 @@ export function parts({ nose, C, Kit, body, door, lay, at, MOUTH, INTAKE, TAIL, 
       const inn = line.map(([y, z], i) => [0.768 + 0.024, mix(y, i < 9 ? a[0] : b[0], 0.1), z * 0.9]);
       body.skin([strip(0), strip(0.024), inn], C.tyre, { crease: 0.4 });
     }
-    // The bulkhead behind it, under the windscreen
+    // The bulkhead behind it, under the windscreen (leant: dead upright, it's edge on from over the car, and dots of it come through the bonnet)
     {
       const zs = Array.from({ length: 12 }, (_, i) => (i / 11) * 0.4);
-      body.skin([zs.map((z) => [0.4, at.top(0.4, z) - 0.004, z]), zs.map((z) => [0.4, 0.3, z])], C.trim, { flip: true });
+      body.skin([zs.map((z) => [0.37, at.top(0.37, z) - 0.018, z]), zs.map((z) => [0.47, 0.3, z])], C.trim, { flip: true });
     }
     // The radiator's top across the front of the bay, and its hoses
     body.box([0.84, 0.42, 0], [0.03, 0.14, 0.5], C.steel, { bevel: 0.006 });
@@ -217,7 +217,7 @@ export function parts({ nose, C, Kit, body, door, lay, at, MOUTH, INTAKE, TAIL, 
     const turn = (rows, colour, more) => wheel.turned(rows, [0, 0, 0], 'z', colour, { sides: 40, crease: 0.5, ...o, ...more });
     turn([[0.12, -h], [0.172, -h], [0.186, -h + 0.01], [R, -h + 0.028], [R, -0.036]], C.tyre, { crease: 0.9 });
     // (its tread: three grooves round it)
-    for (const g of [-0.036, -0.004, 0.028]) turn([[R, g], [R - 0.004, g + 0.001], [R - 0.004, g + 0.007], [R, g + 0.008]], C.black), turn([[R, g + 0.008], [R, Math.min(g + 0.032, h - 0.028)]], C.tyre);
+    for (const g of [-0.036, -0.004, 0.028]) turn([[R, g], [R - 0.004, g + 0.001], [R - 0.004, g + 0.007], [R, g + 0.008]], C.black), turn([[R, g + 0.008], [R, g > 0.02 ? h - 0.028 : g + 0.032]], C.tyre);
     turn([[R, h - 0.028], [0.186, h - 0.01], [0.174, h], [0.165, h]], C.tyre, { crease: 0.9 });
     turn([[0.165, h], [0.1645, h + 0.0012], [0.1605, h + 0.0012], [0.16, h]], C.red);
     turn([[0.16, h], [0.142, h - 0.003], [0.138, h - 0.008]], C.tyre, { crease: 0.9 });

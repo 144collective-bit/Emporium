@@ -142,22 +142,35 @@ function solid(faces, bevel) {
         const [a, b] = [f[i + k], f[i + ((k + 1) % 3)]];
         if (key(a) === key(b)) continue;
         const back = `${key(b)}|${key(a)}`;
-        if (next.has(back)) next.delete(back);
-        else next.set(`${key(a)}|${key(b)}`, [b, a]);
+        const [way, there] = [`${key(a)}|${key(b)}`, next.get(back)];
+        // (an edge can be open twice over, where four faces meet)
+        if (there?.length) there.pop();
+        else next.set(way, [...(next.get(way) ?? []), [b, a]]);
       }
-    const from = new Map([...next.values()].map(([a, b]) => [key(a), [a, b]]));
+    const from = new Map();
+    for (const [a, b] of [...next.values()].flat()) from.set(key(a), [...(from.get(key(a)) ?? []), [a, b]]);
+    const loops = [];
     while (from.size) {
-      const first = from.keys().next().value;
-      const loop = [];
-      let at = first;
+      // (two gaps can meet at a point: each time the walk comes back to where it's been, that's one closed)
+      const path = [];
+      let at = from.keys().next().value;
       while (from.has(at)) {
-        const [a, b] = from.get(at);
-        from.delete(at);
-        loop.push(a);
+        const [[a, b], ...rest] = from.get(at);
+        if (rest.length) from.set(at, rest);
+        else from.delete(at);
+        path.push(a);
         at = key(b);
+        const i = path.findIndex((v) => key(v) === at);
+        if (i >= 0) loops.push(path.splice(i));
       }
-      if (at !== first || loop.length < 3 || loop.length > 9) continue;
-      put(loop.map((v) => p.slice(v * 3, v * 3 + 3)), loop.map((v) => n.slice(v * 3, v * 3 + 3)));
+    }
+    for (const loop of loops) {
+      if (loop.length < 3 || loop.length > 9) continue;
+      const [pts, ns] = [p, n].map((l) => loop.map((v) => l.slice(v * 3, v * 3 + 3)));
+      put(pts, ns);
+      // (what's over the corner isn't inside it either: another solid's skin there stays)
+      const m = unit3([0, 1, 2].map((k) => ns.reduce((s, q) => s + q[k], 0)));
+      slants.push({ n: m, d: Math.max(...pts.map((q) => dot(m, q))) });
     }
   }
   return { m: { p: Float32Array.from(p), n: Float32Array.from(n), f: Uint32Array.from(f) }, slants };
@@ -318,12 +331,17 @@ function split(field, bit) {
 }
 split((x, y, z) => (z > 0.3 ? inPoly(DOOR, x, y) : -1), DOOR_BIT);
 const line = (d, half = 0.003) => half - Math.abs(d);
+/** A groove along where a field's nought: cut down its middle first, so there are points on it however far apart the skin's are */
+const groove = (d, within) => {
+  split((x, y, z) => (within(x, y, z) > -0.02 ? d(x, y, z) : -1), 0);
+  split((x, y, z) => Math.min(line(d(x, y, z)), within(x, y, z)), GROOVE);
+};
 split((x, y, z) => (z > 0.3 && y < 1.11 && y > 0.33 ? line(inPoly(DOOR, x, y)) : -1), GROOVE);
 // (the bonnet's edge, along its shoulders and over the nose)
 split((x, y, z) => (y > 0.77 && x > 0.5 && x < 1.13 ? Math.min(line(z - 0.395 + (x - 0.5) * 0.045), 1.128 - x, x - 0.5) : -1), GROOVE);
 split((x, y, z) => (y > 0.77 && x > 0.4 && z < 0.4 ? Math.max(Math.min(line(x - 1.128), 0.3675 - z, z - 0.285), Math.min(line(x - 0.5), 0.398 - z, z - 0.325)) : -1), GROOVE);
 // (the armour's joints: the hump's plate, and the tail's)
-split((x, y, z) => (x < -0.4 && y > 0.87 ? Math.max(line(x + 0.66), line(x + 1.205)) : -1), GROOVE);
+for (const at of [-0.66, -1.205]) groove((x) => x - at, (x, y) => Math.min(y - 0.87, -0.4 - x));
 
 const LOCK = ['LockBorder'];
 const skin = reduce(seamed(car, tag, () => true), 9000, 0.0025, 0.5, true, LOCK);

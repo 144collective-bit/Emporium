@@ -289,6 +289,31 @@ hooks on its tail left off.
 6. **The Midnight Exec** can be bought: 48,000 Dorras at level 9. It still
    looks as it did; its own mesh hasn't come yet.
 
+## Phase 4b: the three cars polished (built 2027-01-01, not live yet)
+
+The owner's ask: fix the flaws on all three, the same designs, cleaner.
+
+- **The Hyper Comet.** Its tail and its nose's trim are drawn now
+  (`scripts/comet-parts.mjs`) in place of the scan's torn edges: the deck and
+  its lip, the slats, the bar, the diffuser and its fins, the side loops; the
+  splitter, the mouth's slats, the ducts. The bonnet's slits, the lamps'
+  surrounds and the strip over each front wheel are laid over with a smooth
+  skin and cut clean. The glass over the engine was missing its middle: it
+  runs right across now (a test holds it).
+- **The Street GT.** The way its skin faces the light is evened out (`even()`
+  in `scripts/street-gt.mjs`), so its sides and bumpers shade in one line, not
+  blotches. The dashes across its bonnet were the bulkhead behind the engine, which stood
+  edge on to the sky (it leans now);
+  the pale flecks on its tyres a gap in their tread; both closed. The black
+  round its windows stands clear of the paint.
+- **The Mud Buster.** The dots over its tail lamps were a shut line cut too
+  thinly to hold (`groove()` cuts its middle first); the seam down its middle
+  was each half's edge taken off (`Kit.plate()` leaves the edge on a car's
+  middle alone now); the notches in its bonnet and its tail's corners were
+  corners never filled.
+- Their sizes: 268, 235 and 233 KB, all inside the limits; the street files as
+  light as before (the Hyper Comet's the same file).
+
 ## Phase 5: the other cars (only on the owner's word)
 
 The other fifteen cars, a few at a time, each from a mesh of the owner's:
