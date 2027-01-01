@@ -75,10 +75,16 @@ keep it up to date when what it describes changes.
   code asks `baked()` for out of the built site's baked file (into
   `server/.baked/city.json`, never committed), `__CITY_BUILT__` in
   `wrangler.jsonc` makes a missing key an error, and a Room loads the walls
-  (`solids.ts`, the rolls with the raceway's land levelled as the site
-  levels it) when it's first opened. Nothing the Worker loads as it starts
+  (`solids.ts`, and what the site does to them for every visitor as it
+  boots and then on foot: the raceway's land levelled, its walls and masts,
+  the sparring partners) when it's first opened. **Not there yet**: the
+  walls a district adds when its own chunk loads (every other
+  `addSolids()`: the council estate, the High Road's street, Sunridge's
+  houses, Crestmont's gardens, the air base's field and more), so online a
+  shot passes through those. Nothing the Worker loads as it starts
   may import `solids.ts` or a module that bakes. A change the site's boot
-  makes to the walls or the ground goes in `walls.ts` too. More in
+  makes to the walls or the ground goes in `walls.ts` too: the test reads
+  the boot's own steps (`tests/bootwalls.ts`) and fails until it does. More in
   `server/README.md`.
 - Shared code the server bundles must stay free of DOM and scene code:
   `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`, `solids.ts`.

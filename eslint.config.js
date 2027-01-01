@@ -113,6 +113,7 @@ const DOM_FREE = [
   'src/scripts/city3d/exitswitch.ts',
   'src/scripts/city3d/kartside2.ts',
   'src/scripts/city3d/kartvenue2.ts',
+  'src/scripts/city3d/brawlsite.ts',
   'src/scripts/city3d/kartcircuit2.ts',
   'src/scripts/city3d/exitstd.ts',
   'src/scripts/city3d/exits2.ts',

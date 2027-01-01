@@ -11,11 +11,15 @@ import { build } from 'esbuild';
 import ts from 'typescript';
 import { bake, splitBaked } from '../scripts/bake.mjs';
 import { pick, serverKeys, siteData } from '../scripts/server-data.mjs';
-import { KART2_LAND } from '../src/scripts/city3d/kartswitch';
+import * as brawlsite from '../src/scripts/city3d/brawlsite';
+import * as kartside2 from '../src/scripts/city3d/kartside2';
+import * as kartswitch from '../src/scripts/city3d/kartswitch';
+import * as kartvenue2 from '../src/scripts/city3d/kartvenue2';
 import { flattenRolls } from '../src/scripts/city3d/rolls';
-import { RACK, SHOT_COVER, SHOT_SOLIDS, rayBoxes } from '../src/scripts/city3d/solids';
+import { RACK, SHOT_COVER, SHOT_SOLIDS, addSolids, rayBoxes } from '../src/scripts/city3d/solids';
+import { bootSteps } from './bootwalls';
 
-/** CPU ms allowed: to start (Cloudflare allows 1,000; it takes about 50), and for a city to load its walls (30,000; about 1,700) */
+/** CPU ms allowed: to start (Cloudflare allows 1,000; it takes about 50), and for a city to load its walls (30,000; about 2,400) */
 const BUDGET = { start: 500, walls: 15_000 };
 
 /** What the site's build bakes (scripts/test.mjs made it once for the run) */
@@ -116,13 +120,50 @@ test("a city's walls, ground and counters on the game server are the site's", as
   assert.equal(out.status, 101);
   assert.ok(out.ms < BUDGET.walls, `a city's walls took ${Math.round(out.ms)} ms of CPU, over ${BUDGET.walls}`);
   const plain = (v: unknown) => JSON.parse(JSON.stringify(v));
-  // (the site levels the raceway's land as it boots, index.ts)
-  flattenRolls([KART2_LAND]);
+  // (what the site's boot does to them for every visitor, and for everyone on foot, read from its own code: bootwalls.ts)
+  const steps = await bootSteps({ ...kartswitch, ...kartvenue2, ...kartside2, ...brawlsite });
+  assert.ok(steps.length >= 4);
+  for (const { step, args } of steps) (({ addSolids, flattenRolls }) as Record<string, (...a: any[]) => void>)[step](...args);
+  assert.equal(out.solids.length, SHOT_SOLIDS.length, 'as many walls as the site has');
   assert.deepEqual(out.hits, RAYS.map((r) => rayBoxes(...r)));
   assert.ok(new Set(out.hits).size > 1000);
   assert.deepEqual(out.counters[0], RACK);
   assert.deepEqual(out.solids, plain(SHOT_SOLIDS));
   assert.deepEqual(out.cover, plain(SHOT_COVER));
+});
+
+test('without the site\'s data the server still starts, but no city opens: it says what is missing, and never works it out', async () => {
+  const { out } = await start(
+    `const health = await (await worker.default.fetch(new Request('https://game.test/health'), {})).text();
+    const why = await new worker.Room({}, {}).fetch(new Request('https://game.test/play')).then(() => 'opened', (e) => e.message);
+    return { health, why };`,
+    '',
+    {}
+  );
+  assert.equal(out.health, 'ok');
+  assert.match(out.why, /^baked: \S+ is missing from the build's data$/);
+});
+
+test('a city that fails to load its walls once tries again at the next join', async () => {
+  // (its modules loaded beforehand, then the rolls' heights refused once: what fails is the load, not a module)
+  const { out } = await start(
+    `globalThis.__cityBakedGiven = worker.city;
+    await worker.modules();
+    const real = globalThis.Float32Array;
+    globalThis.Float32Array = class { constructor() { throw new Error('no memory'); } };
+    const first = await worker.walls().then(() => 'opened', (e) => e.message);
+    globalThis.Float32Array = real;
+    return { first, next: await worker.walls().then((w) => typeof w.ray, (e) => e.message) };`,
+    "export { walls } from './server/src/walls'; export { default as city } from './server/.baked/city.json'; export const modules = () => Promise.all([import('./src/scripts/city3d/solids'), import('./src/scripts/city3d/rolls')]);"
+  );
+  assert.deepEqual(out, { first: 'no memory', next: 'function' });
+});
+
+test("a deploy's own build makes the server's data, from the site it has just built", () => {
+  const steps: string[] = config.build.command.split('&&').map((s: string) => s.trim());
+  const site = steps.findIndex((s) => /(^|\s)npm run build$/.test(s));
+  const made = steps.indexOf('node scripts/server-data.mjs');
+  assert.ok(site >= 0 && made > site, config.build.command);
 });
 
 test("the server's data is the site's, key for key, and nothing it can ask for is left out", async () => {

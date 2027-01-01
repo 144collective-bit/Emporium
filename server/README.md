@@ -31,11 +31,12 @@ so the server never does:
   that file: `wrangler deploy` and `wrangler dev` make it each time (`build` in `wrangler.jsonc`). With no built site,
   one older than the city's code, or a piece missing, it stops the build and says so.
 - **The walls load when a city opens**, not as the Worker starts (`src/walls.ts`): laying them out from that data
-  still takes about a second. The first player into a city waits for it; the Worker itself starts in about 50 ms.
+  still takes about two seconds. The first player into a city waits for it; the Worker itself starts in about 50 ms.
   Nothing loaded at the start may import `solids.ts`, or anything that reads `baked.ts`.
 
 `npm test -- serverstart` at the repo root bundles the Worker as a deploy does, starts it, and checks its time and
-that its walls, ground and data are the site's. To see what a deploy would upload, without deploying:
+that its data, ground and walls are the site's (but for the walls a district adds when its own drawing loads, which
+the server doesn't have yet). To see what a deploy would upload, without deploying:
 `npx wrangler deploy --dry-run`. To see where the start's time goes: `npx wrangler check startup`.
 
 ## Records
@@ -114,7 +115,7 @@ so only one system deploys).
    - `CLOUDFLARE_ACCOUNT_ID` = the ID from step 4
 6. **Deploy**: *Actions* → **Deploy game server** → *Run workflow*. When it
    finishes, open `https://emporium.<your-subdomain>.workers.dev/health`;
-   it should say `ok`.
+   it should say `ok`. Then join a city from the site, to see that one opens ("Cost" below).
 7. **Check the address**: the site is built against the address in `build`
    in `wrangler.jsonc` (`PUBLIC_GAME_SERVER`) and listed in `ALLOWED_ORIGINS`;
    change both if your subdomain differs. The site is published with the
@@ -126,8 +127,11 @@ automatically.
 ## Cost
 
 Durable Objects with SQLite storage are available on Cloudflare's free
-Workers plan, which is plenty for building and testing. A busy public beta
-will likely need the paid Workers plan (from about $5 a month plus usage).
+Workers plan. That plan may allow only 10 ms of work a request, though, and
+opening a city takes about two seconds (its walls: above). So straight after
+the first deploy, join a city: if you're cut off, or never get in, it needs the
+paid Workers plan (from about $5 a month plus usage). `/health` answering `ok`
+doesn't show this. A busy public beta will likely need the paid plan anyway.
 Check Cloudflare's current limits and pricing before switching it on, and
 set a usage alert in the dashboard.
 
