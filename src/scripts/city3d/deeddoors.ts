@@ -9,6 +9,7 @@ import { DOOR, ROOM } from './deedroom';
 import { SLAB } from './groundheight';
 import { officeRoomOf } from './officerect';
 import { inSealed } from './sealed';
+import { moveOk } from '../net/protocol';
 
 export interface DeedDoor {
   home: string;
@@ -85,3 +86,10 @@ export function homeInside(x: number, z: number, y: number): string | null {
   if (y > ROOM.floor + ROOM.ceil || y < ROOM.floor - 0.5) return null;
   return DEED_DOORS.find((d) => Math.abs(x - d.mid[0]) < ROOM.x + 0.3 && Math.abs(z - d.mid[1]) < ROOM.z + 0.3)?.home ?? null;
 }
+type Spot = { x: number; y: number; z: number };
+/**
+ * Whether the page tells the room it jumped there (FLAG.warp): further than it could have gone, or through one of these
+ * doors. They're a short jump, 3 tiles for a home's: with a few pictures a second it passes for a sprint on the page's
+ * own clock, and a room that heard the two a little closer together put them back in the street.
+ */
+export const isJump = (from: Spot, to: Spot, dt: number, fl: number) => !moveOk(from, to, dt, fl) || homeInside(from.x, from.z, from.y) !== homeInside(to.x, to.z, to.y);

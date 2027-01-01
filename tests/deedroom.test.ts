@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DEED_HOMES, deedHome, homeAddress } from '../src/scripts/city3d/deedhomes';
 import { LOOKS, lookOf, type DeedLook } from '../src/scripts/city3d/deedlooks';
-import { addressOf, DEED_DOORS, deedDoor, deedPrompts, goingIn, goingOut, IN, OUT, OUTSIDE, homeInside, PLATE, plateAt } from '../src/scripts/city3d/deeddoors';
+import { addressOf, DEED_DOORS, deedDoor, deedPrompts, goingIn, goingOut, IN, isJump, OUT, OUTSIDE, homeInside, PLATE, plateAt } from '../src/scripts/city3d/deeddoors';
 import { DOOR, OPENING_H, OPENINGS, ROOM, roomAt, SEATS, SPLIT_X, THINGS } from '../src/scripts/city3d/deedroom';
 import { createGroundHeight, SLAB } from '../src/scripts/city3d/groundheight';
 import { BUNGALOWS } from '../src/scripts/city3d/council';
@@ -16,6 +16,8 @@ import { at as onBungalow, SPOT, xvOf } from '../src/scripts/city3d/bungalowdres
 import { inSealed, sealedCamera, sealedFloor, sealedSeats, sealedWall, setSealed } from '../src/scripts/city3d/sealed';
 import { sealRoom } from '../src/scripts/city3d/sealedroom';
 import { SOLIDS } from '../src/scripts/city3d/solids';
+import { OFFICE_MID, OFFICE_ROOM, SHOW_MID } from '../src/scripts/city3d/officerect';
+import { modeBits, moveOk } from '../src/scripts/net/protocol';
 import { doorAnswer, pretendHolders } from '../src/scripts/net/deeds';
 import { pretendName, readAnswer } from '../src/scripts/net/door';
 
@@ -218,4 +220,23 @@ test('online, a home is safe: on the server nobody in one shoots, punches, throw
   assert.match(room, /if \(!me \|\| indoors\(me\.pos\)\) return \[\];/);
   assert.match(room, /if \(!s \|\| indoors\(s\) \|\| indoors\(p\.pos\)/);
   assert.equal(room.match(/\|\| indoors\(p\.pos\) \|\| !this\.(pvp\.open|allow)\(/g)?.length, 3, 'shots and fists, a blast, a throw');
+});
+
+test("through a home's or the office's door is a jump however slow the page, and a walk isn't", () => {
+  const walk = modeBits('walk');
+  const at = (p: { x: number; z: number; y: number }) => ({ x: p.x, z: p.z, y: p.y + SLAB });
+  const pairs = DEED_DOORS.map((d) => [at({ x: d.door[0] + d.out[0] * OUTSIDE.prompt, z: d.door[1] + d.out[1] * OUTSIDE.prompt, y: d.base }), at(goingIn(d)), at(goingOut(d))]);
+  pairs.push([{ x: OFFICE_MID[0], z: OFFICE_MID[1] - 4, y: SLAB }, { x: OFFICE_MID[0], z: OFFICE_MID[1], y: OFFICE_ROOM.floor }, { x: OFFICE_MID[0], z: OFFICE_MID[1] - 4, y: SLAB }]);
+  pairs.push([{ x: OFFICE_MID[0], z: OFFICE_MID[1], y: OFFICE_ROOM.floor }, { x: SHOW_MID[0], z: SHOW_MID[1], y: OFFICE_ROOM.floor }, { x: OFFICE_MID[0], z: OFFICE_MID[1], y: OFFICE_ROOM.floor }]);
+  for (const [out, inside, back] of pairs)
+    for (const dt of [0.01, 0.07, 0.3, 0.35, 0.5, 1, 2.9]) {
+      assert.ok(isJump(out, inside, dt, walk), `in after ${dt} s`);
+      assert.ok(isJump(inside, back, dt, walk), `out after ${dt} s`);
+    }
+  // (what went wrong: by distance alone, at 3 pictures a second, it's no jump)
+  assert.ok(moveOk(pairs[2][0], pairs[2][1], 0.35, walk) && !moveOk(pairs[2][0], pairs[2][1], 0.2, walk));
+  const s = pairs[2][0];
+  assert.ok(!isJump(s, { ...s, x: s.x + 0.6 }, 0.07, walk));
+  assert.ok(!isJump(pairs[2][1], { ...pairs[2][1], x: pairs[2][1].x + 0.3 }, 0.07, walk));
+  assert.ok(isJump(s, { ...s, x: s.x + 30 }, 0.3, walk));
 });

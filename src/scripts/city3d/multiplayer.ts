@@ -35,11 +35,11 @@ import { loadCar } from './mycar';
 import { loadPlane } from './myplane';
 import { parkedBy } from './remoteveh';
 import { CAR_PAINTS, type PaintId } from './vehicleids';
-import { FLAG, OLD_PAGE, INPUT_HZ, cm, modeBits, moveOk, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
+import { FLAG, OLD_PAGE, INPUT_HZ, cm, modeBits, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
 import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
-import { homeInside } from './deeddoors';
+import { homeInside, isJump } from './deeddoors';
 import { createBoardsUi } from './boards-ui';
 import { PVP } from './pvp-sim';
 import { createPvpView } from './pvp-view';
@@ -159,8 +159,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   /** The log-in the connection was opened with */
   let token: string | null = null;
   const dir = new THREE.Vector3();
-  /** Where we were last sent from, and when (ms): a move further than the way we're going allows is a jump */
-  const sent = { x: 0, z: 0, at: 0 };
+  /** Where we were last sent from, and when (ms): a move further than the way we're going allows, or through a home's door, is a jump (deeddoors.ts) */
+  const sent = { x: 0, y: 0, z: 0, at: 0 };
   /** What we last told the room we're in (undefined: not told yet in this city) */
   /** Where one of our own stands, to the centimetre, as the room hears of it */
   const leftAt = (q: (typeof walk.own.left)[number]) => ({ k: q.kind, id: q.model, at: [q.state.x, q.y, q.state.z, q.state.yaw].map(cm) as Parked['at'] });
@@ -580,8 +580,9 @@ export function createMultiplayer(d: MultiplayerDeps) {
       // Fast travel, the end of a ride or a race, a reset: say it's a jump, or the server puts us back
       const now = performance.now();
       const mode = modeBits(s.mode);
-      const warp = sent.at > 0 && !moveOk(sent, s.pos, (now - sent.at) / 1000, mode);
+      const warp = sent.at > 0 && isJump(sent, s.pos, (now - sent.at) / 1000, mode);
       sent.x = s.pos.x;
+      sent.y = s.pos.y;
       sent.z = s.pos.z;
       sent.at = now;
       const fl =

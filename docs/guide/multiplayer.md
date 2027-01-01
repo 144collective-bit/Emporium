@@ -140,6 +140,8 @@ keep it up to date when what it describes changes.
   lets none be drawn, on both sides (`indoors()` in `room.ts` as a player's place comes in, each frame in `netparts.ts`).
   Trying to draw says so; out in the street it's his to draw again, and nobody can hurt him for the first `PVP.safe` seconds unless he
   attacks first (`cameOut()`). All their doors are shut to somebody in a fight (`PVP.hideAfter`, `mayHide()`).
+  Through any of them the page always says it jumped (`isJump()`, deeddoors.ts): by distance alone a slow page took it
+  for a sprint, and the room now and then put its player back in the street.
 - **The office's inside** (the same plan's step 2c): `officerect.ts` where it is (all the server needs: `homeInside()` says
   `homes:office` in it), `officeroom.ts` its layout, what he's looking at (`lookedAt()`: a picture, or a house on the model) and Marnie's
   lines, `officeroom3d.ts` its drawing (a chunk loaded with the first visit; its pictures one sheet, `homes-room.webp`, half the size on
