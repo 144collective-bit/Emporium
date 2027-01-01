@@ -244,7 +244,7 @@
     width: 84px;
   }
   /* (an upright phone: down a row while the way marked on the map has that one, controls.css) */
-  @media (max-width: 640px) {
+  @media (max-width: 640px) and (min-height: 501px) {
     .city:has(.wm-compass:not([hidden])) .pvp-hp {
       top: calc(env(safe-area-inset-top) + var(--head-h) + 108px);
     }

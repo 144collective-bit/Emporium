@@ -30,6 +30,8 @@ keep it up to date when what it describes changes.
   - **Waypoints** (`travel-ui.ts`, which wires the map in): a magenta beam
     (`beacons.waypoint()`) and the compass in the walk HUD (`[data-compass]`,
     top right: an arrow, metres, the name, an ×), cleared when you're there.
+    On a touch screen it has the row under View on foot, and under Get out at the wheel (`controls.css`; the controls'
+    card, the news and, online, the health go under it).
     **Fast travel** fades out, stands you at the place (`walk.placeAt()`)
     and fades in. **Bring my car** (`walk.bringCar()`, `drive.bring()`):
     the nearest lane spot round you, clear of traffic.

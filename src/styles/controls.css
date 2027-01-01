@@ -723,6 +723,50 @@
     display: none;
   }
 }
+/* The way marked on the map, at the wheel: Get out has the top right the whole way, so its compass has the row under it, as it
+   does under View on foot; the card and the news go under that. On its side there's room between the two (but not beside an
+   aircraft's readout, so it goes under that) */
+@media (pointer: coarse) and (min-height: 501px) {
+  .city.is-driving .wm-compass {
+    top: calc(var(--head-h) + 62px);
+  }
+  .city.is-driving .wm-compass-text small {
+    max-width: 110px;
+  }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  /* (only as wide as its words: worldmap.css's narrow rule gives it a right edge too) */
+  .city.is-driving .wm-compass {
+    right: auto;
+  }
+  .city.is-flying .wm-compass {
+    top: calc(var(--head-h) + 62px);
+  }
+}
+@media (pointer: coarse) and (max-width: 640px) and (min-height: 501px) {
+  .city.is-driving:has(.wm-compass:not([hidden])) .ctrl-card {
+    top: calc(var(--head-h) + 110px);
+  }
+  .city.is-driving[data-mode="walk"]:has(.wm-compass:not([hidden])) .econ-toast {
+    top: calc(var(--head-h) + 112px);
+  }
+}
+/* (the narrowest, flying: the readout has that row, fly.css, so one more down, short enough to go beside the health) */
+@media (pointer: coarse) and (max-width: 359px) and (min-height: 501px) {
+  .city.is-flying .wm-compass {
+    top: calc(var(--head-h) + 108px);
+  }
+  .city.is-flying .wm-compass-text small {
+    max-width: 48px;
+  }
+  .city.is-flying .ctrl-card {
+    top: calc(var(--head-h) + 106px);
+  }
+  .city.is-flying:has(.wm-compass:not([hidden])) .ctrl-card,
+  .city.is-flying[data-mode="walk"]:has(.wm-compass:not([hidden])) .econ-toast {
+    top: calc(var(--head-h) + 156px);
+  }
+}
 @media (pointer: coarse) and (max-height: 500px) and (max-width: 700px) {
   .city.is-driving .ctrl-card {
     font-size: 9.5px;
