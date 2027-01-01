@@ -103,7 +103,7 @@ keep it up to date when what it describes changes.
 - **Guns stay away indoors**: in the office, its show home and a deed's own home, `combat-sim.ts` `stow()` puts the one in hand away and
   lets none be drawn, on both sides (`indoors()` in `room.ts` as a player's place comes in, each frame in `netparts.ts`).
   Trying to draw says so; out in the street it's his to draw again, and nobody can hurt him for the first `PVP.safe` seconds unless he
-  attacks first (`cameOut()`). Only the office's door is shut to somebody in a fight.
+  attacks first (`cameOut()`). All their doors are shut to somebody in a fight (`PVP.hideAfter`, `mayHide()`).
 - **The office's inside** (the same plan's step 2c): `officerect.ts` where it is (all the server needs: `homeInside()` says
   `homes:office` in it), `officeroom.ts` its layout, what he's looking at (`lookedAt()`: a picture, or a house on the model) and Marnie's
   lines, `officeroom3d.ts` its drawing (a chunk loaded with the first visit; its pictures one sheet, `homes-room.webp`, half the size on

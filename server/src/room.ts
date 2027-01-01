@@ -30,7 +30,6 @@ import { RACK } from '../../src/scripts/city3d/layout';
 import { rayBoxes } from '../../src/scripts/city3d/solids';
 import { clearOf, coverFrom, rayParked } from '../../src/scripts/city3d/cover';
 import { homeInside } from '../../src/scripts/city3d/deeddoors';
-import { officeHas } from '../../src/scripts/city3d/officerect';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
 import { ARMS } from '../../src/scripts/city3d/avenue';
 import { EMOTES, PHRASES } from '../../src/scripts/net/chat';
@@ -726,8 +725,8 @@ export class City {
     }
     // (their protection counts from here, not from the loading screen they joined behind)
     if (!p.posAt) this.pvp.back(String(p.id));
-    // The homes' office: nobody in out of a fight
-    const [was, is] = [!!p.posAt && officeHas(p.pos.x, p.pos.z, p.pos.y), officeHas(x, z, y)];
+    // The homes' office and everybody's home: nobody in out of a fight
+    const [was, is] = [!!p.posAt && indoors(p.pos), indoors({ x, y, z })];
     if (is && !was && !this.pvp.mayHide(String(p.id))) {
       if (now - p.fixAt > 500) {
         p.fixAt = now;
@@ -736,10 +735,9 @@ export class City {
       return;
     }
     // Out of there or a home, a moment's protection: nobody waits at the door for them, their gun still away
-    const home = !!p.posAt && indoors(p.pos);
     p.pos.set(x, y, z);
-    if (home && !indoors(p.pos)) this.pvp.cameOut(String(p.id));
-    this.sim.stow(String(p.id), indoors(p.pos));
+    if (was && !is) this.pvp.cameOut(String(p.id));
+    this.sim.stow(String(p.id), is);
     p.posAt = now;
     p.face = m.f;
     p.pitch = clamp(m.k, -1.5, 1.5);

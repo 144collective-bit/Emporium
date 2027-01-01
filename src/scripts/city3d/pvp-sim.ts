@@ -30,7 +30,7 @@ export const PVP = {
   safe: 3,
   /** A game or a ride only shelters somebody who hasn't fought for this long */
   shelterAfter: 6,
-  /** The homes' office is safe inside and open to all, so nobody runs in out of a fight: its door's shut to them this long after they last fired or were hurt */
+  /** The homes' office and the homes are safe inside, so nobody runs in out of a fight: their doors are shut to them this long after they last fired or were hurt */
   hideAfter: 10,
   /** Grenades each life (grenade.ts) */
   nades: 2,
@@ -284,7 +284,7 @@ export function createPvp() {
       const f = all.get(id);
       return !!f && f.dead === 0 && f.safe === 0 && !(sheltered && f.fought > PVP.shelterAfter);
     },
-    /** May they go in where nobody can be hurt (the homes' office, officerect.ts)? Not out of a fight */
+    /** May they go in where nobody can be hurt (the homes' office, a home: deeddoors.ts)? Not out of a fight */
     mayHide(id: string) {
       const f = all.get(id);
       return !!f && f.dead === 0 && f.fought >= PVP.hideAfter;

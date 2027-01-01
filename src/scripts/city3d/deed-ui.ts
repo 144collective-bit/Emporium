@@ -37,6 +37,8 @@ export interface DeedDeps {
   /** Where he is, and whether he's still where he asked (walking, and not gone off) */
   at(): Spot;
   still(from: Spot): boolean;
+  /** Seconds left of the fight he's in (multiplayer.ts), 0 out of one: the server lets nobody in out of one (room.ts) */
+  fighting(): number;
 }
 
 /** How long a door waits for an answer */
@@ -108,6 +110,11 @@ export function createDeeds(d: DeedDeps) {
     const shut = d.shut();
     if (shut) return d.toast(shut, 3500);
     if (!d.online()) return d.toast('Go online to use this door', 3500);
+    const left = d.fighting();
+    if (left > 0) {
+      d.denied();
+      return d.toast(`Not in a fight · ${Math.ceil(left)} s`, 2500);
+    }
     if (asking) return;
     asking = true;
     const from = { ...d.at() };
@@ -120,7 +127,7 @@ export function createDeeds(d: DeedDeps) {
         return d.toast(state ? DOOR_SAYS[state] : "Can't check this door right now · try again", 3500);
       }
       const g = await roomFor(door.home).catch(() => null);
-      if (!g || !d.still(from)) return;
+      if (!g || !d.still(from) || d.fighting() > 0) return;
       g.position.set(door.mid[0], ROOM.floor, door.mid[1]);
       enter(g, sealRoom(roomAt(door.mid)), goingIn(door), `Your home · ${addressOf(door)}`);
     } finally {

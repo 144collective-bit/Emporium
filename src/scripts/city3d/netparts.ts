@@ -131,6 +131,7 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         loggedOut: () => wallet.account.expired(),
         at: () => walk.position,
         still,
+        fighting: () => mp.fighting,
         // (never over a fight: he'd be stood in the street with the menu up)
         page(home, why) {
           if (mp.fighting > 0) return false;
