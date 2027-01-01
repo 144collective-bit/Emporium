@@ -10,7 +10,7 @@ import { createDeedRoom } from '../src/scripts/city3d/deedroom3d';
 import { homeInside, DEED_DOORS } from '../src/scripts/city3d/deeddoors';
 import { lookOf } from '../src/scripts/city3d/deedlooks';
 import { DOOR, ROOM, THINGS } from '../src/scripts/city3d/deedroom';
-import { HOME_NFTS } from '../src/scripts/city3d/homesale';
+import { HOME_NFTS } from '../src/scripts/city3d/homenfts';
 import { comingBack, comingIn, officePrompts, officeRoom, SHOW_DOOR, SHOW_IN } from '../src/scripts/city3d/officeroom';
 import { OFFICE_ID, OFFICE_MID, OFFICE_ROOM, officeHas, SHOW_ID, SHOW_MID } from '../src/scripts/city3d/officerect';
 import { sealRoom } from '../src/scripts/city3d/sealedroom';

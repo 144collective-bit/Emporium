@@ -43,9 +43,12 @@
     // The network the login message names: PulseChain, where the NFTs are (a login proves the same address on any)
     "AUTH_CHAIN_ID": "369",
     // Phase 3: where the homes' NFTs are, and who's asked, in order: PulseChain's own public node, then PublicNode's.
-    // Free, no key, reading only. Which NFT opens which home is the DEEDS_TEST secret (server/README.md), never here
+    // Free, no key, reading only. Which collection the homes are is the DEEDS_HOMES secret, or DEEDS_TEST for one home
+    // (server/README.md), never here
     "DEEDS_CHAIN_ID": "369",
     "DEEDS_NODES": "https://rpc.pulsechain.com,https://pulsechain-rpc.publicnode.com",
+    // Where each NFT's details are read, once, to see it says it's that home (linked.ts): public IPFS gateways, no key
+    "DEEDS_PAGES": "https://ipfs.io,https://gateway.pinata.cloud",
     // Phase 2: who holds the other bungalows is made up here, no blockchain and no wallet. Their doors open for a page
     // opened with ?deeds=tester and are locked to everyone else. So that every answer can be tried: bungalow-10 is
     // somebody else's, bungalow-12 nobody's. Never bungalow-14, the home with the test deed

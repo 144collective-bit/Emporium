@@ -86,12 +86,18 @@ keep it up to date when what it describes changes.
   one word back (`net/door.ts`, with what each says); `server/src/deeds.ts` proves the login, `chain.ts` reads the NFT's
   holder from PulseChain, `holders.ts` keeps the answer. Never an address in an answer or a log. A wallet is only ever
   asked for its address and a signed login: `wallet.ts` has no payment in it, and asks WalletConnect for no leave to send one.
+- **All sixteen homes linked by one setting** (`docs/homes-link-plan.md`; off until `DEEDS_HOMES` is set): `net/deeds.ts` `linksOf()` makes the
+  links from the collection's address and the numbers in `homenfts.ts` (nothing of the city in it: the server's start loads it);
+  `server/src/linked.ts` says how each stands, once its NFT's own details say it's that home. `chain.ts` asks PulseChain in fours.
+  `npm run deedcheck -- 0x…` looks a collection over with the same code.
+- **Nobody's inside a linked home on their page's word**: `room.ts` `input()` asks `Deeds` by the login's wallet before it takes a place
+  in one (`homepass.ts`), and puts anybody else back where they were. The made-up homes and the office aren't asked about.
 - **Addresses** (the same branch, `docs/home-cards-plan.md`): a home's is `homeAddress()` (`deedhomes.ts`), an opening door's
   `addressOf()` (`deeddoors.ts`: its prompt and the fade), its number plate `doorplates.ts`, and the NFTs' cards
   `npm run homecards`.
 - **Endswood Homes** (this branch's experiment, `docs/estate-agent-plan.md` step 1): the menu of the homes, a page of the hub opened by a
   button on its Map tab (`netparts.ts` `putHomes()`, so only a build with a game server has it): `homes-ui.ts`, its own chunk; which NFT is
-  which home and what a home can say in `homesale.ts` (DOM-free); its styles `homes.css`, its pictures `src/assets/homes` (`npm run
+  which home in `homenfts.ts` and what a home can say in `homesale.ts` (DOM-free); its styles `homes.css`, its pictures `src/assets/homes` (`npm run
   homethumbs`, off the NFT cards). Nothing's for sale yet, and it says so: no prices, no way to Mintra. *Take me
   there* is a waypoint (`hubHooks.map.pin()`, which takes a spot and a name).
 - **The homes' office** (the same plan's step 2), Endswood Homes on the High Road (`shop-16`, the trade `homes` in `highroaddress.ts`): its
@@ -117,7 +123,7 @@ keep it up to date when what it describes changes.
   the city (`mp.id`), clear of the walls. And anybody the camera's inside isn't drawn that frame (`remote.ts`, `onLens()`), as the crowd.
 - **How each home stands in the menu** (`docs/homes-next-plan.md` round 2): `GET /deeds/homes` says all sixteen at once in the doors' own words
   (`yours`, `held`, `free`, `contract`), never whose; `yours` only to the login that holds it. The made-up ones are `net/deeds.ts`
-  `pretendStands()`, one with a deed `server/src/deeds.ts` `stands()`, kept as long as a door's answer and counted in the same limit. One
+  `pretendStands()`, those linked to an NFT `server/src/deeds.ts` `stands()`, kept as long as a door's answer and counted in the same limit. One
   that couldn't be checked is left out. The page reads it strictly (`net/door.ts` `readHomes()`), asks as the menu opens (not again for
   `FRESH`), puts it in where it stands (`homes-ui.ts` `fill()`), and says "Can't check now" rather than guess (`homesale.ts` `saysOf()`).
 - **A home's locked front door** opens that home's page in the menu, with the server's reason at the top (`deed-ui.ts` `page`, `netparts.ts`,

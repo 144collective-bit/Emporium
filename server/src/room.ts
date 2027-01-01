@@ -29,7 +29,7 @@ import { POINTS, WEAPON_IDS, createSim, weaponUnlocked, type SimEvent, type Weap
 import { RACK } from '../../src/scripts/city3d/layout';
 import { rayBoxes } from '../../src/scripts/city3d/solids';
 import { clearOf, coverFrom, rayParked } from '../../src/scripts/city3d/cover';
-import { homeInside } from '../../src/scripts/city3d/deeddoors';
+import { deedDoor, goingOut, homeInside, OUT } from '../../src/scripts/city3d/deeddoors';
 import { officeHas } from '../../src/scripts/city3d/officerect';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
 import { ARMS } from '../../src/scripts/city3d/avenue';
@@ -76,6 +76,8 @@ import { PLACES } from '../../src/scripts/city3d/places';
 import type { BoardEvent } from './boarddb';
 import type { Env } from './index';
 import type { Profile } from './profile';
+import { linksOf, type Links } from '../../src/scripts/net/deeds';
+import { createHomePass } from './homepass';
 import { guestKey, walletKey } from './keys';
 
 const LOOP_HZ = 30;
@@ -122,6 +124,10 @@ interface Player {
   fixAt: number;
   /** When their last jump (FLAG.warp) was taken */
   warpAt: number;
+  /** May they be inside a home that's linked to an NFT (homepass.ts) */
+  pass: ReturnType<typeof createHomePass>;
+  /** The home they jumped to, while that's being asked */
+  into: string | null;
   /** What they're in (their car, bike, kart, aircraft or the hire boat), for everyone else to draw */
   veh: Vehicle | null;
   /** What they've left parked, for everyone else to see: gone when they are */
@@ -151,7 +157,11 @@ const triple = (v: unknown): v is [number, number, number] => Array.isArray(v) &
 
 /** One city's game, opened by its Durable Object (door.ts) */
 export class City {
-  constructor(private env: Env) {}
+  /** The homes linked to an NFT: nobody's in one but on the server's own word */
+  private links: Links;
+  constructor(private env: Env) {
+    this.links = linksOf(env.DEEDS_HOMES, env.DEEDS_TEST);
+  }
   private name = 'City 1';
   private players = new Map<number, Player>();
   private sim = createSim({
@@ -263,6 +273,8 @@ export class City {
       msgWindow: now,
       fixAt: 0,
       warpAt: 0,
+      pass: createHomePass((home, w) => this.theirs(home, w)),
+      into: null,
       veh: null,
       parked: [],
       parkedAt: 0,
@@ -710,7 +722,27 @@ export class City {
       p.posAt = now;
       return;
     }
-    const fl = m.fl | 0;
+    let fl = m.fl | 0;
+    // In a home that's linked to an NFT: only its holder, whatever their page says. They stay where they were till it's
+    // known, and the jump that brought them is kept for then
+    const home = homeInside(x, z, y);
+    if (home && (!p.posAt || home !== homeInside(p.pos.x, p.pos.z, p.pos.y)) && this.linked(home)) {
+      if (fl & FLAG.warp) p.into = home;
+      const pass = this.links === 'unreadable' ? 'out' : p.pass(home, p.me.wallet ?? null);
+      if (pass === 'wait') return;
+      if (pass === 'out') {
+        p.into = null;
+        if (now - p.fixAt > 500) {
+          p.fixAt = now;
+          // (nowhere yet, as when he joins: out on its path)
+          const out = goingOut(deedDoor(OUT + home)!);
+          send(p.ws, { t: 'fix', p: p.posAt ? v3(p.pos) : [out.x, out.y, out.z] });
+        }
+        return;
+      }
+      if (p.into === home) fl |= FLAG.warp;
+    }
+    p.into = null;
     p.view = finite(m.rt) ? m.rt! : this.sim.poseNow;
     // Faster than anyone can go the way they say they're moving: put them back where they were.
     // A jump (fast travel, the end of a ride or a race) is let through, once a second at most.
@@ -736,9 +768,9 @@ export class City {
       return;
     }
     // Out of there or a home, a moment's protection: nobody waits at the door for them, their gun still away
-    const home = !!p.posAt && indoors(p.pos);
+    const hid = !!p.posAt && indoors(p.pos);
     p.pos.set(x, y, z);
-    if (home && !indoors(p.pos)) this.pvp.cameOut(String(p.id));
+    if (hid && !indoors(p.pos)) this.pvp.cameOut(String(p.id));
     this.sim.stow(String(p.id), indoors(p.pos));
     p.posAt = now;
     p.face = m.f;
@@ -760,6 +792,14 @@ export class City {
       move: p.speed,
       air: (p.flags & FLAG.air) !== 0,
     });
+  }
+
+  private linked(home: string) {
+    return this.links === 'unreadable' ? !!deedDoor(OUT + home) : this.links.has(home);
+  }
+  private async theirs(home: string, wallet: string) {
+    const deed = this.links === 'unreadable' ? undefined : this.links.get(home);
+    return !!deed && !!this.env.DEEDS && (await this.env.DEEDS.get(this.env.DEEDS.idFromName('main')).holds(deed, wallet));
   }
 
   /* ---------- The game loop ---------- */

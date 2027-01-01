@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createReader, ownerCall, type Nft } from '../server/src/chain';
+import { createReader, ownerCall, type Nft, type ReaderDeps } from '../server/src/chain';
 import { createHolders, LOCKED_FOR, REST, STANDS_FOR, YOURS_FOR } from '../server/src/holders';
 import { doorState, testDeed } from '../src/scripts/net/deeds';
 import { DOOR_SAYS, readAnswer } from '../src/scripts/net/door';
@@ -50,8 +50,13 @@ function world() {
     if (r === 'busy') return new Response(JSON.stringify({ error: 'busy' }), { status: 429 });
     return new Response(JSON.stringify({ jsonrpc: '2.0', id: q.id, ...r }));
   };
-  const read = () => createReader({ nodes: [...w.nodes.keys()], chain: 369, fetch, now: () => w.t, wait: 40 });
+  const read = () => one({ nodes: [...w.nodes.keys()], chain: 369, fetch, now: () => w.t, wait: 40 });
   return { w, add, read };
+}
+/** A reader asked about one NFT */
+function one(d: ReaderDeps) {
+  const r = createReader(d);
+  return async (n: Nft) => (await r.holders([n]))[0];
 }
 const quiet = async <T>(fn: () => Promise<T>) => {
   const warn = console.warn;
@@ -119,7 +124,7 @@ test("a node that's on another network, behind, silent, busy or talking nonsense
     add('two', ANN);
     assert.equal((await quiet(() => read()(NFT))).got!.holder, ANN, `${what}: the second's answer`);
   }
-  assert.equal(await createReader({ nodes: [], chain: 369, fetch: () => Promise.reject(new Error('asked')) })(NFT), null, 'and with nobody to ask, none');
+  assert.equal(await one({ nodes: [], chain: 369, fetch: () => Promise.reject(new Error('asked')) })(NFT), null, 'and with nobody to ask, none');
 });
 
 /** The kept answers over a pretend PulseChain with one node */
@@ -127,10 +132,10 @@ function kept() {
   const { w, add, read } = world();
   const node = add('one');
   const map = new Map<string, unknown>();
-  const holderOf = createHolders({ get: async <T>(k: string) => map.get(k) as T | undefined, put: async (k, v) => void map.set(k, v) }, read(), () => w.t);
+  const holderOf = createHolders({ get: async <T>(k: string) => map.get(k) as T | undefined, put: async (k, v) => void map.set(k, v) }, async (ns) => Promise.all(ns.map(read())), () => w.t);
   const calls = () => w.asked.filter((a) => a.method === 'eth_call').length;
   const door = async (me: string) => {
-    const got = (await quiet(() => holderOf(NFT, me))).got;
+    const got = (await quiet(() => holderOf([NFT], me))).got[0];
     return got && doorState(got, me);
   };
   const down = (yes = true) => (node.say.eth_chainId = yes ? 'busy' : undefined);

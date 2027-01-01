@@ -9,7 +9,7 @@
 | 2 | **The menu tells the truth** (below) | Claude | A yes |
 | 3 | `main`'s car updates brought in (14 commits on 2026-12-31) | Claude | A yes; can go out with 2 |
 | 4 | The test NFT ([test-nft-plan](test-nft-plan.md)) | Owner makes it, Claude checks it | The owner |
-| 5 | All sixteen linked by one setting (estate-agent-plan step 3) | Both | 4 passed |
+| 5 | All sixteen linked by one setting, with an early safety check ([homes-link-plan](homes-link-plan.md)): built 2027-01-01, off until the address is pasted | Both | 4 passed |
 | 6 | Real prices, read from PulseChain; Buy still off (step 4) | Claude | 4 passed |
 | 7 | The review: security, speed, wording, proper advice on selling (step 5) | Both | 5 and 6 |
 | 8 | The owner's switch: Buy on | Owner | 7 |

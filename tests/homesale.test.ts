@@ -6,9 +6,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import '../src/scripts/city3d/golfbake';
 import { test } from 'node:test';
 import { addressOf, DEED_DOORS } from '../src/scripts/city3d/deeddoors';
-import { HOME_NFTS, homesNow, SAYS, saysOf } from '../src/scripts/city3d/homesale';
+import { HOME_NFTS } from '../src/scripts/city3d/homenfts';
+import { homesNow, SAYS, saysOf } from '../src/scripts/city3d/homesale';
 import { DOOR_SAYS, readHomes } from '../src/scripts/net/door';
-import { doorAnswer, pretendStands } from '../src/scripts/net/deeds';
+import { doorAnswer, linksOf, pretendStands, type Deed } from '../src/scripts/net/deeds';
 import { SHOPS, HEIGHT } from '../src/scripts/city3d/highroad';
 import { FRONT, SHOP_DRESS, STREET, STREET_SOLIDS } from '../src/scripts/city3d/highroaddress';
 import { BOARD, CARD_ID, cardHome, cardLookedAt, CARDS, cardRects, cardSpots, OFFICE, officeAt, OFFICE_DOOR, OFFICE_PLACE, STREET_UP } from '../src/scripts/city3d/homeoffice';
@@ -49,7 +50,7 @@ test("the menu and the doors agree, home by home, whoever's asking, and neither 
     for (const id of HOME_NFTS) assert.equal(all[id], doorAnswer(id, who, setting)!.state, `${id} to ${who}`);
     assert.doesNotMatch(JSON.stringify(all), /tester|neighbour|0x/i);
   }
-  assert.equal(pretendStands('tester', 'bungalow-14=tester', 'bungalow-14')['bungalow-14'], undefined, "a home with a deed is never the made-up holders' to say");
+  assert.equal(pretendStands('tester', 'bungalow-14=tester', linksOf(undefined, `bungalow-14=0x${'1'.repeat(40)}:1`) as ReadonlyMap<string, Deed>)['bungalow-14'], undefined, "a home with a deed is never the made-up holders' to say");
 });
 
 test("the server's answer is read strictly: only homes and words it knows, and anything else is no answer", () => {

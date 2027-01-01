@@ -19,6 +19,7 @@
     "airbasemap": "node scripts/airbasemap.mjs",
     "industrymap": "node scripts/industrymap.mjs",
     "deedhomes": "node scripts/deedhomes.mjs",
+    "deedcheck": "node scripts/deedcheck.mjs",
     "homecards": "node scripts/homecards.mjs",
     "homethumbs": "node scripts/homethumbs.mjs",
     "campusmap": "node scripts/campusmap.mjs",

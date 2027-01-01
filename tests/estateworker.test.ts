@@ -68,12 +68,13 @@ test('the homes are asked about on PulseChain, over https with no key, and the h
   const { DEEDS_CHAIN_ID, DEEDS_NODES, DEEDS_PRETEND, AUTH_CHAIN_ID } = estate.vars;
   assert.deepEqual([DEEDS_CHAIN_ID, AUTH_CHAIN_ID], ['369', '369']);
   for (const n of DEEDS_NODES.split(',')) assert.match(n, /^https:\/\/[a-z0-9.-]+$/);
+  for (const g of estate.vars.DEEDS_PAGES.split(',')) assert.match(g, /^https:\/\/[a-z0-9.-]+$/);
   assert.ok(!DEEDS_PRETEND.includes('bungalow-14'));
   assert.equal(live.vars.DEEDS_NODES, undefined);
 });
 
-test("the owner's wallet, the private words and the test deed are secrets on the Worker, given no value in any file here", () => {
+test("the owner's wallet, the private words, the homes' collection and the test deed are secrets on the Worker, given no value in any file here", () => {
   // (docs/deeds-plan.md "Screen names"; server/src/index.ts names them)
   for (const f of ['server/wrangler.estate.jsonc', 'server/wrangler.jsonc', '.github/workflows/deploy-server.yml'])
-    assert.ok(!/(OWNER_WALLET|NAMES_BLOCKED|DEEDS_TEST)["']?\s*[:=]/.test(readFileSync(f, 'utf8')), f);
+    assert.ok(!/(OWNER_WALLET|NAMES_BLOCKED|DEEDS_TEST|DEEDS_HOMES)["']?\s*[:=]/.test(readFileSync(f, 'utf8')), f);
 });

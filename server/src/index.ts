@@ -9,13 +9,13 @@
  * - /auth (HTTP, JSON): logging in with a wallet and its basic profile, see accounts.ts.
  * - GET /deeds/door (JSON): the deeds experiment (docs/deeds-plan.md): does a home's front door open for whoever asks?
  * - GET /deeds/homes (JSON): how every home with a door stands, for the homes menu: taken or not, never whose
- *   The one with a deed asks PulseChain (deeds.ts), the rest are made up. Only on a Worker with `DEEDS_PRETEND` set
+ *   Those linked to an NFT ask PulseChain (deeds.ts), the rest are made up. Only on a Worker with `DEEDS_PRETEND` set
  *   (wrangler.estate.jsonc); nothing on any other.
  * - Everything else: the website itself (static files built into ../dist).
  *
  * Only pages listed in ALLOWED_ORIGINS can connect.
  */
-import { doorAnswer, pretendStands, testDeed } from '../../src/scripts/net/deeds';
+import { doorAnswer, linksOf, pretendStands } from '../../src/scripts/net/deeds';
 import type { DoorAnswer, HomesAnswer } from '../../src/scripts/net/door';
 import { Accounts, bearer } from './accounts';
 import { Boards } from './boards';
@@ -39,13 +39,17 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   /** The network wallets log in on: 943 (PulseChain Testnet v4) or 369 (PulseChain) */
   AUTH_CHAIN_ID?: string;
-  /** Who holds which home, made up (`home=name`, comma between): every home but the one with a deed */
+  /** Who holds which home, made up (`home=name`, comma between): every home but those linked to an NFT */
   DEEDS_PRETEND?: string;
-  /** The one home with a deed, `home=contract:number` (docs/deeds-check-plan.md): a secret, so a deploy keeps it. Without it, none */
+  /** All sixteen homes' collection, its address alone (docs/homes-link-plan.md): a secret, so a deploy keeps it. Without it, `DEEDS_TEST`'s */
+  DEEDS_HOMES?: string;
+  /** One home linked for a try, `home=contract:number` (docs/deeds-check-plan.md): a secret too. Without either, none */
   DEEDS_TEST?: string;
   /** Where the NFTs are (369, PulseChain), and the public nodes to ask, in order (commas between) */
   DEEDS_CHAIN_ID?: string;
   DEEDS_NODES?: string;
+  /** Where the NFTs' details are read, to see that each is its own home's: IPFS gateways, in order (commas between) */
+  DEEDS_PAGES?: string;
   /**
    * Typed screen names (docs/deeds-plan.md "Screen names"), both secrets set in Cloudflare's dashboard, never in the repo:
    * the owner's own wallet (without it nobody can type a name, as nobody could take a bad one back), and the words no
@@ -113,18 +117,20 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Max-Age': '600' } });
       const say = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
       if (req.method !== 'GET') return say({ error: 'Read only' }, 405);
-      const deed = testDeed(env.DEEDS_TEST);
-      if (deed && (deed === 'unreadable' || !env.DEEDS)) return say({ error: "Can't check right now" }, 503);
+      const links = linksOf(env.DEEDS_HOMES, env.DEEDS_TEST);
+      if (links === 'unreadable' || (links.size && !env.DEEDS)) return say({ error: "Can't check right now" }, 503);
       const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
       if (url.pathname === '/deeds/homes') {
-        const homes = pretendStands(url.searchParams.get('as'), env.DEEDS_PRETEND, deed?.home);
-        const got = deed && (await env.DEEDS!.get(env.DEEDS!.idFromName('main')).stands(deed, bearer(req.headers.get('Authorization')), ip).catch(() => null));
+        const homes = pretendStands(url.searchParams.get('as'), env.DEEDS_PRETEND, links);
+        const pretend = Object.keys(homes).length > 0 && env.DEEDS_PRETEND.trim() !== '';
+        const got = links.size ? await env.DEEDS!.get(env.DEEDS!.idFromName('main')).stands([...links.values()], bearer(req.headers.get('Authorization')), ip).catch(() => null) : null;
         if (got === 'slow') return say({ error: 'Slow down' }, 429);
         // (one that couldn't be checked is left out: the menu says so)
-        if (deed && got?.state) homes[deed.home] = got.state;
-        return say({ homes, pretend: env.DEEDS_PRETEND.trim() !== '', ...(got?.out ? { out: true as const } : {}) } satisfies HomesAnswer);
+        Object.assign(homes, got?.homes);
+        return say({ homes, pretend, ...(got?.out ? { out: true as const } : {}) } satisfies HomesAnswer);
       }
-      if (deed && url.searchParams.get('home') === deed.home) {
+      const deed = links.get(url.searchParams.get('home') ?? '');
+      if (deed) {
         const state = await env.DEEDS!.get(env.DEEDS!.idFromName('main'))
           .door(deed, bearer(req.headers.get('Authorization')), ip)
           .catch(() => null);

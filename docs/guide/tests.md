@@ -152,6 +152,9 @@ keep it up to date when what it describes changes.
 - `tests/deedcheck.test.ts` (the same branch): who holds a home's NFT, against a pretend PulseChain that's on the wrong
   network, behind, silent, busy or talking nonsense; how long an answer's kept, over a sale and an hour out of reach; the
   test deed's setting; and no way in the site to ask a wallet for a payment.
+- `tests/deedlink.test.ts` (the same branch, docs/homes-link-plan.md): all sixteen homes by the collection's address alone, each by its own
+  number; one whose NFT names another home shut by itself; nothing fetched but from a gateway; under fifty fetches at worst; and the
+  game room's pass: nobody's in a linked home but on the server's word.
 - `tests/serverstart.test.ts` (the same branch): the city's walls, ground and baked data, and the rooms, kept out of what
   the game server loads as it starts.
 - `tests/solo.test.ts` (the same branch): nobody plays alone with a game server: what's hidden, and what a player out of his

@@ -103,13 +103,18 @@ Its start is kept short as `emporium`'s is (`src/door.ts`; `tests/serverstart.te
 `GET /deeds/door?home=<id>&as=<name>` answers whether a home opens (`src/scripts/net/deeds.ts`), only where
 `DEEDS_PRETEND` is set (made-up holders, `bungalow-0=tester` and so on), so `emporium` never has it.
 
-**The home with a deed** (`docs/deeds-check-plan.md`) asks PulseChain instead: who's asking is the wallet's login
+**The homes linked to an NFT** (`docs/deeds-check-plan.md`, `docs/homes-link-plan.md`) ask PulseChain instead: who's asking is the wallet's login
 (`Authorization: Bearer`), who holds the NFT is read from the public nodes in `DEEDS_NODES` (`src/chain.ts`), and answers
 are kept 5 minutes for the holder, 30 seconds for anyone else, an hour with no node answering (`src/holders.ts`, in the
-`Deeds` object). One secret links it, typed in as the ones below are, and kept by a deploy:
+`Deeds` object; `src/linked.ts` puts it together). The game rooms ask too, before anybody's inside one (`src/homepass.ts`). A
+secret links them, typed in as the ones below are, and kept by a deploy:
 
-- `DEEDS_TEST`: `bungalow-14=<the collection's address>:<the NFT's number>`. One home only. Delete it and nobody holds that
-  home. Mistyped, every home's door says it can't check, rather than fall back to a made-up holder.
+- `DEEDS_HOMES`: the collection's address alone. Every home, by the numbers settled in `src/scripts/city3d/homenfts.ts`; each NFT's
+  details have to say it's that home (read once from `DEEDS_PAGES`, IPFS gateways), or that home stays shut. Look the collection
+  over first: `npm run deedcheck -- 0x…`. Delete it and the homes are as they were.
+
+- `DEEDS_TEST`: `bungalow-14=<the collection's address>:<the NFT's number>`. One home only, for a try; not read once
+  `DEEDS_HOMES` is set. Delete it and nobody holds that home. Mistyped, every home's door says it can't check, rather than fall back to a made-up holder.
 
 **Screen names** (`docs/deeds-plan.md` "Screen names"): a wallet's player may type a name nobody else has
 (`POST /auth/name`; `src/namebook.ts` who has which, `src/namerules.ts` what a name may be). Off until the Worker has the

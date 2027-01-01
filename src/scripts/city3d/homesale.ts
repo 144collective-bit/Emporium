@@ -1,18 +1,13 @@
 /*
- * The homes for sale (docs/estate-agent-plan.md; this branch's experiment only): which NFT is which home, what a home can
- * say, and what its button does. DOM-free; the menu that draws it is homes-ui.ts.
+ * The homes for sale (docs/estate-agent-plan.md; this branch's experiment only): what a home can say (which NFT is which: homenfts.ts),
+ * and what its button does. DOM-free; the menu that draws it is homes-ui.ts.
  *
  * How each stands is the game server's answer, in its front door's own words (net/door.ts), so the menu and the door never
  * disagree. Nothing's for sale yet: prices, and the way to Mintra, are docs/estate-agent-plan.md's step 4.
  */
 import type { HomesAnswer, Stands } from '../net/door';
 import { DEED_DOORS, type DeedDoor } from './deeddoors';
-
-/**
- * The homes by their NFTs' numbers, 1 up (docs/home-cards/metadata). Settled for good: a number is never given to another
- * home, and a new one is added at the end. tests/homesale.test.ts holds it to the cards.
- */
-export const HOME_NFTS: readonly string[] = [14, 0, 15, 3, 11, 4, 9, 10, 12, 2, 13, 1, 7, 8, 6, 5].map((n) => `bungalow-${n}`);
+import { HOME_NFTS } from './homenfts';
 
 /** What a home says of itself. `asking`: the answer's on its way; `unknown`: it couldn't be checked, and the menu never guesses */
 export const SAYS = {

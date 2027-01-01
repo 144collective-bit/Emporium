@@ -131,7 +131,7 @@ with a desk can come later.
 - [x] **2e. The real answers** (built 2026-12-31, the owner's "Build the menu and the cars together"; [homes-next-plan](homes-next-plan.md)): the menu shows how
   each home stands as its door would, *Yours* is what the login holds, and *I've just bought a home* asks again. The made-up listings, prices
   and Mintra buttons are gone till step 4.
-- [ ] **3. Linking all sixteen** (instead of the deeds desk's one at a time): one setting, the collection's address. The numbers are
+- [ ] **3. Linking all sixteen** (built and off, 2027-01-01: [homes-link-plan](homes-link-plan.md); the rest waits for the collection) (instead of the deeds desk's one at a time): one setting, the collection's address. The numbers are
   settled, so that ties every home at once. The server checks each NFT is there and named as its home before it counts.
 - [ ] **4. Real prices and links:** the server reads the listings, keeps the answers a minute or two, and makes the links. Tried on
   one cheap NFT the owner holds before any home.
