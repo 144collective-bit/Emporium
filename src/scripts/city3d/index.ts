@@ -636,6 +636,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   await waited(nextFrame());
   // (the horns and the bus doors play through the sound, made with the controls below; one before then is dropped)
   let lifeSfx: ((kind: LifeSfx, gain: number) => void) | null = null;
+  // (the crowd's recorded moves, if they're in by now, before its people are made: their frames worked out once, not twice)
+  applyCrowdPack();
   buildLife(scene, { cars: Q.cars, buses: Q.buses, trucks: Q.trucks, police: Q.police, bikes: Q.bikes, crest: Q.crest, sun: Q.sun, strip: Q.strip, reserve: Q.reserve, walkers: Q.walkers, still: reduced, light: tier === 'low', far: Q.far, sfx: (k, g) => lifeSfx?.(k, g) }, crowd, tick);
   // (the medium tier's smaller shadow maps a touch softer: shadows.ts)
   const sky = createSky(scene, { shadows: Q.shadows, shadowRadius: tier === 'medium' ? 1.6 : 1, rainDrops: Q.rain, clouds: Q.clouds, storms: !reduced });

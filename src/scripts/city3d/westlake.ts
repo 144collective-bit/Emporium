@@ -508,6 +508,15 @@ const loopZ = (x: number, out: number) => {
   for (const p of lakeLine(out, 720)) if (Math.abs(p[0] - x) < 0.5 && p[1] < LAKE_C[1]) z = Math.min(z, p[1]);
   return z;
 };
+/** Where the lake's line has the boathouse's front and the jetty's two ends (the line itself traced for each of thirty
+ * places along it, so worked out when the site is built: `baked()`) */
+const BY_LAKE: { front: number; jetty: [number, number] } = baked('boathouse', BUILT ? undefined : () => {
+  const [x, w] = [LAKE_C[0], 7.2];
+  // Clear of the loop (4.5 out, 1.1 either side) all along its front
+  let front = Infinity;
+  for (let dx = -w / 2 - 0.5; dx <= w / 2 + 0.5; dx += 0.25) front = Math.min(front, loopZ(x + dx, 4.5) - 1.1 - 0.9);
+  return { front, jetty: [loopZ(x, 4.5 - 0.7) - 0.1, loopZ(x, -3.4)] as [number, number] };
+});
 /**
  * The boathouse on the lake's north shore, across the loop from the water, its front (south, +z) to the lake;
  * its jetty from the loop's water side out over the rim into the water, the boats moored either side of it
@@ -516,16 +525,14 @@ export const BOATHOUSE = (() => {
   const x = LAKE_C[0];
   const w = 7.2;
   const d = 4.6;
-  // Clear of the loop (4.5 out, 1.1 either side) all along its front
-  let front = Infinity;
-  for (let dx = -w / 2 - 0.5; dx <= w / 2 + 0.5; dx += 0.25) front = Math.min(front, loopZ(x + dx, 4.5) - 1.1 - 0.9);
+  const { front } = BY_LAKE;
   return { x, w, d, h: 3.0, ridge: 4.5, rect: [x - w / 2, front - d, x + w / 2, front] as Rect };
 })();
 /** The jetty: over the rim and 3.4 out into the water, a little above the lawn (x0, z0, x1, z1, deck height over SLAB) */
 export const JETTY = (() => {
   const x = LAKE_C[0];
   const half = 0.8;
-  return { x, half, z0: loopZ(x, 4.5 - 0.7) - 0.1, z1: loopZ(x, -3.4), y: 0.16 };
+  return { x, half, z0: BY_LAKE.jetty[0], z1: BY_LAKE.jetty[1], y: 0.16 };
 })();
 /** Is a point on the jetty's deck (`m` in from its edges) */
 export const onJetty = (x: number, z: number, m = 0) => Math.abs(x - JETTY.x) < JETTY.half - m && z > JETTY.z0 + m && z < JETTY.z1 - m;

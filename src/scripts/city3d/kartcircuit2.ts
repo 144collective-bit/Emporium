@@ -68,33 +68,60 @@ function spline(P: Pt[], n: number): Pt[] {
   return out;
 }
 /** The radius of the circle through three points */
-export function radius3(a: Pt, b: Pt, c: Pt): number {
-  const [ab, bc, ca] = [Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1]), Math.hypot(a[0] - c[0], a[1] - c[1])];
-  const cr = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
-  return cr < 1e-9 ? Infinity : (ab * bc * ca) / (2 * cr);
+export const radius3 = (a: Pt, b: Pt, c: Pt) => radiusOf(a[0], a[1], b[0], b[1], c[0], c[1]);
+function radiusOf(au: number, av: number, bu: number, bv: number, cu: number, cv: number): number {
+  const cr = Math.abs((bu - au) * (cv - av) - (bv - av) * (cu - au));
+  return cr < 1e-9 ? Infinity : (Math.hypot(bu - au, bv - av) * Math.hypot(cu - bu, cv - bv) * Math.hypot(au - cu, av - cv)) / (2 * cr);
 }
 /** Relax every corner tighter than `rmin` (and those near it) towards its neighbours, leaving the rest as drawn */
 function relax(C: Pt[], rmin: number): Pt[] {
-  let cur = C.map((p) => [...p] as Pt);
-  const n = cur.length;
-  // (which corners are too tight, measured again only where a point of theirs moved: the raceway's rules load with the
-  // city, and measuring every corner every pass was most of their time)
+  const n = C.length;
+  const U = Float64Array.from(C, (p) => p[0]);
+  const V = Float64Array.from(C, (p) => p[1]);
+  const at = (i: number) => (i + n) % n;
+  // (which corners are too tight, measured again only where a point of theirs moved, each once a pass: the raceway's
+  // rules load with the city, and measuring every corner every pass was most of their time)
   const tight = new Uint8Array(n);
-  const measure = (i: number) => (tight[i] = radius3(cur[(i - 3 + n) % n], cur[i], cur[(i + 3) % n]) < rmin ? 1 : 0);
+  const measure = (i: number) => {
+    const [a, c] = [at(i - 3), at(i + 3)];
+    tight[i] = radiusOf(U[a], V[a], U[i], V[i], U[c], V[c]) < rmin ? 1 : 0;
+  };
   for (let i = 0; i < n; i++) measure(i);
+  // (the pass each corner was last moved and last measured in, and this pass's moved ones with where they go)
+  const moved = new Int32Array(n).fill(-1);
+  const seen = new Int32Array(n).fill(-1);
+  const mark = new Int32Array(n);
+  const [toU, toV] = [new Float64Array(n), new Float64Array(n)];
   for (let pass = 0; pass < 4000; pass++) {
-    const mark = new Set<number>();
-    for (let i = 0; i < n; i++) if (tight[i]) for (let d = -10; d <= 10; d++) mark.add((i + d + n) % n);
-    if (!mark.size) break;
-    const next = cur.map((p) => [...p] as Pt);
-    for (const i of mark) {
-      const [a, b] = [cur[(i - 1 + n) % n], cur[(i + 1) % n]];
-      next[i] = [cur[i][0] * 0.5 + (a[0] + b[0]) * 0.25, cur[i][1] * 0.5 + (a[1] + b[1]) * 0.25];
+    let m = 0;
+    for (let i = 0; i < n; i++)
+      if (tight[i])
+        for (let d = -10; d <= 10; d++) {
+          const k = at(i + d);
+          if (moved[k] === pass) continue;
+          moved[k] = pass;
+          mark[m++] = k;
+        }
+    if (!m) break;
+    for (let q = 0; q < m; q++) {
+      const i = mark[q];
+      const [a, b] = [at(i - 1), at(i + 1)];
+      toU[q] = U[i] * 0.5 + (U[a] + U[b]) * 0.25;
+      toV[q] = V[i] * 0.5 + (V[a] + V[b]) * 0.25;
     }
-    cur = next;
-    for (const i of mark) for (const d of [-3, 0, 3]) measure((i + d + n) % n);
+    for (let q = 0; q < m; q++) {
+      U[mark[q]] = toU[q];
+      V[mark[q]] = toV[q];
+    }
+    for (let q = 0; q < m; q++)
+      for (let d = -3; d <= 3; d += 3) {
+        const k = at(mark[q] + d);
+        if (seen[k] === pass) continue;
+        seen[k] = pass;
+        measure(k);
+      }
   }
-  return cur;
+  return C.map((_, i): Pt => [U[i], V[i]]);
 }
 /** Resample a closed line every `step` by arc length, keeping where each original point lands */
 function resample(C: Pt[], step: number): { pts: Pt[]; at: number[] } {

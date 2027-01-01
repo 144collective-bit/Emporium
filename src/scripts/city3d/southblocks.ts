@@ -966,7 +966,12 @@ function coverLobby(b: Block): Box[] {
     const cuts: [number, number][] = [];
     for (const h of holes) {
       let [m0, m1] = [Infinity, -Infinity];
+      // (none of the strip's points are in a hole its middle line is clear of, nor those past the hole's ends)
+      const [across, along] = alongZ ? [0, 1] : [1, 0];
+      if (h.every((p) => p[across] < mid) || h.every((p) => p[across] > mid)) continue;
+      const [from1, to1] = [Math.min(...h.map((p) => p[along])), Math.max(...h.map((p) => p[along]))];
       for (let u = u0; u <= u1 + 1e-6; u += 0.05) {
+        if (u < from1 || u > to1) continue;
         const p: Pt = alongZ ? [mid, u] : [u, mid];
         if (inside(h, p)) [m0, m1] = [Math.min(m0, u), Math.max(m1, u)];
       }

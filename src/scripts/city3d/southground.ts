@@ -109,15 +109,20 @@ export function freedom(x: number, z: number) {
   return f;
 }
 
+/** The swells with their turns worked out once (asked at every point the city lifts as it's built) */
+const TURNED = SWELLS.map((s) => ({ s, c: Math.cos(s.turn), sn: Math.sin(s.turn) }));
 /** The land's own shape at a point (before the roads' beds) */
 export function landAt(x: number, z: number) {
   const f = freedom(x, z);
   if (f <= 0) return 0;
   let h = 0;
-  for (const s of SWELLS) {
-    const [dx, dz] = [x - s.at[0], z - s.at[1]];
-    const [c, sn] = [Math.cos(s.turn), Math.sin(s.turn)];
-    const [u, v] = [(dx * c + dz * sn) / s.r[0], (-dx * sn + dz * c) / s.r[1]];
+  for (const { s, c, sn } of TURNED) {
+    const dx = x - s.at[0];
+    const dz = z - s.at[1];
+    const u = (dx * c + dz * sn) / s.r[0];
+    const v = (-dx * sn + dz * c) / s.r[1];
+    // (well past it, nothing: no need for the square root)
+    if (u * u + v * v > 1.001) continue;
     const d = Math.hypot(u, v);
     if (d < 1) h += s.h * 0.5 * (1 + Math.cos(Math.PI * d));
   }
@@ -263,11 +268,17 @@ for (const s of SOUTH_STREETS) {
 function bedAt(x: number, z: number): { y: number; w: number } | null {
   const list = PIECES.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
   if (!list) return null;
-  let [most, sum, weight] = [0, 0, 0];
+  let most = 0;
+  let sum = 0;
+  let weight = 0;
   for (const p of list) {
-    const [vx, vz] = [p.bx - p.ax, p.bz - p.az];
+    const vx = p.bx - p.ax;
+    const vz = p.bz - p.az;
     const l2 = vx * vx + vz * vz || 1;
     const t = Math.max(0, Math.min(1, ((x - p.ax) * vx + (z - p.az) * vz) / l2));
+    // (past its bank's reach a piece holds nothing: no need for the square root)
+    const reach = p.core + BED_EASE;
+    if ((x - p.ax - vx * t) ** 2 + (z - p.az - vz * t) ** 2 > reach * reach * 1.001) continue;
     const d = Math.hypot(x - p.ax - vx * t, z - p.az - vz * t);
     const w = 1 - smooth(p.core, p.core + BED_EASE, d);
     if (w <= 0) continue;
