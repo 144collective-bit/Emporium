@@ -29,8 +29,8 @@ function needs(inputs: Inputs, from: string[]) {
 }
 
 /** The calls in a file made for what they do (nothing takes their answer) to names from `from`: the name as it's exported, and the call */
-function calls(file: string, from: Set<string>) {
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+function calls(file: string, from: Set<string>, text = readFileSync(file, 'utf8')) {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const names = new Map<string, string>();
   for (const s of source.statements) {
     if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier) || !s.importClause?.namedBindings) continue;
@@ -57,7 +57,39 @@ function calls(file: string, from: Set<string>) {
     ts.forEachChild(n, look);
   };
   look(source);
-  return found;
+  return { source, names, found };
+}
+
+const at = (n: ts.Node) => `${n.getSourceFile().fileName}:${n.getSourceFile().getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
+
+/**
+ * The calls in a file that change the walls or the ground, in order (`text`: the file's own, or a test's). Each must be
+ * a plain statement: named any other way (handed on, renamed, called for a callback's answer) it's an error, as it
+ * can't be told here what it adds
+ */
+export function changesIn(file: string, from: Set<string>, text?: string) {
+  const { source, names, found } = calls(file, from, text);
+  const changes = found.filter((c) => CHANGES.includes(c.name));
+  const read = new Set<ts.Node>(changes.map(({ call: { expression: e } }) => (ts.isPropertyAccessExpression(e) ? e.name : e)));
+  const look = (n: ts.Node) => {
+    if (ts.isImportDeclaration(n)) return;
+    const named = (ts.isIdentifier(n) || ts.isStringLiteralLike(n)) && (CHANGES.includes(n.text) || CHANGES.includes(names.get(n.text) ?? ''));
+    // (solids.ts's and rolls.ts's own: where each is written)
+    if (named && !read.has(n) && !(ts.isFunctionDeclaration(n.parent) && n.parent.name === n)) throw new Error(`${at(n)}: ${n.text} changes the walls or the ground, and can only be read here as a plain statement of its own, \`${n.text}(...);\``);
+    ts.forEachChild(n, look);
+  };
+  look(source);
+  return changes;
+}
+
+/** The same for a file whose steps the server must take (index.ts, walk.ts): none may be taken only sometimes */
+export function stepsIn(file: string, from: Set<string>, text?: string) {
+  const steps = changesIn(file, from, text);
+  for (const { call } of steps)
+    for (let p: ts.Node = call; p; p = p.parent)
+      if (ts.isIfStatement(p) || ts.isConditionalExpression(p) || (ts.isBinaryExpression(p) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(p.operatorToken.kind)))
+        throw new Error(`${at(call)}: ${call.getText()} is done only sometimes (${at(p)}), and the server can't tell when`);
+  return steps;
 }
 
 /** A step's argument as it is: names looked up in `known`, by what they're exported as */
@@ -65,7 +97,7 @@ function value(e: ts.Expression, known: Record<string, unknown>): any {
   if (ts.isArrayLiteralExpression(e)) return e.elements.flatMap((x) => (ts.isSpreadElement(x) ? value(x.expression, known) : [value(x, known)]));
   if (e.kind === ts.SyntaxKind.TrueKeyword || e.kind === ts.SyntaxKind.FalseKeyword) return e.kind === ts.SyntaxKind.TrueKeyword;
   const name = ts.isPropertyAccessExpression(e) ? e.name.text : e.getText();
-  if (!(name in known)) throw new Error(`the site's walls now come from ${e.getText()} too (${e.getSourceFile().fileName}): do the same in server/src/walls.ts, and give this test its module`);
+  if (!(name in known)) throw new Error(`the site's walls now come from ${e.getText()} too (${e.getSourceFile().fileName}): do the same in server/src/walls.ts, and give this test its module, or pass the module's own name straight to the call`);
   return known[name];
 }
 
@@ -76,14 +108,13 @@ export async function bootSteps(known: Record<string, unknown>): Promise<{ step:
   const laid = needs(inputs, [`${CITY}/solids.ts`, `${CITY}/rolls.ts`]);
   // (what index.ts can't start without, and what it goes on to fetch itself)
   const boot = needs(inputs, [BOOT, ...inputs[BOOT].imports.filter((i) => i.kind === 'dynamic-import' && !i.external).map((i) => i.path)]);
-  const changes = (f: string) => calls(f, laid).filter((c) => CHANGES.includes(c.name));
-  const booted = changes(BOOT).map((c) => c.call.getText());
-  const own = changes(WORKER).find((c) => !booted.includes(c.call.getText()));
+  const booted = stepsIn(BOOT, laid).map((c) => c.call.getText());
+  const own = changesIn(WORKER, laid).find((c) => !booted.includes(c.call.getText()));
   if (own) throw new Error(`${WORKER} does ${own.call.getText()}, and ${BOOT} doesn't: the site's own two copies of the ground differ`);
-  const odd = [...boot].filter((f) => ![BOOT, WALK, WORKER].includes(f) && f.endsWith('.ts') && changes(f).length);
+  const odd = [...boot].filter((f) => ![BOOT, WALK, WORKER].includes(f) && f.endsWith('.ts') && changesIn(f, laid).length);
   if (odd.length) throw new Error(`the boot changes the walls or the ground in ${odd.join(', ')} too: server/src/walls.ts must do the same`);
-  const steps = calls(BOOT, laid).filter((c) => !HARMLESS.includes(c.name));
+  const steps = calls(BOOT, laid).found.filter((c) => !HARMLESS.includes(c.name));
   const strange = steps.filter((c) => !CHANGES.includes(c.name));
   if (strange.length) throw new Error(`index.ts calls ${strange.map((c) => c.name).join(', ')}, in a module the walls or the ground are laid by: if it changes what a shot meets, server/src/walls.ts must do it too; if not, it goes in HARMLESS (tests/bootwalls.ts)`);
-  return [...steps, ...changes(WALK)].map((c) => ({ step: c.name, args: c.call.arguments.map((a) => value(a, known)) }));
+  return [...steps, ...stepsIn(WALK, laid)].map((c) => ({ step: c.name, args: c.call.arguments.map((a) => value(a, known)) }));
 }

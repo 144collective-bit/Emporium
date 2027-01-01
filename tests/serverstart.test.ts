@@ -17,7 +17,7 @@ import * as kartswitch from '../src/scripts/city3d/kartswitch';
 import * as kartvenue2 from '../src/scripts/city3d/kartvenue2';
 import { flattenRolls } from '../src/scripts/city3d/rolls';
 import { RACK, SHOT_COVER, SHOT_SOLIDS, addSolids, rayBoxes } from '../src/scripts/city3d/solids';
-import { bootSteps } from './bootwalls';
+import { bootSteps, changesIn, stepsIn } from './bootwalls';
 
 /** CPU ms allowed: to start (Cloudflare allows 1,000; it takes about 50), and for a city to load its walls (30,000; about 2,400) */
 const BUDGET = { start: 500, walls: 15_000 };
@@ -157,6 +157,34 @@ test('a city that fails to load its walls once tries again at the next join', as
     "export { walls } from './server/src/walls'; export { default as city } from './server/.baked/city.json'; export const modules = () => Promise.all([import('./src/scripts/city3d/solids'), import('./src/scripts/city3d/rolls')]);"
   );
   assert.deepEqual(out, { first: 'no memory', next: 'function' });
+});
+
+test("the reading of the boot's steps misses no way of adding walls: a plain call is a step, anything else stops it", () => {
+  const laid = new Set(['src/scripts/city3d/solids.ts', 'src/scripts/city3d/rolls.ts']);
+  const file = 'src/scripts/city3d/index.ts';
+  const top = "import { addSolids } from './solids';\nimport { flattenRolls as level } from './rolls';\nimport * as solids from './solids';\n";
+  const names = (body: string) => stepsIn(file, laid, top + body).map((c) => c.name);
+  assert.deepEqual(names('level([LAND]);\naddSolids(venue.WALLS);\nvoid addSolids(side.WALLS);\nsolids.addSolids(MORE);'), ['flattenRolls', 'addSolids', 'addSolids', 'addSolids']);
+  // (walk.ts's: a statement in what runs once a chunk is in)
+  assert.deepEqual(names("import('./brawl').then((m) => {\n  addSolids(m.WALLS);\n});"), ['addSolids']);
+  for (const loose of [
+    "void import('./kartvenue2').then((m) => addSolids(m.FENCE2_BOXES));",
+    '[x].forEach((b) => addSolids(b));',
+    '[x].forEach(addSolids);',
+    'const add = addSolids; add(x);',
+    "(await import('./solids')).addSolids(x);",
+    'const g = () => addSolids(x); g();',
+    '[x].forEach(level);',
+    'const { addSolids: add } = solids; add(x);',
+    "solids['addSolids'](x);",
+    "export { addSolids } from './solids';",
+  ]) {
+    const line = /index\.ts:5\b/;
+    // (in any boot file, not only those whose steps the server takes)
+    for (const read of [stepsIn, changesIn]) assert.throws(() => read(file, laid, `${top}\n${loose}`), line, loose);
+  }
+  for (const maybe of ["if (tier !== 'low') addSolids(x);", "if (low) {\n} else {\n  addSolids(x);\n}", "tier !== 'low' && addSolids(x);", 'low ? null : addSolids(x);', 'if (low) void go(() => { addSolids(x); });'])
+    assert.throws(() => names(maybe), /index\.ts:\d+.*only sometimes/, maybe);
 });
 
 test("a deploy's own build makes the server's data, from the site it has just built", () => {
