@@ -6,8 +6,9 @@
  * modules in Node and records what each `make()` made; the build writes it
  * all to one hashed JSON file under /_astro/, `__CITY_BAKED_URL__`, which
  * the service worker keeps like the code: polish plan Phase 4, where it was
- * a string in the boot's own code), or with none (the tests, the game
- * server, a bake run) works it out with `make()`.
+ * a string in the boot's own code), or with none (the tests, a bake run)
+ * works it out with `make()`. The game server is given its keys of the
+ * same file (server/src/walls.ts, scripts/server-data.mjs).
  *
  * In the built site this module waits for that file (a top-level await: the
  * modules that bake read it as they load, `ROUTES` and the rest), so the
@@ -24,8 +25,9 @@ declare const __CITY_BAKED_URL__: string | undefined;
 declare const __CITY_BUILT__: boolean | undefined;
 declare const __CITY_BAKED_APART__: Record<string, string> | undefined;
 /**
- * The site's own build (astro.config.mjs): every key is in the baked file, so a `make()` passed as `BUILT ? undefined :
- * make` folds away with what only it uses (the traffic's route generator: what the boot downloads is the data)
+ * The site's own build (astro.config.mjs) and the game server's (server/wrangler.jsonc): every key is in the baked
+ * file, so a `make()` passed as `BUILT ? undefined : make` folds away with what only it uses (the traffic's route
+ * generator: what the boot downloads is the data)
  */
 export const BUILT: boolean = typeof __CITY_BUILT__ !== 'undefined' && __CITY_BUILT__ === true;
 /** Where the built site keeps its baked data (a hashed file under /_astro/); null in the tests, the server and a bake */
@@ -53,9 +55,10 @@ const early = (globalThis as WithEarly).__cityBakedP;
 /** The build's data (one fetch, awaited here so every module that bakes finds it as it loads) */
 export const FROM_BUILD: Baked = BAKED_URL
   ? await (early ?? loadBaked())
-  : // (the tests: scripts/test.mjs bakes once a run and hands every test file the result, so each doesn't work the
+  : // (given before this module loads. The game server: server/src/walls.ts, its keys of the built site's file. The
+    // tests: scripts/test.mjs bakes once a run and hands every test file the result, so each doesn't work the
     // city's data out again; the tests of what's baked, tests/baked.test.ts first, get none and call `make()`)
-    ((globalThis as { __cityTestBaked?: Baked }).__cityTestBaked ?? {});
+    ((globalThis as { __cityBakedGiven?: Baked }).__cityBakedGiven ?? {});
 /** A bake run's record of what each key made (scripts/bake.mjs sets it before loading the modules) */
 const BAKING = (globalThis as { __cityBake?: Map<string, unknown> }).__cityBake ?? null;
 /** This is a bake run (scripts/bake.mjs): a module baking data apart (`bakedApart()`) makes it as it loads */

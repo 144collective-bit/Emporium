@@ -47,7 +47,8 @@ keep it up to date when what it describes changes.
   snapshots (`jumped()`) is drawn as a jump. Check it on a local Worker:
   build with `PUBLIC_GAME_SERVER=http://localhost:8787`, run `wrangler dev`
   in `server/` with `ALLOWED_ORIGINS` set to it (and without the config's
-  `build` step).
+  `build` step: run `node scripts/server-data.mjs` after the site's build
+  instead, for the server's data).
 - The plan and decisions are in `docs/multiplayer-plan.md`; keep it up to
   date. Phase 1 (hangout, player profiles, shared target practice) is built;
   leaderboards and south-bank PvP come next.
@@ -67,13 +68,26 @@ keep it up to date when what it describes changes.
   rest waits. Never send or keep where a player walked, an IP address, a
   device, a balance or past visits; never log a wallet, a name, the key or an
   answer. What it sends, keeps and for how long: `server/README.md`, "Records".
+- **The server starts on the site's own data** (`server/src/walls.ts`,
+  `scripts/server-data.mjs`, tested in `tests/serverstart.test.ts`):
+  Cloudflare allows a Worker one second to start, and the city's ground
+  alone takes about 12 to work out. The server's build takes the keys its
+  code asks `baked()` for out of the built site's baked file (into
+  `server/.baked/city.json`, never committed), `__CITY_BUILT__` in
+  `wrangler.jsonc` makes a missing key an error, and a Room loads the walls
+  (`solids.ts`, the rolls with the raceway's land levelled as the site
+  levels it) when it's first opened. Nothing the Worker loads as it starts
+  may import `solids.ts` or a module that bakes. A change the site's boot
+  makes to the walls or the ground goes in `walls.ts` too. More in
+  `server/README.md`.
 - Shared code the server bundles must stay free of DOM and scene code:
   `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`, `solids.ts`.
   The server's type check (`npm run check --prefix server`, in the "Deploy
   game server" Action) follows type-only imports too: a rules file names a
   type from a drawing file's neighbour, never the drawing file (a crowd's
   `Idle` is `idle.ts`'s; `landmarks.ts` re-exports it), and
-  `server/src/env.d.ts` declares the `import.meta.url` that `baked.ts` reads.
+  `server/src/env.d.ts` declares the `import.meta.url` that `baked.ts` reads
+  and the server's data file, which isn't there in a fresh copy.
   `src/scripts/net/protocol.ts` is the wire format; bump `PROTOCOL` when it
   changes incompatibly.
 - Nothing typed by players ever shows: guest names come from the word lists

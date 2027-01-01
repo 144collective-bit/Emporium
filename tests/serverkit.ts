@@ -9,6 +9,8 @@ import { pathToFileURL } from 'node:url';
 
 const STAND_INS: Record<string, string> = {
   'cloudflare:workers': 'export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }',
+  // (a city's walls, which a Room loads in fetch(): tests/serverstart.test.ts runs that with the real thing)
+  '../.baked/city.json': 'export default {};',
   '@noble/curves/secp256k1.js': 'export const secp256k1 = {};',
   '@noble/hashes/sha3.js': 'export const keccak_256 = () => new Uint8Array(32);',
   '@noble/hashes/utils.js': "export const bytesToHex = (b) => Buffer.from(b).toString('hex'); export const hexToBytes = (s) => Buffer.from(s, 'hex');",
@@ -19,8 +21,7 @@ export async function serverModule(name: string): Promise<any> {
   const dir = mkdtempSync(join(tmpdir(), 'server-'));
   const outfile = join(dir, `${name}.mjs`);
   await build({
-    // (the golf course's ground's maker first, as scripts/test.mjs does for every test file: a Room loads the city's data)
-    stdin: { contents: `import './src/scripts/city3d/golfbake'; export * from './server/src/${name}';`, resolveDir: process.cwd() },
+    entryPoints: [`server/src/${name}.ts`],
     outfile,
     bundle: true,
     format: 'esm',
@@ -30,7 +31,7 @@ export async function serverModule(name: string): Promise<any> {
       {
         name: 'stand-ins',
         setup(b) {
-          b.onResolve({ filter: /^(cloudflare:|@noble\/)/ }, (a) => ({ path: a.path, namespace: 'stand-in' }));
+          b.onResolve({ filter: /^(cloudflare:|@noble\/)|\/city\.json$/ }, (a) => ({ path: a.path, namespace: 'stand-in' }));
           b.onLoad({ filter: /.*/, namespace: 'stand-in' }, (a) => ({ contents: STAND_INS[a.path] }));
         },
       },

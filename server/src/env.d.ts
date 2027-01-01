@@ -3,3 +3,9 @@
 interface ImportMeta {
   readonly url: string;
 }
+// The city's data walls.ts reads, made by the build (scripts/server-data.mjs), so not there yet when a fresh copy of the
+// repository is type-checked
+declare module '*/city.json' {
+  const city: Record<string, unknown>;
+  export default city;
+}

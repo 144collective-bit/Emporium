@@ -80,7 +80,9 @@ keep it up to date when what it describes changes.
     CityMap.astro), the site worker is handed the data with the chunk's
     address, and a stale file after a deploy reloads the page once, as a
     stale chunk does), or works it out with `make()` where there's none
-    (the tests, the game server). Today:
+    (the tests, a bake run). The game server gets its keys of the same file
+    (`scripts/server-data.mjs`, `docs/guide/multiplayer.md`), by the way in
+    the tests use (`__cityBakedGiven`). Today:
     the traffic's routes (`routes.ts`, packed with `packRoutes()`: each route's points as millimetre steps in one string), the
     crowd's walk, jog and march cycles (`crowdclips.ts`, rounded to a ten-thousandth as they're recorded, `rounded()`) and The Trenches'
     amenities (`commons.ts`), the blocks' verges and the rolls, and since the
@@ -103,7 +105,7 @@ keep it up to date when what it describes changes.
     Pass `BUILT ? undefined : make` (`BUILT` is the site's own build,
     `__CITY_BUILT__` in astro.config.mjs) and what only `make()` uses folds
     out of the browser's code (the route generator, the amenities' layout,
-    the crowd's recorded cycles); the tests, the server and the bake run it.
+    the crowd's recorded cycles); the tests and the bake run it. The game server's build sets it too.
   - Features load when they're used, each its own chunk (`import()`):
     the fight (`fight.ts` and the figures' clips, when the trainer's menu
     first opens: `loadFight()` in `walk.ts`; the menu itself, `fight-ui.ts`,

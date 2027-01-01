@@ -10,6 +10,7 @@ bought with Dorras in the city's own game, in the browser.) The same Worker also
 | `src/index.ts` | The Worker: `/health`, and `/play` (WebSocket) which asks the Lobby for a city and hands the connection to it. Only pages in `ALLOWED_ORIGINS` (wrangler.jsonc) can connect. |
 | `src/lobby.ts` | One for the whole game: picks a city with a free spot (16 players each; "City 2" opens when "City 1" is full). |
 | `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. |
+| `src/walls.ts` | The city's walls, ground and gun counters for the rooms, loaded when a city opens. See "The city's data" below. |
 | `src/profile.ts` | One per player: player name, wardrobe look, rifle finish, lifetime score (rank comes from the score). Addressed by a hash of the browser's secret guest token, or of the wallet address once logged in (`src/keys.ts`). |
 | `src/accounts.ts` | One for the game: logging in with a wallet (`/auth/nonce`, `/auth/session`, `/auth/me`, `/auth/rename`, `/auth/logout`). The wallet signs a one-time message (no gas); the session token (30 days, only its hash stored) opens the wallet's profile in the rooms. |
 | `src/desk.ts` | One for the game: the Desk, the only part that talks to the game's records (a database). See "Records" below. Its rules are in `src/desk-rules.ts` (no Cloudflare imports; `tests/desk.test.ts`). |
@@ -17,6 +18,25 @@ bought with Dorras in the city's own game, in the browser.) The same Worker also
 Shared with the site (bundled in): `src/scripts/net/` (protocol, names, ranks,
 wardrobe, emotes, phrases, the sign-in message), `src/scripts/city3d/combat-sim.ts`
 and `src/scripts/city3d/solids.ts`. Keep those free of DOM and scene code.
+
+## The city's data, and starting quickly
+
+Cloudflare gives a Worker one second of work to start, and refuses a deploy that takes longer. Its size limit is
+64 MiB before compression, on the free plan too. (Both as of January 2027:
+https://developers.cloudflare.com/workers/platform/limits/.) Working the city's ground out takes about 12 seconds,
+so the server never does:
+
+- **The data is the site's.** After the site is built, `scripts/server-data.mjs` takes what the server's code asks
+  for out of the built site's own file (`dist/_astro/baked.<hash>.json`) and writes `.baked/city.json`. Git ignores
+  that file: `wrangler deploy` and `wrangler dev` make it each time (`build` in `wrangler.jsonc`). With no built site,
+  one older than the city's code, or a piece missing, it stops the build and says so.
+- **The walls load when a city opens**, not as the Worker starts (`src/walls.ts`): laying them out from that data
+  still takes about a second. The first player into a city waits for it; the Worker itself starts in about 50 ms.
+  Nothing loaded at the start may import `solids.ts`, or anything that reads `baked.ts`.
+
+`npm test -- serverstart` at the repo root bundles the Worker as a deploy does, starts it, and checks its time and
+that its walls, ground and data are the site's. To see what a deploy would upload, without deploying:
+`npx wrangler deploy --dry-run`. To see where the start's time goes: `npx wrangler check startup`.
 
 ## Records
 
@@ -58,8 +78,8 @@ The Worker is called **emporium** (it must match `"name"` in `wrangler.jsonc`)
 and is connected to this GitHub repository in Cloudflare, so Cloudflare builds
 and deploys it on every push to `main`. It serves the game server **and the
 whole website** at https://emporium.144collective.workers.dev:
-`wrangler deploy` runs the site build first (`build` in `wrangler.jsonc`) and
-publishes `../dist` as static assets. Its build settings (*Workers & Pages* →
+`wrangler deploy` runs the site build first (`build` in `wrangler.jsonc`), takes
+the game server's data out of it, and publishes `../dist` as static assets. Its build settings (*Workers & Pages* →
 **emporium** → *Settings* → *Build*):
 
 | Setting | Value |
@@ -128,4 +148,7 @@ Then build the site against it from the repo root:
 PUBLIC_GAME_SERVER=http://localhost:8787 npm run build && npx astro preview
 ```
 
-`npm run check` type-checks the server.
+To run the Worker against a site you have already built, without building it again, use a copy of `wrangler.jsonc`
+without its `build`, and make the server's data first: `node scripts/server-data.mjs` at the repo root.
+
+`npm run check` type-checks the server (it doesn't need the data).

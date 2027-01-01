@@ -20,9 +20,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import * as THREE from 'three';
 import { POINTS, WEAPON_IDS, createSim, weaponUnlocked, type SimEvent, type WeaponId } from '../../src/scripts/city3d/combat-sim';
-import { RACK, rayBoxes } from '../../src/scripts/city3d/solids';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
-import { ARMS } from '../../src/scripts/city3d/avenue';
 import { EMOTES, PHRASES } from '../../src/scripts/net/chat';
 import {
   FLAG,
@@ -56,6 +54,7 @@ import { deskLink, lookWords, type Orders, type Seat } from './desk-rules';
 import type { Env } from './index';
 import type { Profile } from './profile';
 import { guestKey, walletKey } from './keys';
+import { walls, type Walls } from './walls';
 
 const LOOP_HZ = 30;
 /** Silent this long: left out of snapshots, and free to reappear anywhere */
@@ -65,8 +64,6 @@ const INPUT_STALE = 250;
 const IDLE_KICK = 90_000;
 /** The Desk takes a room silent for 60 s as empty */
 const TELL_EVERY = 20_000;
-/** Where a player may gear up: the gun stores' counters */
-const COUNTERS = [RACK, ARMS.counter];
 /** Fists: a punch or a kick of the fight's moves (not the dodge), and the shortest gap between two (ms: a jab's start-up and active frames) */
 const isStrike = (m: unknown): m is MoveId => typeof m === 'string' && m in MOVES && MOVES[m as MoveId].kind !== 'dodge';
 const MELEE_GAP = ((MOVES.jab.startup + MOVES.jab.active) * 1000) / 60;
@@ -117,7 +114,9 @@ const triple = (v: unknown): v is [number, number, number] => Array.isArray(v) &
 export class Room extends DurableObject<Env> {
   private name = 'City 1';
   private players = new Map<number, Player>();
-  private sim = createSim({ ground: GROUND, rayWorld: (from, dir, max) => rayBoxes(from, dir, max) });
+  /** The city's walls and the gun stores' counters, loaded before anyone connects (walls.ts) */
+  private walls!: Walls;
+  private sim = createSim({ ground: GROUND, rayWorld: (from, dir, max) => this.walls.ray(from, dir, max) });
   private loop: ReturnType<typeof setInterval> | null = null;
   private last = 0;
   private frame = 0;
@@ -131,6 +130,7 @@ export class Room extends DurableObject<Env> {
 
   async fetch(req: Request) {
     this.name = req.headers.get('X-Room') ?? this.name;
+    this.walls = await walls();
     const [client, ws] = Object.values(new WebSocketPair());
     ws.accept();
     let player: Player | null = null;
@@ -313,7 +313,7 @@ export class Room extends DurableObject<Env> {
         break;
       case 'equip': {
         // Only at a store counter, and only guns this player's lifetime score has unlocked
-        if (!COUNTERS.some((c) => Math.hypot(p.pos.x - c.x, p.pos.z - c.z) <= RACK_REACH) || !weaponUnlocked(m.w, p.me.total)) break;
+        if (!this.walls.counters.some((c) => Math.hypot(p.pos.x - c.x, p.pos.z - c.z) <= RACK_REACH) || !weaponUnlocked(m.w, p.me.total)) break;
         const changed = this.sim.players.get(id)?.weapon !== m.w;
         this.mods(id, m.m);
         // The loadout is picked at the counter too (the gun taken is in it)

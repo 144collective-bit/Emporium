@@ -7,4 +7,4 @@ import { readFileSync } from 'node:fs';
 const MAKE = ['baked', 'routes', 'crowdclips', 'commons', 'verges', 'rolls', 'metro', 'viaduct'];
 const file = process.argv.find((a) => a.endsWith('.test.mjs')) ?? '';
 const name = file.split(/[\\/]/).pop()?.replace('.test.mjs', '') ?? '';
-if (process.env.TEST_BAKED_FILE && file && !MAKE.includes(name)) globalThis.__cityTestBaked = JSON.parse(readFileSync(process.env.TEST_BAKED_FILE, 'utf8'));
+if (process.env.TEST_BAKED_FILE && file && !MAKE.includes(name)) globalThis.__cityBakedGiven = JSON.parse(readFileSync(process.env.TEST_BAKED_FILE, 'utf8'));

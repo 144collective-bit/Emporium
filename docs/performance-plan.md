@@ -624,7 +624,7 @@ the City view keeps everything.
   frame read `clientWidth` / `clientHeight` and the class list.
 - **The tests share one bake.** `scripts/test.mjs` works the baked data out
   once a run and `scripts/test-baked.mjs` hands it to every test file as it
-  starts (baked.ts `__cityTestBaked`), but the tests of what's baked, which
+  starts (baked.ts `__cityBakedGiven`), but the tests of what's baked, which
   make it themselves. The whole suite: about 215 s to 160 s here, at both
   world sizes. `TEST_BAKED=0` turns it off.
 - **Left as it is: the crowd's capture pack.** It was on the list to load

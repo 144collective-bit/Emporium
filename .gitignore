@@ -12,6 +12,9 @@ scratch/
 # Cloudflare dev state
 .wrangler/
 
+# The game server's copy of the city's data, made by its build (scripts/server-data.mjs)
+server/.baked/
+
 # Built site zips (download from the "Build site" Action instead)
 *.zip
 .test-build/

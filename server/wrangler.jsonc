@@ -8,7 +8,8 @@
   "compatibility_date": "2025-09-01",
   // Free play (src/scripts/city3d/freeplay.ts), in step with the site's build (FREE_FOR_NOW in astro.config.mjs):
   // the owner's test phase, every gun and rifle finish unlocked. "false" (or removing this) ends it here.
-  "define": { "__FREE_PLAY__": "true" },
+  // __CITY_BUILT__ (src/scripts/city3d/baked.ts): the city's data is the built site's, never worked out here.
+  "define": { "__FREE_PLAY__": "true", "__CITY_BUILT__": "true" },
   // The website, built by `wrangler deploy` itself (see "build") into ../dist and served from here.
   // The game's own paths always reach the Worker code; anything else is a page or a file of the site.
   "assets": {
@@ -19,10 +20,11 @@
   },
   "build": {
     // Installs the website's packages first if the build machine hasn't (Cloudflare's build may only install server/'s),
-    // then builds the site, makes its textures in a headless Chromium (scripts/bake-textures.mjs: Playwright's own,
+    // then builds the site, takes the game server's own data out of it (scripts/server-data.mjs: into .baked/, which
+    // src/walls.ts needs; it stops here if anything's missing), makes its textures in a headless Chromium (scripts/bake-textures.mjs: Playwright's own,
     // fetched if it isn't there) and holds the start to its budgets (scripts/budget.mjs: on CI a build without the
     // textures is red), as the "Build site" Action does
-    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget"
+    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && node scripts/server-data.mjs && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget"
   },
   "durable_objects": {
     "bindings": [
