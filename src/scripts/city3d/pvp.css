@@ -266,6 +266,17 @@
       top: calc(env(safe-area-inset-top) + var(--head-h) + 156px);
     }
   }
+  /* (the narrowest, flying: the readout has the row under Get out, fly.css, so the health and the card go down one) */
+  @media (max-width: 359px) {
+    .city.is-flying .pvp-hp {
+      top: calc(env(safe-area-inset-top) + var(--head-h) + 108px);
+    }
+  }
+  @media (max-width: 359px) and (min-height: 501px) {
+    .city.is-flying:has(.pvp-hp) .ctrl-card {
+      top: calc(env(safe-area-inset-top) + var(--head-h) + 156px);
+    }
+  }
   /* (a round button like the others, controls.css; pvp-view.ts puts it by Crouch) */
   .city .pvp-nade.tc {
     display: grid;

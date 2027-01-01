@@ -294,6 +294,8 @@ What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is 
   whatever he's in and stand him up again, the camera on his body meanwhile
   `deathcam.ts`'s (in this chunk, not the boot's). The wallet card's hooks and the
   online switch are wired in `multiplayer.ts` for the same reason. Tags go yellow while protected.
+  On an upright phone the health sits on the left under the readouts, and drops a row (`pvp.css`) while a way is marked, or
+  flying on one under 360 wide, where the flight readout has the row under Get out; the controls' card goes under it.
 - **Grenades** (the owner's call, 2026-12-28: two each life, refilled when you
   come back; cars stay as they are). The rules are `grenade.ts`'s (DOM-free,
   `tests/grenade.test.ts`): the throw (`toss()`), the flight in fixed ticks off
