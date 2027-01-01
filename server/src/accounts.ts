@@ -16,7 +16,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
-import { isAddress, signInMessage, type AccountMe } from '../../src/scripts/net/auth';
+import { checksummed, isAddress, signInMessage, type AccountMe } from '../../src/scripts/net/auth';
 import { NAME_MAX, NAME_MIN, nameShape } from '../../src/scripts/net/names';
 import type { OwnProfile } from '../../src/scripts/net/protocol';
 import type { Env } from './index';
@@ -124,11 +124,12 @@ export class Accounts extends DurableObject<Env> {
     if (!isAddress(body.address)) return fail(400, 'Not a wallet address');
     const chain = Number(this.env.AUTH_CHAIN_ID) || 943;
     const nonce = randomHex(12);
-    const message = signInMessage({ origin, address: body.address, chain, nonce, issued: new Date().toISOString() });
-    await this.ctx.storage.put(`nonce:${nonce}`, { address: body.address.toLowerCase(), message, exp: Date.now() + NONCE_TTL });
+    const now = Date.now();
+    const exp = now + NONCE_TTL;
+    const message = signInMessage({ origin, address: checksummed(body.address, keccak_256), chain, nonce, issued: new Date(now), expires: new Date(exp) });
+    await this.ctx.storage.put(`nonce:${nonce}`, { address: body.address.toLowerCase(), message, exp });
     // Now and then, clear out nonces nobody signed
     if (Math.random() < 0.05) {
-      const now = Date.now();
       const stale = [...(await this.ctx.storage.list<{ exp: number }>({ prefix: 'nonce:', limit: 500 }))].filter(([, v]) => v.exp < now).map(([k]) => k);
       if (stale.length) await this.ctx.storage.delete(stale);
     }

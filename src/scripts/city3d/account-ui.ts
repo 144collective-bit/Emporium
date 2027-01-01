@@ -102,7 +102,9 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
       if (busy) {
         body.innerHTML = `${head('Wallet', 'Check your wallet')}
           <p class="city-panel-text">Sign the message in your wallet</p>
-          <p class="city-panel-fine">No transaction, no gas</p>`;
+          <p class="city-panel-fine">No transaction, no gas</p>
+          <p class="city-panel-fine">It says “Ethereum account”: that's normal</p>
+          <p class="city-panel-fine">Only sign if it names ${esc(location.host).replaceAll('.', '.<wbr>')}</p>`;
         return;
       }
       const list = await account.wallets();

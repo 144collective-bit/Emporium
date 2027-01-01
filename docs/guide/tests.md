@@ -155,6 +155,7 @@ keep it up to date when what it describes changes.
 - `tests/deedlink.test.ts` (the same branch, docs/homes-link-plan.md): all sixteen homes by the collection's address alone, each by its own
   number; one whose NFT names another home shut by itself; nothing fetched but from a gateway; under fifty fetches at worst; and the
   game room's pass: nobody's in a linked home but on the server's word.
+- `tests/login.test.ts` (the same branch, docs/homes-link-plan.md): the login message to the letter of the standard, and the card that says what to look for in it.
 - `tests/serverstart.test.ts` (the same branch): the city's walls, ground and baked data, and the rooms, kept out of what
   the game server loads as it starts.
 - `tests/solo.test.ts` (the same branch): nobody plays alone with a game server: what's hidden, and what a player out of his

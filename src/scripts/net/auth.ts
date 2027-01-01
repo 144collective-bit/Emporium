@@ -42,17 +42,30 @@ export interface AccountMe {
 /** "0x1234…abcd" */
 export const shortAddr = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
-/** The message a visitor signs to log in with their wallet (no transaction, no gas) */
-export function signInMessage(o: { origin: string; address: string; chain: number; nonce: string; issued: string }) {
+/** An address with its capitals, which wallets check a login's for (ERC-55); `keccak` is handed in, so the page never loads one */
+export function checksummed(address: string, keccak: (b: Uint8Array) => Uint8Array) {
+  const low = address.slice(2).toLowerCase();
+  const hash = keccak(new TextEncoder().encode(low));
+  return `0x${[...low].map((c, i) => (((hash[i >> 1] >> (i % 2 ? 0 : 4)) & 15) > 7 ? c.toUpperCase() : c)).join('')}`;
+}
+
+/**
+ * The message a visitor signs to log in with their wallet (no transaction, no gas). To the letter of the standard for it
+ * (ERC-4361), so that a wallet can check by itself that the site asking is the one named, and warn of a false one. Its
+ * first line's words are the standard's: on any network it says Ethereum. `address`: with its capitals (checksummed())
+ */
+export function signInMessage(o: { origin: string; address: string; chain: number; nonce: string; issued: Date; expires: Date }) {
   return [
-    'Sector 7 wants you to log in with your PulseChain wallet:',
+    `${new URL(o.origin).host} wants you to sign in with your Ethereum account:`,
     o.address,
     '',
-    'Logs you in to your player profile. No transaction, no gas.',
+    'Log in to Sector 7 on PulseChain. No transaction, no gas.',
     '',
     `URI: ${o.origin}`,
+    'Version: 1',
     `Chain ID: ${o.chain}`,
     `Nonce: ${o.nonce}`,
-    `Issued At: ${o.issued}`,
+    `Issued At: ${o.issued.toISOString()}`,
+    `Expiration Time: ${o.expires.toISOString()}`,
   ].join('\n');
 }

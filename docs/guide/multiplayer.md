@@ -159,7 +159,8 @@ keep it up to date when what it describes changes.
 - **Log in with a wallet** (`account.ts`, `account-ui.ts`; server
   `server/src/accounts.ts`, the `Accounts` Durable Object, `/auth/*`): the
   wallet signs `signInMessage()` with a one-time nonce (personal_sign, no
-  transaction, no gas); the server recovers the signer and issues a 30-day
+  transaction, no gas; to the letter of ERC-4361, so a wallet can warn of a false site by itself, which is why it says "Ethereum
+  account"); the server recovers the signer and issues a 30-day
   session token (only its hash is stored; the browser keeps it as
   `degen-city-account-v1`). One login covers everything: the room opens the
   wallet's own profile (the token rides in `hello`). A wallet's first login starts a fresh profile (no guest score,

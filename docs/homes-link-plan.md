@@ -34,21 +34,23 @@ number>.json` is ever fetched, so a collection can't send the server anywhere el
 | 1 | Getting into a home that isn't yours | **Yes.** The door asked the server, but the game room believed any page that said its player was inside. A page that had been tampered with could appear in anybody's home | **Fixed:** the room asks for itself, by the login's own wallet, before anybody's inside a linked home (`homepass.ts`) |
 | 2 | Finding out whose wallet holds one, from the game | No. The menu, the doors, the players' list, the leaderboards and the logs never have a wallet in them | Nothing to do |
 | 3 | ...and from outside it | Anybody can look up an NFT's holder on PulseChain. Seeing a player use that home's door ties their screen name to that wallet | Can't be stopped: it's how NFTs are. Buyers should be told (round 7) |
-| 4 | A false website getting somebody's login | Possible. The login message names our address, but not in the form wallets check by themselves, so a wallet wouldn't warn. It can't move an NFT or money; it could open the door and play as them | The owner's to say: below |
+| 4 | A false website getting somebody's login | Possible. The login message named our address, but not in the form wallets check by themselves, so a wallet wouldn't warn. It can't move an NFT or money; it could open the door and play as them | **Fixed** (the owner's "Change login message", 2027-01-01): the standard form, below |
 | 5 | The menu asking too much of PulseChain | Yes, as it would have been: its node keeps sixteen questions sent together waiting over 9 s | **Fixed:** in fours, under half a second |
 | 6 | Cloudflare's free limits | One look at sixteen homes could have gone over the 50 fetches it allows | **Fixed:** never over 50, tested |
 | 7 | A wallet that is a contract (a Safe) | Can't log in, so its home wouldn't open | Say so to buyers (round 7) |
 
 It isn't the review: that's round 7, with somebody from outside to look too.
 
-## For the owner
+## The login message
 
-| | Question | My pick | Or |
-|---|---|---|---|
-| 1 | The login message, so wallets warn about a false website (4 above) | **A.** Change it to the standard form, tried in real wallets before any home is sold | **B.** Leave it till the review |
+To the letter of the standard for logging in with a wallet (ERC-4361; `net/auth.ts` `signInMessage()`): our address on the first line, the wallet's
+with its capitals, when it was made and when it runs out (ten minutes, as before). A wallet that follows the standard checks that the site asking is
+the one named and warns, or refuses, if it isn't; one that doesn't shows it as it did. **The first line has to say "Ethereum account"**, whatever the
+network: those are the words wallets look for. So the card says that's normal, and only to sign if it names our address. Nobody's logged out by it.
 
 ## Left
 
 - [ ] The test NFT, then the sixteen: [test-nft-plan](test-nft-plan.md).
 - [ ] The address checked, then pasted by the owner.
+- [ ] A real wallet logged in with the new message, by the owner, before any home's sold.
 - Not tried: the second node and the IPFS gateways, which this workspace can't reach; a real collection of sixteen, as there isn't one.
