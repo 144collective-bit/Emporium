@@ -55,8 +55,8 @@ export interface MultiplayerDeps {
   changed(s: { state: NetState; room: string; players: number }): void;
   /** The server turned this player away: the switch goes offline and says why (online.ts) */
   refuse(why: string): void;
-  /** Logged in with a wallet (account.ts): its session token, sent when joining so the wallet's profile opens; `expired`: the server doesn't know it any more */
-  account: { readonly token: string | null; subscribe(f: () => void): void; expired(): void; profileChanged(p: OwnProfile): void };
+  /** Logged in with a wallet (account.ts): its session token, sent when joining so the wallet's profile opens; `expired`: the server doesn't know that one any more */
+  account: { readonly token: string | null; subscribe(f: () => void): void; expired(token: string | null): void; profileChanged(p: OwnProfile): void };
 }
 
 export function createMultiplayer(d: MultiplayerDeps) {
@@ -80,6 +80,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   let sendAcc = 0;
   /** The city's switch is on Online: connected whenever walking */
   let enabled = d.enabled;
+  /** The log-in the connection was opened with */
+  let token: string | null = null;
   const dir = new THREE.Vector3();
   /** Where we were last sent from, and when (ms): a move further than the way we're going allows is a jump */
   const sent = { x: 0, z: 0, at: 0 };
@@ -161,7 +163,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     if (code !== 4006 && code !== 4007) return;
     enabled = false;
     d.refuse(detail!);
-    if (code === 4006) d.account.expired();
+    if (code === 4006) d.account.expired(token);
   });
   net.onMessage((m: ServerMsg) => {
     switch (m.t) {
@@ -221,16 +223,16 @@ export function createMultiplayer(d: MultiplayerDeps) {
   profile.onRename(() => online() && net.send({ t: 'rename' }));
 
   /* ----- Buttons ----- */
-  const connect = () => net.connect();
+  const connect = () => {
+    token = d.account.token;
+    net.connect();
+  };
   const idle = () => net.state === 'off' || net.state === 'full' || net.state === 'error';
   // Logged in with another wallet while in a city: rejoin, so its own profile opens. Logged out: that's offline
-  let token = d.account.token;
   d.account.subscribe(() => {
-    if (d.account.token === token) return;
-    token = d.account.token;
-    if (idle()) return;
+    if (idle() || d.account.token === token) return;
     net.disconnect();
-    if (enabled && token && walk.active) connect();
+    if (enabled && d.account.token && walk.active) connect();
   });
   joinBtn.addEventListener('click', () => {
     if (!idle()) d.setSwitch(false);

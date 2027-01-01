@@ -39,7 +39,8 @@ keep it up to date when what it describes changes.
   joining or when put out of a city; its player stays in their own city, offline, and reads `bannedLine()`
   (`client.ts`: until when in their own time, and why if the reason is a known one). Both codes are in `client.ts`'s
   `STOP`, so the browser doesn't come straight back; pressing Online tries again. If the Desk doesn't answer, the
-  bans the room has heard of hold and everyone else plays on (`server/README.md`, "Records").
+  bans the room has heard of hold and everyone else plays on; each time the room tells the Desk who is in it, the
+  Desk answers with who of them is banned, and they're put out (`server/README.md`, "Records").
   **No player is ever sent another's wallet**: `PlayerInfo` has none, and no error or close reason names one
   (`tests/desk.test.ts` reads every message). A player's number in a room is never given out again while the city
   is open.

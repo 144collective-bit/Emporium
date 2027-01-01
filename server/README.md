@@ -52,8 +52,9 @@ Players logged in with a wallet have a record in a database, kept up to date by 
 With any one missing or empty there are no records and no bans; online play still takes a wallet log-in.
 
 - Each room tells the Desk who is in it when somebody joins or leaves, and every 20 seconds. A room silent for 60
-  seconds counts as empty. Nobody waits for the telling, and one that hangs is given up after 10 seconds. The score
-  told counts the points still on their way to the profile.
+  seconds counts as empty. The Desk answers with who of them is banned, and the room puts them out. Nobody waits for
+  the telling, and one that hangs is given up after 10 seconds; they're numbered, so if it lands after a newer one the
+  Desk passes it over. The score told counts the points still on their way to the profile.
 - While anyone is online, the Desk makes one exchange every 30 seconds (`game_sync`): who is online, who has left
   and which wipes are done, for the bans in force and the records to wipe. With nobody online and nothing waiting
   its timer is off.
@@ -65,11 +66,14 @@ With any one missing or empty there are no records and no bans; online play stil
   every 300 seconds. A request is given up after 10 seconds. An answer that isn't the expected shape changes nothing.
 - `mayJoin(wallet)` says whether a wallet may play, refreshing a copy of the bans over 30 seconds old first (2
   seconds at most). A room asks it before it lets anyone in. A banned player is told until when and why (`banned`)
-  and the connection closes with 4007; one already in a city is put out the same way after the next exchange, so
-  within about 30 seconds (up to five minutes while the database is failing).
+  and the connection closes with 4007. One already in a city is put out the same way once the Desk has heard of the
+  ban: after the exchange that brings it, or by its answer to the room's next telling, which needs no exchange. So a
+  new ban takes about 30 seconds while the database answers. While it's failing the Desk can't hear of new bans, and
+  after that it may take up to five minutes more, until the next try.
 - **If the Desk itself doesn't answer** a room within 3 seconds, or fails, the bans that room has already heard of
   hold (kept in its memory while the city is open) and everyone else plays on. Somebody banned whom the room hadn't
-  heard of gets in, and is put out once the Desk is back.
+  heard of gets in, and is put out by the first telling the Desk answers (20 seconds apart at most), whether the
+  database is back or not.
 - A wipe ends the wallet's log-ins (`Accounts.forget()`), puts it out of every city, then deletes its profile
   (`Profile.wipe()`). Only when all three have worked is it acknowledged. Logging in again starts a new record. The
   room closes with 4006 (log in), as it does for a join with no good log-in.

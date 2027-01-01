@@ -22,6 +22,11 @@ export interface RoomSeats {
   at: number;
   seats: Seat[];
 }
+/** Which telling of a room's this is: `n` rises by one each time, and starts again with a new `run` when the room does */
+export interface Telling {
+  run: string;
+  n: number;
+}
 /** A ban in force on a scrambled wallet; `until` null: for good */
 export interface Ban {
   h: string;

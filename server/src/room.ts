@@ -136,6 +136,9 @@ export class Room extends DurableObject<Env> {
   /** When the Desk was last told who is here, and the telling itself (in order) */
   private toldAt = 0;
   private telling: Promise<unknown> = Promise.resolve();
+  /** Numbers the tellings, as one that was given up may still land after a newer one */
+  private run = crypto.randomUUID();
+  private tellings = 0;
   private origin = new THREE.Vector3();
   private dir = new THREE.Vector3();
 
@@ -205,6 +208,9 @@ export class Room extends DurableObject<Env> {
     // The log-in may have ended while the profile loaded
     if (!(await accounts.still(msg.auth, wallet))) return this.loginOver(ws);
     if (ws.readyState !== 1) return null;
+    // A ban may have reached the city meanwhile (sent for their other tab)
+    const ban = this.heardBan(wallet);
+    if (ban) return this.ban(ws, ban.until, ban.reason);
     // Checked again: someone (or this same person in another tab) may have joined meanwhile
     if (!this.makeRoom(ws, key)) return null;
     const id = ++this.lastId;
@@ -258,7 +264,7 @@ export class Room extends DurableObject<Env> {
 
   /**
    * Whether a wallet may play. If the Desk doesn't answer in time, or at all, the bans this city has heard of hold
-   * and everyone else plays on: one it hadn't heard of is put out once the Desk is back (`orders()`).
+   * and everyone else plays on: one it hadn't heard of is put out as soon as the Desk answers a telling (`tellDesk()`).
    */
   private async mayJoin(wallet: string): Promise<MayJoin> {
     if (!deskLink(this.env)) return { ok: true };
@@ -268,9 +274,14 @@ export class Room extends DurableObject<Env> {
       else this.banned.set(wallet, { until: may.until, reason: may.reason });
       return may;
     } catch {
-      const ban = this.banned.get(wallet);
-      return ban && (ban.until ?? Infinity) > Date.now() ? { ok: false, ...ban } : { ok: true };
+      const ban = this.heardBan(wallet);
+      return ban ? { ok: false, ...ban } : { ok: true };
     }
+  }
+  /** The ban this city has heard of on a wallet, if it still holds */
+  private heardBan(wallet: string) {
+    const ban = this.banned.get(wallet);
+    return ban && (ban.until ?? Infinity) > Date.now() ? ban : null;
   }
 
   /** The same person joining again (a second tab, a reconnect): the old connection goes. False if the room is full. */
@@ -308,7 +319,7 @@ export class Room extends DurableObject<Env> {
       .catch(() => {});
   }
 
-  /** Tells the Desk who is here. Nobody waits for it, and a telling that hangs holds up the next for 10 seconds at most */
+  /** Tells the Desk who is here, and puts out those it says are banned. Nobody waits for it, and a telling that hangs holds up the next for 10 seconds at most */
   private tellDesk() {
     if (!deskLink(this.env)) return;
     const seats = [...this.players.values()].map((p): Seat => ({
@@ -321,17 +332,26 @@ export class Room extends DurableObject<Env> {
       since: new Date(p.joinedAt).toISOString(),
     }));
     this.toldAt = Date.now();
-    this.telling = this.telling.then(() => within(TELL_LIMIT, this.env.DESK.get(this.env.DESK.idFromName('main')).seats(this.name, seats))).catch(() => {});
+    const telling = { run: this.run, n: ++this.tellings };
+    this.telling = this.telling
+      .then(() => within(TELL_LIMIT, this.env.DESK.get(this.env.DESK.idFromName('main')).seats(this.name, seats, telling) as Promise<Orders['out']>))
+      .then((out) => this.orders({ out }))
+      .catch(() => {});
   }
 
-  /** From the Desk, after each exchange: these players' time in the city is over. With a reason it's a ban; with none their record was deleted, and their log-in with it */
+  /** From the Desk, after each exchange and each telling: these players' time in the city is over. With a reason it's a ban; with none their record was deleted, and their log-in with it */
   async orders({ out }: Orders) {
     for (const o of out) if (o.reason !== undefined) this.banned.set(o.wallet, { until: o.until ?? null, reason: o.reason });
     for (const p of [...this.players.values()]) {
       const o = out.find((x) => x.wallet === p.wallet);
       if (!o) continue;
       if (o.reason === undefined) this.loginOver(p.ws);
-      else this.ban(p.ws, o.until ?? null, o.reason);
+      else {
+        // (it may have ended on its way here)
+        const ban = this.heardBan(p.wallet);
+        if (!ban) continue;
+        this.ban(p.ws, ban.until, ban.reason);
+      }
       this.leave(p);
     }
   }

@@ -48,6 +48,14 @@ export function createAccount(server: string) {
     changed();
   }
 
+  /** The server refused this log-in: forgotten, here and in this browser, but not a newer one (another tab's may be the one kept) */
+  function forget(token: string | null) {
+    if (!saved || saved.token !== token) return;
+    if (load()?.token === token) return keep(null);
+    saved = me = null;
+    changed();
+  }
+
   async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(base + path, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
     const data = (await res.json().catch(() => ({}))) as T & { error?: string };
@@ -75,12 +83,13 @@ export function createAccount(server: string) {
   /** Load the basic profile (the server makes the wallet's profile on its first login) */
   async function refresh() {
     if (!saved) return null;
+    const { token } = saved;
     try {
       me = await api<AccountMe>('/auth/me', { headers: authed() });
       changed();
     } catch (e) {
       // Expired or logged out elsewhere: logged out here too
-      if (expired(e)) keep(null);
+      if (expired(e)) forget(token);
     }
     return me;
   }
@@ -112,10 +121,8 @@ export function createAccount(server: string) {
       }
       await loginWith(w, address);
     },
-    /** The server turned the token down: forget it */
-    expired() {
-      keep(null);
-    },
+    /** The server turned this token down */
+    expired: forget,
     async logout() {
       const token = saved?.token;
       keep(null);
@@ -125,12 +132,13 @@ export function createAccount(server: string) {
     /** A new player name from the word lists */
     async rename() {
       if (!saved) return;
+      const { token } = saved;
       try {
         const { profile } = await api<{ profile: OwnProfile }>('/auth/rename', { method: 'POST', body: '{}', headers: authed() });
         if (me) me = { ...me, profile };
         changed();
       } catch (e) {
-        if (expired(e)) keep(null);
+        if (expired(e)) forget(token);
         else throw e;
       }
     },

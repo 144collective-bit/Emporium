@@ -650,12 +650,14 @@ test('a wiped profile is gone: points still owed don’t bring it back, a new lo
   assert.equal((await profile.open(A)).total, 0);
 });
 
-type Desks = { seats?: (room: string, seats: Seat[]) => Promise<void>; mayJoin?: (wallet: string) => Promise<any> };
+type Order = { run: string; n: number };
+type Desks = { seats?: (room: string, seats: Seat[], order: Order) => Promise<any>; mayJoin?: (wallet: string) => Promise<any> };
 const day = T0 + 86_400_000;
 
 /** A city with a stand-in Desk, the real log-ins and profiles, and players joining it */
 function city(settings: Record<string, string> = ON, desk: Desks = {}) {
   const told: { room: string; seats: Seat[] }[] = [];
+  const orders: Order[] = [];
   const asked: string[] = [];
   /** The room's head count, each time it told the Lobby */
   const heads: number[] = [];
@@ -665,9 +667,10 @@ function city(settings: Record<string, string> = ON, desk: Desks = {}) {
     ...settings,
     LOBBY: namespace(() => ({ report: async (_: string, n: number) => void heads.push(n) })),
     DESK: namespace(() => ({
-      seats: async (room: string, seats: Seat[]) => {
+      seats: async (room: string, seats: Seat[], order: Order) => {
         told.push({ room, seats });
-        await desk.seats?.(room, seats);
+        orders.push(order);
+        return (await desk.seats?.(room, seats, order)) ?? [];
       },
       mayJoin: async (who: string) => {
         asked.push(who);
@@ -702,7 +705,7 @@ function city(settings: Record<string, string> = ON, desk: Desks = {}) {
   /** What this wallet's profile keeps */
   const kept = (who: string) => profile(who).ctx.storage.data.size;
   const empty = () => [...room.players.values()].forEach((p: any) => room.leave(p));
-  return { room, told, asked, heads, accounts, login, hello, join, ask, profile, kept, empty, socket };
+  return { room, told, orders, asked, heads, accounts, login, hello, join, ask, profile, kept, empty, socket };
 }
 
 test('a city tells the Desk who is in it, and again every 20 seconds', async () => {
@@ -762,7 +765,7 @@ test('points on their way to the profile count in the score a player leaves with
 
 test('a city’s reports reach the Desk in order, and one that hangs is given up after 10 seconds', async () => {
   const held: (() => void)[] = [];
-  const { told, join, empty } = city(ON, { seats: () => new Promise((r) => held.push(r)) });
+  const { told, join, empty } = city(ON, { seats: () => new Promise<void>((r) => held.push(r)) });
   await join(A);
   await join(B);
   // (the second waits for the first)
@@ -866,6 +869,127 @@ test('a city puts out who the Desk says, and only them: a ban is said, a deleted
   for (const gone of [a, b]) assert.ok(c.ws.sent.some((m) => m.t === 'leave' && m.id === gone.player.id));
   assert.equal(room.players.size, 1);
   empty();
+});
+
+/** The real Desk and a real city, each talking to the other; `late`: what the city's asking meets in place of the Desk */
+async function both(late: Desks = {}) {
+  const w = await desk();
+  const c = city(ON, {
+    seats: async (...a) => (await late.seats?.(...a), w.desk.seats(...a)),
+    mayJoin: async (who) => (await late.mayJoin?.(who), w.desk.mayJoin(who)),
+  });
+  w.env.ROOMS = namespace(() => c.room);
+  const inCity = () => [...c.room.players.values()].map((p: any) => p.wallet);
+  return { w, c, inCity };
+}
+const isBanned = (ws: { sent: any[]; closed: number | null }) => {
+  assert.deepEqual([ws.sent.at(-1), ws.closed], [{ t: 'banned', until: null, why: 'cheating' }, 4007]);
+};
+
+test('a ban the Desk hears of while its player is joining puts them out at once', async () => {
+  const { w, c, inCity } = await both();
+  await c.join(B);
+  slowOpen(c, A, async () => {
+    w.answer.bans = [banned(A)];
+    await pass(w, 30_000);
+  });
+  const { ws } = await c.join(A);
+  assert.equal((await w.desk.mayJoin(A)).ok, false);
+  isBanned(ws);
+  assert.deepEqual(inCity(), [B]);
+  c.empty();
+});
+
+test('... and with the city’s word lost and the records down since, the next word it sends does', async () => {
+  let lost = false;
+  const { w, c, inCity } = await both({
+    seats: async (_, seats) => {
+      if (lost || !seats.some((s) => s.wallet === A)) return;
+      lost = true;
+      throw new Error('lost');
+    },
+  });
+  const b = await c.join(B);
+  slowOpen(c, A, async () => {
+    w.answer.bans = [banned(A)];
+    await pass(w, 30_000);
+    w.replies = Array(50).fill('down');
+  });
+  const { ws } = await c.join(A);
+  assert.deepEqual([lost, inCity()], [true, [B, A]]);
+  const heard = w.desk.heard;
+  await pass(w, 21_000);
+  isBanned(ws);
+  assert.deepEqual([inCity(), b.ws.closed, w.desk.heard], [[B], null, heard]);
+  c.empty();
+});
+
+test('a Desk too slow for a join puts them out by the bans it holds, the records down; one that has ended puts out nobody', async () => {
+  const { w, c, inCity } = await both({ mayJoin: () => new Promise(() => {}) });
+  w.storage.data.set('known', { salt: 's', bans: [{ ...banned(A) }, { ...banned(B), until: T0 + 1000 }] });
+  await start(w);
+  w.replies = Array(50).fill('down');
+  const late = async (who: string) => {
+    const coming = c.join(who);
+    await settle();
+    mock.timers.tick(3000);
+    return coming;
+  };
+  isBanned((await late(A)).ws);
+  assert.ok((await late(B)).player);
+  await pass(w, 21_000);
+  assert.deepEqual(inCity(), [B]);
+  c.empty();
+  // ... nor one that ends on its way to the city
+  const { room, join, empty } = city();
+  const { ws } = await join(A);
+  await room.orders({ out: [{ wallet: A, until: Date.now(), reason: 'cheating' }] });
+  assert.equal(ws.closed, null);
+  empty();
+});
+
+test('a ban that reaches a city while its player joins in a second tab keeps that one out too', async () => {
+  const c = city();
+  const first = await c.join(A);
+  slowOpen(c, A, () => c.room.orders({ out: [{ wallet: A, until: null, reason: 'cheating' }] }));
+  const second = await c.join(A);
+  // (the second tab had already taken the first one's place)
+  assert.equal(first.ws.closed, 4001);
+  isBanned(second.ws);
+  assert.equal(second.player, null);
+  assert.ok(!second.ws.sent.some((m) => m.t === 'welcome'));
+  assert.equal(c.room.players.size, 0);
+});
+
+test('a word from a city that lands after a newer one is passed over, but never one from a city started again', async () => {
+  const w = await desk();
+  const online = () => [...w.desk.rooms.values()].flatMap((r: any) => r.seats.map((s: Seat) => s.wallet));
+  await w.desk.seats('City 1', [seat(A)], { run: 'x', n: 1 });
+  await w.desk.seats('City 1', [seat(A), seat(B)], { run: 'x', n: 3 });
+  await w.desk.seats('City 1', [seat(A)], { run: 'x', n: 2 });
+  assert.deepEqual(online(), [A, B]);
+  assert.deepEqual(w.desk.left, []);
+  // (an empty city's too: it's kept nowhere else)
+  await w.desk.seats('City 1', [], { run: 'x', n: 5 });
+  await w.desk.seats('City 1', [seat(A), seat(B)], { run: 'x', n: 4 });
+  assert.deepEqual(online(), []);
+  // Each city counts its own
+  await w.desk.seats('City 2', [seat(C)], { run: 'z', n: 1 });
+  await w.desk.seats('City 1', [seat(B)], { run: 'y', n: 1 });
+  assert.deepEqual(online(), [C, B]);
+});
+
+test('a city numbers its words to the Desk, and starts again as another', async () => {
+  const [one, two] = [city(), city()];
+  for (const c of [one, two]) {
+    await c.join(A);
+    await c.join(B);
+    c.empty();
+    await settle();
+    assert.deepEqual(c.orders.map((o) => o.n), c.orders.map((_, i) => i + 1));
+    assert.equal(new Set(c.orders.map((o) => o.run)).size, 1);
+  }
+  assert.notEqual(one.orders[0].run, two.orders[0].run);
 });
 
 test('a number in a city is never given out again', async () => {

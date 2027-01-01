@@ -14,7 +14,7 @@
  * or an answer.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { addLeft, banFor, cleanSeat, deskLink, isOld, nextExchange, readAnswer, rosterOf, saidOf, scramble, type Answer, type Ban, type Erasure, type Orders, type RoomSeats, type Roster, type Said, type Seat } from './desk-rules';
+import { addLeft, banFor, cleanSeat, deskLink, isOld, nextExchange, readAnswer, rosterOf, saidOf, scramble, type Answer, type Ban, type Erasure, type Orders, type RoomSeats, type Roster, type Said, type Seat, type Telling } from './desk-rules';
 import type { Env } from './index';
 import { walletKey } from './keys';
 import { within } from './within';
@@ -54,6 +54,8 @@ export class Desk extends DurableObject<Env> {
   private stuck = 0;
   /** When the timer goes off, or null if it isn't set */
   private due: number | null = null;
+  /** The last telling taken from each room, emptied since or not */
+  private told = new Map<string, Telling>();
   /** The exchange under way, if any: there's only ever one */
   private asking: Promise<void> | null = null;
   /** What the last answers asked for, being done */
@@ -76,9 +78,18 @@ export class Desk extends DurableObject<Env> {
     });
   }
 
-  /** Who is in a room now, those logged in with a wallet (from the room: as it changes, and every 20 seconds) */
-  async seats(room: string, list: Seat[]) {
-    if (!this.link) return;
+  /**
+   * Who is in a room now (from the room: as it changes, and every 20 seconds). Hands back who of them is banned, by
+   * the bans held here: the room puts them out (`Room.orders()`), whether the records can be reached or not. A telling
+   * that lands after a newer one is passed over.
+   */
+  async seats(room: string, list: Seat[], telling?: Telling): Promise<Orders['out']> {
+    if (!this.link) return [];
+    if (telling) {
+      const last = this.told.get(room);
+      if (last?.run === telling.run && last.n >= telling.n) return [];
+      this.told.set(room, telling);
+    }
     const seats = list.map(cleanSeat).filter((s) => s !== null);
     const here = new Set(seats.map((s) => s.wallet));
     const gone = (this.rooms.get(room)?.seats ?? []).filter((s) => !here.has(s.wallet) && !isOld(this.erase, s));
@@ -93,6 +104,7 @@ export class Desk extends DurableObject<Env> {
     if (gone.length) this.left = addLeft(this.left, gone);
     if (gone.length || again.length) writes.push(this.keepQueue());
     await Promise.all([...writes, this.plan()]);
+    return this.bannedOf(seats);
   }
 
   /** Whether a wallet may play online, by a copy of the bans at most 30 seconds old if the records can be reached */
@@ -234,7 +246,7 @@ export class Desk extends DurableObject<Env> {
     const accounts = this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName('main'));
     const ended = await Promise.all(todo.map((e) => worked(accounts.forget(e.wallet))));
     const out = todo.filter((_, i) => ended[i]).map((e) => ({ wallet: e.wallet }));
-    const told = await Promise.all(this.openRooms(Date.now()).map(async (room) => worked(this.env.ROOMS.get(this.env.ROOMS.idFromName(room)).orders({ out: [...out, ...(await this.bannedIn(room))] }))));
+    const told = await Promise.all(this.openRooms(Date.now()).map(async (room) => worked(this.env.ROOMS.get(this.env.ROOMS.idFromName(room)).orders({ out: [...out, ...(await this.bannedOf(this.rooms.get(room)?.seats ?? []))] }))));
     const wiped = await Promise.all(todo.map(async (e, i) => ended[i] && told.every(Boolean) && worked(this.env.PROFILES.get(this.env.PROFILES.idFromName(await walletKey(e.wallet))).wipe())));
     if (!todo.length) return;
     const now = Date.now();
@@ -247,10 +259,10 @@ export class Desk extends DurableObject<Env> {
     await Promise.all([this.keepQueue(), this.keepPace(), this.plan()]);
   }
 
-  private async bannedIn(room: string): Promise<Orders['out']> {
+  private async bannedOf(seats: Seat[]): Promise<Orders['out']> {
     if (!this.bans.length) return [];
     const now = Date.now();
-    const bans = await Promise.all((this.rooms.get(room)?.seats ?? []).map(async (s) => ({ s, ban: banFor(this.bans, await scramble(this.salt, s.wallet), now) })));
+    const bans = await Promise.all(seats.map(async (s) => ({ s, ban: banFor(this.bans, await scramble(this.salt, s.wallet), now) })));
     return bans.flatMap(({ s, ban }) => (ban ? [{ wallet: s.wallet, until: ban.until, reason: ban.reason }] : []));
   }
 }

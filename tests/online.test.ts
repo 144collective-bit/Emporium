@@ -4,6 +4,8 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bannedLine, createNetClient, type NetState } from '../src/scripts/net/client';
 import { createOnlineSwitch, onlineNow } from '../src/scripts/city3d/online';
+import { createAccount } from '../src/scripts/city3d/account';
+import { createMultiplayer } from '../src/scripts/city3d/multiplayer';
 import { createAccountUI, type AccountHooks } from '../src/scripts/city3d/account-ui';
 import { PROTOCOL } from '../src/scripts/net/protocol';
 
@@ -41,6 +43,11 @@ class El {
     return this;
   }
   focus() {}
+  append() {}
+  replaceChildren() {}
+  createElement() {
+    return new El();
+  }
   click() {
     this.on.click?.forEach((f) => f({ target: this }));
   }
@@ -48,7 +55,7 @@ class El {
 
 const store = new Map<string, string>();
 const g = globalThis as any;
-const real = { window: g.window, document: g.document, localStorage: g.localStorage, WebSocket: g.WebSocket };
+const real = { fetch: g.fetch, window: g.window, document: g.document, localStorage: g.localStorage, WebSocket: g.WebSocket };
 /** (not plain assignment: newer Nodes have a localStorage of their own) */
 const put = (k: string, value: unknown) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
 beforeEach(() => {
@@ -78,6 +85,12 @@ function fakeAccount(token: string | null = null) {
     },
     wallets: async () => [{ id: 'w', name: 'Test wallet', icon: '', provider: {} }],
     refresh: async () => null,
+    profileChanged() {},
+    refused: [] as (string | null)[],
+    expired(t: string | null) {
+      this.refused.push(t);
+      this.set(null);
+    },
   };
 }
 
@@ -177,8 +190,8 @@ test('what a banned player reads', () => {
   assert.equal(bannedLine(new Date(2027, 0, 8, 0, 5).getTime(), ''), "You can't play online until 8 Jan, 00:05.");
 });
 
-/** A connection whose server does as it's told */
-function wire() {
+/** Connections, whose server does as it's told */
+function sockets() {
   const socks: any[] = [];
   put('WebSocket', class {
     readyState = 1;
@@ -194,6 +207,10 @@ function wire() {
     }
     close() {}
   });
+  return socks;
+}
+function wire() {
+  const socks = sockets();
   const net = createNetClient('https://game.test', () => TOKEN);
   const states: [NetState, string?, number?][] = [];
   net.onState((...s) => states.push(s));
@@ -257,4 +274,95 @@ test('logged in but offline, the card offers to go online, and says why not if t
   assert.match(html, /data-account-online/);
   assert.match(html, /data-account-logout/);
   assert.match(await card(TOKEN, { refused: () => "You can't play online <now>." }), /You can&#39;t play online &#60;now&#62;\./);
+});
+
+/** Walking in the city, with the switch and the connection wired together as index.ts does */
+function walking(token: string | null) {
+  const socks = sockets();
+  const p = page(token);
+  const parts = new Map<string, El>();
+  const find = p.root.querySelector.bind(p.root);
+  p.root.querySelector = (s: string) => find(s) ?? parts.get(s) ?? (parts.set(s, new El()), parts.get(s)!);
+  const mp = createMultiplayer({
+    url: 'https://game.test',
+    root: p.root as any,
+    scene: {} as any,
+    camera: {} as any,
+    walk: { active: true } as any,
+    combat: { setNet() {} } as any,
+    profile: { setOnline() {}, onLookChange() {}, onRename() {} } as any,
+    enabled: p.sw.on,
+    setSwitch: (on) => p.sw.set(on),
+    changed() {},
+    refuse: (why) => p.sw.refuse(why),
+    account: p.account,
+  });
+  p.sw.onChange((on) => mp.setEnabled(on));
+  mp.walkChanged(true);
+  return { ...p, sw: p.sw, mp, socks, status: () => parts.get('[data-mp-status]')!.textContent };
+}
+
+test('logging in while walking joins once; another wallet joins again', () => {
+  const c = walking(null);
+  assert.equal(c.socks.length, 0);
+  c.account.set(TOKEN);
+  assert.equal(c.socks.length, 1);
+  c.socks[0].onopen();
+  assert.equal(c.socks[0].sent[0].auth, TOKEN);
+  c.account.set('b'.repeat(64));
+  assert.equal(c.socks.length, 2);
+  c.socks[1].onopen();
+  assert.equal(c.socks[1].sent[0].auth, 'b'.repeat(64));
+  // (out, and the first one in again)
+  c.account.set(null);
+  c.account.set(TOKEN);
+  assert.equal(c.socks.length, 3);
+});
+
+test('turned away while walking: offline, saying why in the panel too; only a log-in the server refused is forgotten', () => {
+  for (const [code, line, refused] of [[4006, 'Log in to play online', [TOKEN]], [4007, "You can't play online right now", []]] as const) {
+    const c = walking(TOKEN);
+    assert.equal(c.socks.length, 1);
+    c.socks[0].onopen();
+    c.socks[0].onclose({ code });
+    assert.deepEqual([c.sw.on, c.sw.refused, c.status()], [false, line, line]);
+    assert.deepEqual(c.account.refused, refused);
+    assert.equal(c.account.token, code === 4006 ? null : TOKEN);
+    // Stopping and walking on doesn't try again by itself; Online does, with a log-in
+    c.mp.walkChanged(false);
+    c.mp.walkChanged(true);
+    mock.timers.tick(60_000);
+    assert.equal(c.socks.length, 1);
+    c.sw.set(true);
+    assert.equal(c.socks.length, code === 4006 ? 1 : 2);
+  }
+  // A full city isn't being turned away
+  const c = walking(TOKEN);
+  c.socks[0].onclose({ code: 4005 });
+  assert.deepEqual([c.sw.on, c.sw.refused, c.account.token], [true, '', TOKEN]);
+});
+
+test('a log-in the server refuses is forgotten, but never a newer one from another tab', async () => {
+  const KEPT = 'degen-city-account-v1';
+  const logIn = (token: string) => JSON.stringify({ address: `0x${'a'.repeat(40)}`, token });
+  const [old, fresh] = [logIn(TOKEN), logIn('b'.repeat(64))];
+  type A = ReturnType<typeof createAccount>;
+  const ways: Record<string, (a: A) => unknown> = { room: (a) => a.expired(TOKEN), refresh: (a) => a.refresh(), rename: (a) => a.rename() };
+  put('fetch', async () => new Response('{}', { status: 401 }));
+  for (const [name, way] of Object.entries(ways)) {
+    store.set(KEPT, old);
+    const alone = createAccount('https://game.test');
+    await way(alone);
+    assert.deepEqual([alone.token, store.get(KEPT)], [null, undefined], name);
+    store.set(KEPT, old);
+    const stale = createAccount('https://game.test');
+    store.set(KEPT, fresh);
+    await way(stale);
+    assert.deepEqual([stale.token, store.get(KEPT)], [null, fresh], name);
+  }
+  // Word of an old one doesn't end the one held now
+  store.set(KEPT, fresh);
+  const now = createAccount('https://game.test');
+  now.expired(TOKEN);
+  assert.equal(now.token, 'b'.repeat(64));
 });
