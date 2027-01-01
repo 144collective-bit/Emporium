@@ -1,7 +1,7 @@
 # The homes: what comes next
 
 > The deeds experiment's branch only. The owner's "Plan what comes next while we wait", 2026-12-31. **Rounds 2 and 3 are
-> built (the owner's "Build the menu and the cars together", the same day), not live yet.**
+> built (the owner's "Build the menu and the cars together", the same day), live on `emporium-estate` since 2027-01-01.**
 
 | | Round | Who | Waits for |
 |---|---|---|---|
