@@ -242,7 +242,7 @@ engine kept but lower, white with red stripes.
 
 The traffic's version followed as Phase 3b.
 
-## Phase 3b: the traffic's, the parked and the far Street GTs (built 2027-01-01, not live: waits on the owner's word)
+## Phase 3b: the traffic's, the parked and the far Street GTs (built 2027-01-01, put live on the owner's word)
 
 The owner's pick: "Build the traffic version", pictures before it goes live.
 
