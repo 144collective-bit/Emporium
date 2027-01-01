@@ -333,7 +333,7 @@ The owner's ask: fix the flaws on all three, the same designs, cleaner.
 - Their sizes: 268, 235 and 233 KB, all inside the limits; the street files as
   light as before (the Hyper Comet's the same file).
 
-## On the homes' branch: the Mud Buster as other players see it (built 2027-01-01)
+## On the homes' branch: the Mud Buster as other players see it (built 2027-01-01, put live on the owner's word)
 
 `main`'s Phases 4 and 4b brought in, on the owner's "Build cars and notes":
 

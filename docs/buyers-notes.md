@@ -1,6 +1,6 @@
 # Before you buy a home: the notes for buyers
 
-> The deeds experiment's branch only ([deeds-plan](deeds-plan.md)). **A draft for the owner ("Build cars and notes", 2027-01-01): not on the site,
+> The deeds experiment's branch only ([deeds-plan](deeds-plan.md)). **A draft, approved as one by the owner ("Approve buyers' notes", 2027-01-01): not on the site,
 > not in the game, not legal advice.** It's for the review (round 7 of [homes-next-plan](homes-next-plan.md)), and goes in only on the owner's word.
 > No price, no value and no resale in it, on purpose.
 

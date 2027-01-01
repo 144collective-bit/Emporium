@@ -1,7 +1,7 @@
 # Linking all sixteen homes, and an early safety check
 
 > The deeds experiment's branch only ([deeds-plan](deeds-plan.md)). Round 5 of [homes-next-plan](homes-next-plan.md), made ready before the NFTs are:
-> the owner's "Build linking and safety", 2027-01-01. **Built and switched off: nothing is linked until the owner pastes an address, and the test
+> the owner's "Build linking and safety", 2027-01-01. **Live on `emporium-estate` since 2027-01-01, and switched off: nothing is linked until the owner pastes an address, and the test
 > NFT ([test-nft-plan](test-nft-plan.md)) still comes first.**
 
 ## The one setting
