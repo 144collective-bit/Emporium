@@ -202,6 +202,17 @@ keep it up to date when what it describes changes.
   view, with every other district after it (`makeReady()`, index.ts). Leaving
   that hidden drawing out altogether was tried: the wait came back as a 2.5 s
   freeze just after he's in.
+- **The city up sooner** (2027-01-01, on a machine with no graphics card: it
+  asks the server 0.8 s sooner, 1.5 s with a real connection's delay): the sums
+  the city does as it loads, done quicker with the very same results (the kart
+  track's line, the exits' crossings, the south's and the hills' heights, the
+  tower blocks' lobbies), the boathouse's place baked, the crowd's moves worked
+  out once, not twice. And what Multiplayer wants once the city's up, its own
+  code and the streets round most starts, is named in the page's head too, with
+  a low priority (`JOIN_FILES`, `scripts/preload-city.mjs`; a test holds the
+  streets to `TRENCH_STARTS`). The first drawing behind the loading screen is
+  the longest single wait left on such a machine (about 3.5 s). Skipping it was
+  tried again: in 3 s sooner, then the same 3 s as stutter.
 - **A part missing in an update** (2026-12-30): for some seconds after a
   deploy a file can answer 404 (24 s on the test server, old and new page
   taking turns). While the city loads, the page reloads to pick it up

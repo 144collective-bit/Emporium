@@ -48,9 +48,11 @@ const WAVES: [number, number, number, number][] = [
   [0.07, 1.25, 58, 0.4],
   [0.04, 2.9, 34, 2.6],
 ];
+/** (each wave's way worked out once: asked for every point of the hills, several times over, as the city's built) */
+const SWELL = WAVES.map(([a, dir, len, ph]) => ({ a, c: Math.cos(dir), s: Math.sin(dir), len, ph }));
 export function swell(x: number, z: number) {
   let n = 0.93;
-  for (const [a, dir, len, ph] of WAVES) n += a * Math.sin(((Math.cos(dir) * x + Math.sin(dir) * z) / len) * Math.PI * 2 + ph);
+  for (const w of SWELL) n += w.a * Math.sin(((w.c * x + w.s * z) / w.len) * Math.PI * 2 + w.ph);
   return n;
 }
 
