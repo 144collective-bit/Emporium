@@ -11,7 +11,7 @@
 | 4 | The test NFT ([test-nft-plan](test-nft-plan.md)) | Owner makes it, Claude checks it | The owner |
 | 5 | All sixteen linked by one setting, with an early safety check ([homes-link-plan](homes-link-plan.md)): built 2027-01-01, off until the address is pasted | Both | 4 passed |
 | 6 | Real prices, read from PulseChain; Buy still off (step 4) | Claude | 4 passed |
-| 7 | The review: security, speed, wording, proper advice on selling (step 5) | Both | 5 and 6 |
+| 7 | The review: security, speed, wording ([buyers-notes](buyers-notes.md), drafted), proper advice on selling (step 5) | Both | 5 and 6 |
 | 8 | The owner's switch: Buy on | Owner | 7 |
 
 ## Round 2: the menu tells the truth
