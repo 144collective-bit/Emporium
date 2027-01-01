@@ -188,6 +188,10 @@ keep it up to date when what it describes changes.
   Its dash, gauges, screen and console are `carcockpit.ts`'s (`cockpit()`,
   `dashLine()`), not the boxes carcabin.ts lays in the others; its quilted
   seats, steering wheel and the engine under its glass are `carseats.ts`'s.
+  **Your own Street GT is a model too** (`street-gt.glb`, by `scripts/street-gt.mjs` and `street-gt-parts.mjs`; the
+  tools both converters share are `scripts/car-tools.mjs`): its stripes are parts of their own (`stripeOn()`), its
+  cabin the Comet's in red and black (`sport()`), its doors' lines in `SEATS` (carinside.ts), where its wheels stand in
+  `MODELS`. The traffic's are still the code-built one.
   His hands on any car's wheel, and the wheel's easing, are `wheelgrip.ts`'s: put the rim where `HOLD` has it if his
   hand or the rim changes, and `tests/wheelgrip.test.ts` holds them to it.
   What you ask of any car of yours goes through `drivefeel.ts` (`ease()`: the wheel gentler at speed, the pedals

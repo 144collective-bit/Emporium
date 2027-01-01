@@ -71,13 +71,15 @@ export interface Interior {
 
 /**
  * Each model's seat (raised for him at everyone's size, 0.66, where his eyes no longer cleared the window line:
- * docs/scale-plan.md): the hip point's x and height, the recline, the rear seats, a raised cab floor (the bus's)
- * and how far from the middle he sits where it isn't half way out (the rest is worked out from the body)
+ * docs/scale-plan.md): the hip point's x and height, the recline, the rear seats, a raised cab floor (the bus's),
+ * its doors' lines where its model's aren't the drawn car's, and how far from the middle he sits where it isn't half way
+ * out (the rest is worked out from the body)
  */
-const SEATS: Record<CarId, { x: number; y: number; recline: number; rear?: { x: number; recline: number }; floor?: number; door?: false; z?: number }> = {
+const SEATS: Record<CarId, { x: number; y: number; recline: number; rear?: { x: number; recline: number }; floor?: number; door?: false | { back: number; hinge: number; handle: number }; z?: number }> = {
   hatch: { x: -0.06, y: 0.27, recline: 0.3, rear: { x: -0.68, recline: 0.24 } },
   sedan: { x: 0.04, y: 0.26, recline: 0.32, rear: { x: -0.42, recline: 0.15 } },
-  coupe: { x: -0.22, y: 0.24, recline: 0.4 },
+  // (fitted to its model's cabin, as the supercar's: docs/car-models-plan.md)
+  coupe: { x: -0.2, y: 0.205, recline: 0.4, z: 0.185, door: { back: -0.432, hinge: 0.285, handle: -0.33 } },
   pickup: { x: 0.08, y: 0.42, recline: 0.26 },
   van: { x: 0.44, y: 0.47, recline: 0.2, floor: 0.26 },
   bus: { x: 2.25, y: 0.62, recline: 0.12, floor: 0.36, door: false },
@@ -141,10 +143,11 @@ function interior(s: CarSpec): Interior {
   const wheel: V3 = [sh[0] + out * 0.92, sh[1] - out * 0.39, hip[2]];
   // (0.095 when he was 0.85: in step with his size, docs/scale-plan.md)
   const wheelR = 0.095 * (IN_CAR / 0.85);
-  const seams = s.seams ?? [];
+  const own = seat.door || undefined;
+  const seams = own ? [own.back, own.hinge] : (s.seams ?? []);
   const [back, hinge] = seams.slice(-2);
   // (the handle cars.ts lays on the door, else one a little in from its back edge)
-  const hx = s.handles?.find((x) => x > back && x < hinge) ?? back + 0.12;
+  const hx = own?.handle ?? s.handles?.find((x) => x > back && x < hinge) ?? back + 0.12;
   return {
     hip,
     recline: seat.recline,

@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import cometUrl from '../../assets/models/hyper-comet.glb?url';
+import gtUrl from '../../assets/models/street-gt.glb?url';
 import type { CarId, CarSpec } from './carspec';
 import type { Interior } from './carinside';
 import type { CarLook } from './mycar';
@@ -26,15 +27,19 @@ import { RIM_HEX } from './carlook';
 import { paintAll } from './carparts';
 import { readGlb } from './glb';
 
-/** What each model's file says it is: where its wheels stand (x, y, z out from the middle) and their radius */
+/** What each model's file says it is: where its wheels stand (x, y, z out from the middle) and their radius, its rims' own colour if it isn't the drawn car's */
 export interface Model {
   url: string;
   front: number;
   rear: number;
   z: number;
   r: number;
+  rim?: string;
 }
-export const MODELS: Partial<Record<CarId, Model>> = { super: { url: cometUrl, front: 0.71, rear: -0.826, z: 0.475, r: 0.2185 } };
+export const MODELS: Partial<Record<CarId, Model>> = {
+  super: { url: cometUrl, front: 0.71, rear: -0.826, z: 0.475, r: 0.2185 },
+  coupe: { url: gtUrl, front: 0.753, rear: -0.723, z: 0.45, r: 0.193, rim: '#c9c4e6' },
+};
 
 const LINING = '#2f2c3a';
 const AMBER_OUT = 0.004;
@@ -73,11 +78,13 @@ export function part(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, side: 1 |
 type Side = 1 | -1;
 export interface Shape {
   model: Model;
-  /** The body with its own wing, or without it when the garage put another (or none) on */
-  body(wing: boolean): { paint: THREE.BufferGeometry; detail: THREE.BufferGeometry };
+  /** The body with its own wing, or without it when the garage put another (or none) on; its stripes in a colour, or ('') painted as the rest of it */
+  body(o: { wing: boolean; stripe: string }): { paint: THREE.BufferGeometry; detail: THREE.BufferGeometry };
   glass: THREE.BufferGeometry;
   /** The driver's (the left's), then the passenger's, about their hinges */
-  doors: { paint: THREE.BufferGeometry; detail: THREE.BufferGeometry; glass: THREE.BufferGeometry }[];
+  doors(stripe: string): { paint: THREE.BufferGeometry; detail: THREE.BufferGeometry; glass: THREE.BufferGeometry }[];
+  /** Has it stripes of its own? */
+  striped: boolean;
   head: THREE.BufferGeometry;
   tail: THREE.BufferGeometry;
   /** The indicators, the left's then the right's: the lamps' own lenses in amber */
@@ -96,6 +103,15 @@ export async function shapeOf(file: ArrayBuffer, model: Model, s: CarSpec, n: In
     return name.endsWith('-lining') ? paintAll(g, LINING) : g;
   };
   const join = (names: string[], sides: Side[] = [1, -1]) => mergeGeometries(names.flatMap((k) => sides.map((side) => get(k, side))))!;
+  const has = (name: string) => parts.some((q) => q.name === name);
+  /** A painted part (its shut lines a darker shade) in a colour of its own */
+  const inHex = (g: THREE.BufferGeometry, hex: string) => {
+    const c = new THREE.Color(hex);
+    const { color } = g.attributes;
+    for (let i = 0; i < color.count; i++) color.setXYZ(i, color.getX(i) * c.r, color.getY(i) * c.g, color.getZ(i) * c.b);
+    return g;
+  };
+  const bodies = new Map<string, { paint: THREE.BufferGeometry; detail: THREE.BufferGeometry }>();
   const once = <K, T>(make: (k: K) => T) => {
     const had = new Map<K, T>();
     return (k: K) => (had.has(k) ? had.get(k)! : (had.set(k, make(k)), had.get(k)!));
@@ -110,16 +126,31 @@ export async function shapeOf(file: ArrayBuffer, model: Model, s: CarSpec, n: In
   };
   return {
     model,
-    body: once((wing: boolean) => ({
-      paint: join(['body-paint', ...(wing ? ['wing-paint'] : [])]),
-      detail: join(['body-trim', 'panels', 'body-lining', ...(wing ? ['wing-trim'] : [])]),
-    })),
+    body: ({ wing, stripe }) => {
+      const key = `${wing}|${stripe}`;
+      let b = bodies.get(key);
+      if (b) return b;
+      const names = ['body', ...(wing ? ['wing'] : [])];
+      const stripes = names.map((k) => `${k}-stripe`).filter(has);
+      b = {
+        paint: join([...names.map((k) => `${k}-paint`), ...(stripe ? [] : stripes)]),
+        detail: mergeGeometries([join(['body-trim', 'panels', 'body-lining', ...(wing ? ['wing-trim'] : [])]), ...(stripe && stripes.length ? [inHex(join(stripes), stripe)] : [])])!,
+      };
+      bodies.set(key, b);
+      return b;
+    },
     glass: join(['glass-screen', 'glass-deck']),
-    doors: ([-1, 1] as Side[]).map((side) => ({
-      paint: hinge(join(['door-paint'], [side]), side),
-      detail: hinge(join(['door-trim', 'door-lining'], [side]), side),
-      glass: hinge(join(['glass-side'], [side]), side),
-    })),
+    striped: has('body-stripe'),
+    doors: once((stripe: string) =>
+      ([-1, 1] as Side[]).map((side) => {
+        const own = has('door-stripe') ? [join(['door-stripe'], [side])] : [];
+        return {
+          paint: hinge(mergeGeometries([join(['door-paint'], [side]), ...(stripe ? [] : own)])!, side),
+          detail: hinge(mergeGeometries([join(['door-trim', 'door-lining'], [side]), ...(stripe ? own.map((g) => inHex(g, stripe)) : [])])!, side),
+          glass: hinge(join(['glass-side'], [side]), side),
+        };
+      }),
+    ),
     head: join(['head']),
     tail: join(['tail']),
     turn: [amber(-1), amber(1)],
@@ -186,18 +217,26 @@ export function without(g: THREE.BufferGeometry, drop: string[]) {
   return out;
 }
 
+/** The Street GT's stripes: red on a white, silver or black car, white on a bright one */
+export function stripeOn({ color }: { color: THREE.Color }) {
+  const { s, l } = color.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
+  return s > 0.35 && l < 0.9 ? '#fffaf0' : '#e0243c';
+}
+
 /** Put a model's shapes on a fitted car, dressed as the garage left it */
 export function wear(m: Worn, shape: Shape, s: CarSpec, look: CarLook, drop: string[]) {
   const { model } = shape;
-  const b = shape.body(look.spoiler === 'stock');
+  const stripe = shape.striped && look.livery === 'none' ? stripeOn(m.paint.material as THREE.MeshToonMaterial) : '';
+  const b = shape.body({ wing: look.spoiler === 'stock', stripe });
+  const own = shape.doors(stripe);
   m.paint.geometry = b.paint;
   m.detail.geometry = b.detail;
   m.glass.geometry = shape.glass;
   m.inside.geometry = without(m.inside.geometry, drop);
   for (const [i, d] of m.doors.entries()) {
-    d.paint.geometry = shape.doors[i].paint;
-    d.detail.geometry = shape.doors[i].detail;
-    d.glass.geometry = shape.doors[i].glass;
+    d.paint.geometry = own[i].paint;
+    d.detail.geometry = own[i].detail;
+    d.glass.geometry = own[i].glass;
     if (d.inside) d.inside.visible = false;
   }
   // The lamps: one lens piece an end where the code car has a box a side (they keep the materials they swap between)
@@ -213,7 +252,7 @@ export function wear(m: Worn, shape: Shape, s: CarSpec, look: CarLook, drop: str
     }
   // The wheels where this body's arches are; the garage's own rims made to its size
   const stock = look.rim === 'stock' && look.rimSize === 'stock';
-  const rim = look.rimColour === 'stock' ? (s.rim ?? '#c9c4e6') : RIM_HEX[look.rimColour];
+  const rim = look.rimColour === 'stock' ? (model.rim ?? s.rim ?? '#c9c4e6') : RIM_HEX[look.rimColour];
   for (const [i, w] of m.wheels.entries()) {
     const wheel = w.children[0] as THREE.Mesh;
     w.position.x = w.position.x > 0 ? model.front : model.rear;

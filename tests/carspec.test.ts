@@ -74,7 +74,8 @@ test('the driver\'s door is between two seams, wide and tall enough to get in by
     const d = INTERIORS[s.id].door;
     if (s.id === 'bus' || s.id === 'partybus') continue;
     assert.ok(d, s.id);
-    assert.ok(s.seams!.includes(d.hinge) && s.seams!.includes(d.back), `${s.id}: on the body's seams`);
+    // (the Street GT's are its model's, cut a little further in: tests/carmesh.test.ts)
+    if (s.id !== 'coupe') assert.ok(s.seams!.includes(d.hinge) && s.seams!.includes(d.back), `${s.id}: on the body's seams`);
     assert.ok(d.hinge - d.back > 0.45, `${s.id}: wide enough`);
     const hip = INTERIORS[s.id].hip[0];
     assert.ok(hip > d.back && hip < d.hinge, `${s.id}: the seat is in the doorway`);

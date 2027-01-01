@@ -1,13 +1,13 @@
-// The cars made from a model (carmesh.ts, docs/car-models-plan.md): the Hyper Comet's file read into the game's
+// The cars made from a model (carmesh.ts, docs/car-models-plan.md): the Hyper Comet's file, and the Street GT's at the end, read into the game's
 // pieces fits the car's own numbers (carspec.ts), stands on the road, has its two halves meet, its doors hang from
 // their hinges and its triangles stay within what the plan allows.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
-import { shapeOf, without } from '../src/scripts/city3d/carmesh';
+import { MODELS, shapeOf, stripeOn, without } from '../src/scripts/city3d/carmesh';
 import { cockpit, whole } from '../src/scripts/city3d/carcockpit';
-import { engine, seats, steering } from '../src/scripts/city3d/carseats';
+import { engine, seats, sport, steering } from '../src/scripts/city3d/carseats';
 import { DRAWN } from '../src/scripts/city3d/carspec';
 import { doorPanel, kitFit } from '../src/scripts/city3d/carlook';
 import { INTERIORS } from '../src/scripts/city3d/carinside';
@@ -22,7 +22,7 @@ const tris = (g: THREE.BufferGeometry) => g.attributes.position.count / 3;
 const near = (a: number, b: number, by: number, what: string) => assert.ok(Math.abs(a - b) < by, `${what}: ${a.toFixed(3)} by ${b}`);
 
 test('the Hyper Comet is as long and as wide as its numbers, over the road and even about its middle', () => {
-  const b = shape.body(true);
+  const b = shape.body({ wing: true, stripe: '' });
   const all = box(b.paint).union(box(b.detail));
   near(all.max.x - all.min.x, s.L, 0.06, 'length');
   assert.ok(all.max.z - all.min.z < s.W + 0.06 && all.max.z - all.min.z > s.W - 0.12, 'width');
@@ -47,7 +47,7 @@ test('its rims take the garage\'s colour', () => {
 
 test('every triangle faces the way its normals say, on both sides', () => {
   const [a, b, c, m, q] = Array.from({ length: 5 }, () => new THREE.Vector3());
-  for (const g of [shape.body(true).paint, shape.doors[0].paint, shape.doors[1].paint, shape.glass]) {
+  for (const g of [shape.body({ wing: true, stripe: '' }).paint, shape.doors('')[0].paint, shape.doors('')[1].paint, shape.glass]) {
     const { position: p, normal } = g.attributes;
     let wrong = 0;
     for (let i = 0; i < p.count; i += 3) {
@@ -63,7 +63,7 @@ test('every triangle faces the way its normals say, on both sides', () => {
 
 test('its doors hang from their hinges between the shut lines, one a side', () => {
   const d = n.door!;
-  for (const [i, door] of shape.doors.entries()) {
+  for (const [i, door] of shape.doors('').entries()) {
     const b = box(door.paint);
     const side = i ? 1 : -1;
     near(b.max.x, 0, 0.06, 'the front edge at the hinge');
@@ -74,7 +74,7 @@ test('its doors hang from their hinges between the shut lines, one a side', () =
 });
 
 test('its doors are clean inside: one smooth card, no shreds of the mesh', () => {
-  for (const [i, door] of shape.doors.entries()) {
+  for (const [i, door] of shape.doors('').entries()) {
     // What faces into the car, under the window: its area, and how far its triangles turn from facing as one
     const side = i ? 1 : -1;
     const p = door.detail.attributes.position;
@@ -95,8 +95,8 @@ test('its doors are clean inside: one smooth card, no shreds of the mesh', () =>
 });
 
 test('the garage can take its wing off, and its lamps are at its ends', () => {
-  assert.ok(tris(shape.body(false).paint) < tris(shape.body(true).paint));
-  assert.ok(box(shape.body(false).detail).max.y <= box(shape.body(true).detail).max.y);
+  assert.ok(tris(shape.body({ wing: false, stripe: '' }).paint) < tris(shape.body({ wing: true, stripe: '' }).paint));
+  assert.ok(box(shape.body({ wing: false, stripe: '' }).detail).max.y <= box(shape.body({ wing: true, stripe: '' }).detail).max.y);
   assert.ok(box(shape.head).min.x > 0.9 && box(shape.tail).max.x < -1);
   assert.ok(box(shape.turn[0]).max.z < 0 && box(shape.turn[1]).min.z > 0, 'an indicator a side, the left first');
 });
@@ -112,8 +112,8 @@ test('its tail lamps are one smooth blade a side, over the dark between them', (
 });
 
 test('it stays light: its triangles and its file', () => {
-  const b = shape.body(true);
-  const total = tris(b.paint) + tris(b.detail) + tris(shape.glass) + tris(shape.head) + tris(shape.tail) + shape.doors.reduce((t, d) => t + tris(d.paint) + tris(d.detail) + tris(d.glass), 0) + 4 * tris(shape.wheel('#ffffff'));
+  const b = shape.body({ wing: true, stripe: '' });
+  const total = tris(b.paint) + tris(b.detail) + tris(shape.glass) + tris(shape.head) + tris(shape.tail) + shape.doors('').reduce((t, d) => t + tris(d.paint) + tris(d.detail) + tris(d.glass), 0) + 4 * tris(shape.wheel('#ffffff'));
   assert.ok(total > 25000 && total < 80000, `${total} triangles`);
   assert.ok(statSync(FILE).size < 270 * 1024);
 });
@@ -128,7 +128,7 @@ test('its seats, wheel and engine are where he, his hands and the glass are', ()
     return b;
   };
   const both = all(seats(n));
-  assert.ok(both.min.y > n.floor - 0.01 && both.max.y < box(shape.body(true).paint).max.y - 0.03, 'between the floor and the roof');
+  assert.ok(both.min.y > n.floor - 0.01 && both.max.y < box(shape.body({ wing: true, stripe: '' }).paint).max.y - 0.03, 'between the floor and the roof');
   assert.ok(both.max.z < Math.abs(n.hip[2]) + 0.2 && Math.abs(both.max.z + both.min.z) < 0.01, 'a pair, inside the doors');
   assert.ok(both.min.x < n.hip[0] - 0.1 && both.max.x > n.hip[0] + 0.15, 'behind him and under his knees');
   const w = all(steering(n.wheelR));
@@ -151,7 +151,7 @@ test('what this body has of its own is left out of the inside', () => {
 });
 
 test('the garage\'s kit meets its real nose and sills, and the number fits its door', () => {
-  const b = shape.body(false);
+  const b = shape.body({ wing: false, stripe: '' });
   const f = kitFit(s);
   const most = (keep: (x: number, y: number, z: number) => boolean, of: 0 | 2) => {
     let out = -9;
@@ -168,7 +168,7 @@ test('the garage\'s kit meets its real nose and sills, and the number fits its d
   assert.ok(f.skirts.x1 < 0.71 - 0.2185 && f.skirts.x0 > -0.826 + 0.2185, 'the skirts are clear of the tyres');
   assert.ok(f.skirts.z > sill && f.skirts.z < sill + 0.05, `the skirts (${f.skirts.z}) are on the sills (${sill.toFixed(3)})`);
   const p = doorPanel(s);
-  const d = box(shape.doors[1].paint);
+  const d = box(shape.doors('')[1].paint);
   assert.ok(p.x > n.door!.back + 0.1 && p.x < n.door!.hinge - 0.1 && p.y - p.h / 2 > d.min.y - 0.05, 'the panel is on the door');
 });
 
@@ -210,4 +210,92 @@ test('its dash is fitted to it: between the doors, under the windscreen, the gau
   }
   const n3 = (g: THREE.BufferGeometry[]) => g.reduce((t, q) => t + tris(q), 0);
   assert.ok(n3(c.parts) + n3(c.lights) < 4500, `${n3(c.parts) + n3(c.lights)} triangles`);
+});
+
+/* ---------- The Street GT (scripts/street-gt.mjs) ---------- */
+
+const GT = 'src/assets/models/street-gt.glb';
+const gs = DRAWN.coupe;
+const gn = INTERIORS.coupe;
+const gtFile = readFileSync(GT);
+const gt = await shapeOf(gtFile.buffer.slice(gtFile.byteOffset, gtFile.byteOffset + gtFile.byteLength) as ArrayBuffer, { ...MODELS.coupe!, url: '' }, gs, gn);
+const plain = { wing: true, stripe: '' };
+const holds = (g: THREE.BufferGeometry, hex: string) => {
+  const c = new THREE.Color(hex);
+  const a = g.attributes.color;
+  let t = 0;
+  for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - c.r) + Math.abs(a.getY(i) - c.g) + Math.abs(a.getZ(i) - c.b) < 0.01) t++;
+  return t / 3;
+};
+
+test('the Street GT is as long and as wide as its numbers, on its wheels and even about its middle', () => {
+  const b = gt.body(plain);
+  const all = box(b.paint).union(box(b.detail));
+  near(all.max.x - all.min.x, gs.L, 0.08, 'length');
+  assert.ok(all.max.z - all.min.z < gs.W + 0.09 && all.max.z - all.min.z > gs.W - 0.05, `width ${all.max.z - all.min.z}`);
+  near(all.max.z, -all.min.z, 1e-3, 'its two sides');
+  assert.ok(all.min.y > 0.02 && all.max.y < 0.8, `off the road, under the roofs' height (${all.min.y}, ${all.max.y})`);
+  const w = box(gt.wheel('#ffffff'));
+  for (const v of [w.max.x, -w.min.x, w.max.y, -w.min.y]) near(v, MODELS.coupe!.r, 0.004, 'its wheels round');
+});
+
+test('its triangles face out, and it stays as light as the Hyper Comet', () => {
+  const [a, b, c, m, q] = Array.from({ length: 5 }, () => new THREE.Vector3());
+  for (const g of [gt.body(plain).paint, gt.body(plain).detail, ...gt.doors('').map((d) => d.paint), gt.glass, gt.wheel('#ffffff'), gt.head, gt.tail]) {
+    const { position: p, normal } = g.attributes;
+    let wrong = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i), b.fromBufferAttribute(p, i + 1), c.fromBufferAttribute(p, i + 2);
+      m.subVectors(b, a).cross(q.subVectors(c, a));
+      let dot = 0;
+      for (let k = 0; k < 3; k++) dot += m.dot(q.fromBufferAttribute(normal, i + k));
+      if (dot < 0) wrong++;
+    }
+    assert.ok(wrong / tris(g) < 0.03, `${wrong} of ${tris(g)} inside out`);
+  }
+  const { paint, detail } = gt.body(plain);
+  const total = [paint, detail, gt.glass, gt.head, gt.tail, ...gt.doors('').flatMap((d) => [d.paint, d.detail, d.glass])].reduce((t, g) => t + tris(g), 0) + 4 * tris(gt.wheel('#ffffff'));
+  assert.ok(total > 25000 && total < 80000, `${total} triangles`);
+  assert.ok(statSync(GT).size < 270 * 1024);
+});
+
+test('its stripes are red on a pale car and white on a bright one, and a livery paints over them', () => {
+  const on = (hex: string) => stripeOn({ color: new THREE.Color(hex) });
+  for (const hex of ['#f3f2f7', '#9a96b8', '#14121f']) assert.equal(on(hex), '#e0243c');
+  for (const hex of ['#e23b3b', '#ffd23f', '#00c2ff', '#2a3b66']) assert.equal(on(hex), '#fffaf0');
+  const red = gt.body({ wing: false, stripe: '#e0243c' });
+  const off = gt.body({ wing: false, stripe: '' });
+  assert.ok(holds(red.detail, '#e0243c') > holds(off.detail, '#e0243c') + 300, 'on the body');
+  assert.equal(tris(red.paint) + tris(red.detail), tris(off.paint) + tris(off.detail), 'nothing lost');
+  assert.ok(tris(gt.doors('#e0243c')[0].paint) < tris(gt.doors('')[0].paint), 'and along its doors');
+  assert.ok(!shape.striped && gt.striped);
+});
+
+test('its doors hang from its own lines, and the garage\'s kit meets its nose and its sides', () => {
+  const d = gn.door!;
+  for (const [i, door] of gt.doors('').entries()) {
+    const b = box(door.paint);
+    near(b.max.x, 0, 0.01, 'the front edge at the hinge');
+    near(b.min.x, d.back - d.hinge, 0.01, 'the back edge');
+    assert.ok((i ? 1 : -1) * (i ? b.min.z : b.max.z) < 0, 'the skin is inside the hinge');
+  }
+  const k = kitFit(gs);
+  const all = box(gt.body(plain).detail);
+  near(k.splitter.x, all.max.x, 0.03, 'the splitter at its nose');
+  assert.ok(k.skirts.x0 > MODELS.coupe!.rear + MODELS.coupe!.r + 0.02 && k.skirts.x1 < MODELS.coupe!.front - MODELS.coupe!.r - 0.02, 'the skirts between its wheels');
+});
+
+test('its engine stands low enough to see the road over', () => {
+  const { detail } = gt.body(plain);
+  const p = detail.attributes.position;
+  let top = 0;
+  for (let i = 0; i < p.count; i++) if (p.getX(i) > 0.45 && p.getX(i) < 0.9 && Math.abs(p.getZ(i)) < 0.12) top = Math.max(top, p.getY(i));
+  assert.ok(top > 0.55 && top < gn.eye[1] + 0.015, `its scoop's top at ${top.toFixed(3)}, his eyes at ${gn.eye[1].toFixed(3)}`);
+});
+
+test('its cabin is red and black, its dash inside its sides and under his view', () => {
+  const list = [...sport(seats(gn)), ...sport(steering(gn.wheelR)), ...sport(cockpit(gn).parts)];
+  assert.ok(list.every((g) => !holds(g, '#f1e4c8')), 'no cream');
+  assert.ok(list.some((g) => holds(g, '#c4263a')), 'red');
+  for (const g of cockpit(gn).parts) assert.ok(box(g).max.z < 0.425 && box(g).max.x < 0.41, 'inside its skin, behind its bulkhead');
 });
