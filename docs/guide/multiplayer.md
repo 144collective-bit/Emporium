@@ -175,7 +175,8 @@ keep it up to date when what it describes changes.
 - **On the homes' Workers alone** (`emporium-estate`, `emporium-test`) a player logged in with a wallet may type a screen name, nobody else's
   (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
   `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also
-  logs out everywhere and deletes the profile. Nothing else typed ever shows:
+  logs out everywhere and deletes the profile (from the game: its page says the play record kept with the wallet stays).
+  Nothing else typed ever shows:
 - Nothing typed by players ever shows: made-up names come from the word lists
   and emotes / phrases from the fixed lists in `chat.ts` (`src/scripts/net/`). Review any
   new words or phrases for the content rules below (no token details, no

@@ -151,7 +151,7 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
     if (page === 'everywhere' || page === 'delete') {
       const del = page === 'delete';
       body.innerHTML = `${head('Wallet', del ? 'Delete profile?' : 'Log out everywhere?')}
-        <p class="city-panel-text">${del ? "Your name, look, rank and score go for good. Your wallet and what's in it aren't touched." : 'Every phone and computer logged in with this wallet, this one too.'}</p>${err}
+        <p class="city-panel-text">${del ? "Your name, look, rank and score go from the game. The play record kept with your wallet stays. Your wallet and what's in it aren't touched." : 'Every phone and computer logged in with this wallet, this one too.'}</p>${err}
         <div class="city-panel-actions"><button type="button" class="mk-btn is-main" data-account-sure="${page}">${del ? 'Delete' : 'Log out'}</button>${back}</div>`;
       return;
     }

@@ -888,6 +888,42 @@ test('a city puts out who the Desk says, and only them: a ban is said, a deleted
   empty();
 });
 
+test('once somebody is put out, nothing late brings them back to the others: points that raise their rank, a look, a name', async () => {
+  const late: Record<string, (c: ReturnType<typeof city>, p: any) => void> = {
+    points: (_, p) => void (p.owed = 100_000),
+    look: (c, p) => c.room.onMessage(p, { t: 'look', look: { ...p.me.look, body: 'hoodie' } }),
+    name: (c, p) => c.room.onMessage(p, { t: 'rename' }),
+  };
+  for (const [what, owe] of Object.entries(late)) {
+    const c = city();
+    const [a, b] = [await c.join(A), await c.join(B)];
+    b.ws.sent.length = 0;
+    owe(c, a.player);
+    const tellings = c.told.length;
+    await c.room.orders({ out: [{ wallet: A, until: null, reason: 'cheating' }] });
+    await settle();
+    // (it did reach their profile)
+    const kept = await c.profile(A).now();
+    if (what === 'points') assert.notEqual(kept.rank, 'rookie');
+    assert.deepEqual(b.ws.sent.filter((m) => ['info', 'leave'].includes(m.t)).map((m) => [m.t, m.id ?? m.p.id]), [['leave', a.player.id]], what);
+    // (the last with them in, and the first without)
+    assert.equal(c.told.length - tellings, 2, what);
+    c.empty();
+  }
+});
+
+test('... and those still here are seen as they change', async () => {
+  const c = city();
+  const [a, b] = [await c.join(A), await c.join(B)];
+  a.player.owed = 100_000;
+  c.room.save(a.player);
+  await settle();
+  c.room.onMessage(a.player, { t: 'rename' });
+  await settle();
+  assert.deepEqual(b.ws.sent.filter((m) => m.t === 'info').map((m) => m.p.id), [a.player.id, a.player.id]);
+  c.empty();
+});
+
 /** The real Desk and a real city, each talking to the other; `late`: what the city's asking meets in place of the Desk */
 async function both(late: Desks = {}) {
   const w = await desk();

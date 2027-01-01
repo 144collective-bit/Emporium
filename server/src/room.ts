@@ -824,10 +824,11 @@ export class City {
     } catch {
       return;
     }
-    if (p.me.name !== was) {
-      this.news.push({ t: 'name', who: { key: p.key, name: p.me.name } });
-      this.tellDesk();
-    }
+    const named = p.me.name !== was;
+    if (named) this.news.push({ t: 'name', who: { key: p.key, name: p.me.name } });
+    // (gone meanwhile: the others would have them back in the city)
+    if (this.players.get(p.id) !== p) return;
+    if (named) this.tellDesk();
     send(p.ws, { t: 'you', profile: p.me });
     this.broadcast({ t: 'info', p: this.info(p) }, p.id);
   }
@@ -1059,7 +1060,8 @@ export class City {
         p.saving -= n;
         p.me = me;
         send(p.ws, { t: 'you', profile: me });
-        if (ranked) this.broadcast({ t: 'info', p: this.info(p) }, p.id);
+        // (nobody hears of somebody who has gone: their browsers would put them back in the city)
+        if (ranked && this.players.get(p.id) === p) this.broadcast({ t: 'info', p: this.info(p) }, p.id);
       })
       .catch(() => {
         p.saving -= n;

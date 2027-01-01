@@ -287,7 +287,9 @@ function cardOn(token: string | null, hooks: Partial<AccountHooks> = {}) {
   root.parts = { '[data-account]': [box], '[data-account-open]': [opener] };
   const account = fakeAccount(token);
   const ui = createAccountUI(root as any, account as any, { online: () => false, goOnline() {}, rename() {}, opened() {}, refused: () => '', ...hooks });
-  return { ui, account, body, opener };
+  /** Presses one of its buttons, by what's on it */
+  const press = (dataset: Record<string, string>) => box.on.click.forEach((f) => f({ target: Object.assign(new El(), { dataset }) }));
+  return { ui, account, body, opener, press };
 }
 async function card(token: string | null, hooks: Partial<AccountHooks> = {}) {
   const { opener, body } = cardOn(token, hooks);
@@ -332,6 +334,19 @@ test('logged in but offline, the card offers to go online, and says why not if t
   assert.match(html, /data-account-online/);
   assert.match(html, /data-account-logout/);
   assert.match(await card(TOKEN, { refused: () => "You can't play online <now>." }), /You can&#39;t play online &#60;now&#62;\./);
+});
+
+test('the delete page says what goes from the game and what stays', async () => {
+  const c = cardOn(TOKEN, { online: () => true });
+  c.account.me = { address: c.account.address, chain: 943, profile: { name: 'Neon Fox 001', rank: 'rookie', total: 0 } } as any;
+  c.opener.click();
+  await new Promise((r) => setImmediate(r));
+  c.press({ accountPage: 'delete' });
+  await new Promise((r) => setImmediate(r));
+  assert.match(c.body.innerHTML, /Delete profile\?/);
+  assert.match(c.body.innerHTML, /name, look, rank and score go from the game\./);
+  assert.match(c.body.innerHTML, /play record kept with your wallet stays\./);
+  assert.doesNotMatch(c.body.innerHTML, /for good/);
 });
 
 /** Walking in the city, with the switch and the connection wired together as netparts.ts does, on a site with a game server */
