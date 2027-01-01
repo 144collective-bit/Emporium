@@ -289,7 +289,7 @@ hooks on its tail left off.
 6. **The Midnight Exec** can be bought: 48,000 Dorras at level 9. It still
    looks as it did; its own mesh hasn't come yet.
 
-## Phase 4b: the three cars polished (built 2027-01-01, not live yet)
+## Phase 4b: the three cars polished (built 2027-01-01, put live on the owner's word)
 
 The owner's ask: fix the flaws on all three, the same designs, cleaner.
 
