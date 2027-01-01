@@ -89,6 +89,12 @@ export class Profile extends DurableObject<Env> {
     return this.view(p);
   }
 
+  /** The player's record is deleted: nothing of it stays. Their next log-in starts a fresh one */
+  async wipe() {
+    this.p = null;
+    await this.ctx.storage.deleteAll();
+  }
+
   /** Points earned in a room (sent in batches) */
   async addScore(n: number) {
     const p = (await this.load())!;

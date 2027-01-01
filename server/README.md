@@ -1,6 +1,6 @@
 # Degen City game server
 
-The multiplayer server for Degen City: a Cloudflare Worker with four kinds
+The multiplayer server for Degen City: a Cloudflare Worker with five kinds
 of Durable Object. (Plot sales for PLS were retired: district plots are
 bought with Dorras in the city's own game, in the browser.) The same Worker also serves the website
 (a static build) at https://emporium.144collective.workers.dev.
@@ -12,10 +12,41 @@ bought with Dorras in the city's own game, in the browser.) The same Worker also
 | `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. |
 | `src/profile.ts` | One per player: player name, wardrobe look, rifle finish, lifetime score (rank comes from the score). Addressed by a hash of the browser's secret guest token, or of the wallet address once logged in (`src/keys.ts`). |
 | `src/accounts.ts` | One for the game: logging in with a wallet (`/auth/nonce`, `/auth/session`, `/auth/me`, `/auth/rename`, `/auth/logout`). The wallet signs a one-time message (no gas); the session token (30 days, only its hash stored) opens the wallet's profile in the rooms. |
+| `src/desk.ts` | One for the game: the Desk, the only part that talks to the game's records (a database). See "Records" below. Its rules are in `src/desk-rules.ts` (no Cloudflare imports; `tests/desk.test.ts`). |
 
 Shared with the site (bundled in): `src/scripts/net/` (protocol, names, ranks,
 wardrobe, emotes, phrases, the sign-in message), `src/scripts/city3d/combat-sim.ts`
 and `src/scripts/city3d/solids.ts`. Keep those free of DOM and scene code.
+
+## Records
+
+Players logged in with a wallet have a record in a database, kept up to date by the Desk. Three settings turn it on:
+
+| Setting | Where | What |
+| --- | --- | --- |
+| `RECORDS_URL` | `vars` in `wrangler.jsonc` | The database's address |
+| `RECORDS_PUBLIC_KEY` | `vars` in `wrangler.jsonc` | Its public key, which opens nothing by itself |
+| `RECORDS_KEY` | a secret: `npx wrangler secret put RECORDS_KEY` | The game server's own key. Never in code, a commit or a log |
+
+With any one missing or empty there are no records and no bans, and online play works as it does without them.
+
+- Each room tells the Desk who is in it when somebody logged in joins or leaves, and every 20 seconds. A room
+  silent for 60 seconds counts as empty. Guests have no record and are never mentioned.
+- While anyone is online, the Desk makes one exchange every 30 seconds (`game_sync`): who is online, who has left
+  and which wipes are done, for the bans in force and the records to wipe. With nobody online and nothing waiting
+  its timer is off.
+- **Sent for each player**: wallet, name, the pieces worn, rank, score, city and when they joined it. Never where
+  they walked, an IP address, a device, a balance or past visits.
+- **Kept in the Desk's storage**: each open city's players (until they leave), those who left (until an exchange has
+  said so; 3,000 at most), wipes (until acknowledged), the last bans (wallets scrambled) and the exchange's pace.
+- If the database is down, the last bans hold and everybody else plays on. It tries again after 30, 60, 120, then
+  every 300 seconds. A request is given up after 10 seconds. An answer that isn't the expected shape changes nothing.
+- `mayJoin(wallet)` says whether a wallet may play, refreshing a copy of the bans over 30 seconds old first (2
+  seconds at most). The rooms don't ask it yet. A banned player already in a city is put out (close code 4006)
+  after the next exchange.
+- A wipe ends the wallet's log-ins (`Accounts.forget()`), puts it out of every city, then deletes its profile
+  (`Profile.wipe()`). Only when all three have worked is it acknowledged. Logging in again starts a new record.
+- Failures are logged by their kind only ("timed out", "refused (401)"): never a wallet, a name, a key or an answer.
 
 ## Deploying from GitHub through Cloudflare (Workers Builds)
 

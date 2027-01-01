@@ -53,9 +53,20 @@ keep it up to date when what it describes changes.
   leaderboards and south-bank PvP come next.
 - The game server lives in `server/` (Cloudflare Worker + Durable Objects:
   Lobby, Room per city of 16, Profile per player, Accounts for wallet
-  logins). See `server/README.md`.
+  logins, the Desk for the records). See `server/README.md`.
   The server decides hits, scores and profiles; browsers only predict their
   own shots. New rules go in `combat-sim.ts` (shared), never only in the view.
+- **The Desk** (`server/src/desk.ts`, its rules in `desk-rules.ts`, DOM-free
+  and with no Cloudflare imports; `tests/desk.test.ts`, with the server's
+  objects run in Node by `tests/serverkit.ts`): one for the whole game. About
+  every 30 seconds while anybody logged in is online it exchanges records with
+  a database: who is online and who left, for the bans in force and the
+  records to wipe. Off while any of `RECORDS_URL`, `RECORDS_PUBLIC_KEY` (both
+  empty in `wrangler.jsonc` for now) and the secret `RECORDS_KEY` is missing.
+  Play never depends on it: with the database down the last bans hold and the
+  rest waits. Never send or keep where a player walked, an IP address, a
+  device, a balance or past visits; never log a wallet, a name, the key or an
+  answer. What it sends, keeps and for how long: `server/README.md`, "Records".
 - Shared code the server bundles must stay free of DOM and scene code:
   `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`, `solids.ts`.
   The server's type check (`npm run check --prefix server`, in the "Deploy

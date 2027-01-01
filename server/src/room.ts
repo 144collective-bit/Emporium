@@ -10,6 +10,8 @@
  * - Sends everyone's positions 15 times a second, combat events as they
  *   happen, emotes and fixed phrases (rate-limited; nothing typed).
  * - Saves points to each player's Profile every few seconds.
+ * - Tells the Desk (desk.ts) who is here, those logged in with a wallet, and
+ *   puts out whoever it says to.
  *
  * Players who stop sending controls (not walking, tab hidden) drop out of the
  * snapshots after 3 s and come back wherever they reappear; after 90 s silent
@@ -50,6 +52,7 @@ import {
   type TargetRow,
   type Vehicle,
 } from '../../src/scripts/net/protocol';
+import { deskLink, lookWords, type Orders, type Seat } from './desk-rules';
 import type { Env } from './index';
 import type { Profile } from './profile';
 import { guestKey, walletKey } from './keys';
@@ -60,6 +63,8 @@ const AWAY = 3000;
 /** No controls for this long (hidden tab, rejected move): the trigger is let go */
 const INPUT_STALE = 250;
 const IDLE_KICK = 90_000;
+/** The Desk takes a room silent for 60 s as empty */
+const TELL_EVERY = 20_000;
 /** Where a player may gear up: the gun stores' counters */
 const COUNTERS = [RACK, ARMS.counter];
 /** Fists: a punch or a kick of the fight's moves (not the dodge), and the shortest gap between two (ms: a jab's start-up and active frames) */
@@ -71,6 +76,8 @@ interface Player {
   ws: WebSocket;
   /** Hash of the guest token */
   key: string;
+  /** The wallet they're logged in with, never sent to anyone else; null for a guest */
+  wallet: string | null;
   profile: DurableObjectStub<Profile>;
   me: OwnProfile;
   pos: THREE.Vector3;
@@ -115,6 +122,10 @@ export class Room extends DurableObject<Env> {
   private last = 0;
   private frame = 0;
   private flushAt = 0;
+  /** When the Desk was last told who is here, whether that was anybody, and the telling itself (in order) */
+  private toldAt = 0;
+  private toldAny = false;
+  private telling: Promise<unknown> = Promise.resolve();
   private origin = new THREE.Vector3();
   private dir = new THREE.Vector3();
 
@@ -180,6 +191,7 @@ export class Room extends DurableObject<Env> {
       id,
       ws,
       key,
+      wallet,
       profile,
       me,
       pos: new THREE.Vector3(),
@@ -204,6 +216,7 @@ export class Room extends DurableObject<Env> {
     send(ws, { t: 'welcome', you: id, room: this.name, profile: me, players: [...this.players.values()].filter((o) => o !== p).map((o) => this.info(o)), pt: this.sim.poseNow });
     this.broadcast({ t: 'join', p: this.info(p) }, id);
     this.report();
+    if (wallet) this.tellDesk();
     this.start();
     return p;
   }
@@ -223,7 +236,10 @@ export class Room extends DurableObject<Env> {
 
   private leave(p: Player) {
     if (this.players.get(p.id) !== p) return;
+    // Once more with them, for the score they leave with
+    if (p.wallet) this.tellDesk();
     this.players.delete(p.id);
+    if (p.wallet) this.tellDesk();
     this.sim.removePlayer(String(p.id));
     this.broadcast({ t: 'leave', id: p.id });
     this.save(p);
@@ -238,6 +254,27 @@ export class Room extends DurableObject<Env> {
     this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
       .report(this.name, this.players.size)
       .catch(() => {});
+  }
+
+  /** Tells the Desk who is here. Guests have no record, so a city of guests says nothing */
+  private tellDesk() {
+    if (!deskLink(this.env)) return;
+    const seats = [...this.players.values()].flatMap((p): Seat[] =>
+      p.wallet ? [{ wallet: p.wallet, name: p.me.name, look: lookWords(p.me.look), rank: p.me.rank, score: Math.floor(p.me.total + p.owed), city: this.name, since: new Date(p.joinedAt).toISOString() }] : []
+    );
+    this.toldAt = Date.now();
+    if (!seats.length && !this.toldAny) return;
+    this.toldAny = seats.length > 0;
+    this.telling = this.telling.then(() => this.env.DESK.get(this.env.DESK.idFromName('main')).seats(this.name, seats)).catch(() => {});
+  }
+
+  /** From the Desk, after each exchange: these players' time in the city is over */
+  async orders({ out }: Orders) {
+    for (const p of [...this.players.values()]) {
+      if (!out.some((o) => o.wallet === p.wallet)) continue;
+      p.ws.close(4006, 'Put out');
+      this.leave(p);
+    }
   }
 
   /* ---------- Messages ---------- */
@@ -451,6 +488,8 @@ export class Room extends DurableObject<Env> {
     }
     if (out.length) this.broadcastRaw(JSON.stringify({ t: 'ev', e: out }));
     if (++this.frame % (LOOP_HZ / SNAP_HZ) === 0) this.snapshot(now);
+    // (before the points are saved: on their way they're in neither count)
+    if (now - this.toldAt >= TELL_EVERY) this.tellDesk();
     if (now - this.flushAt > 5000) {
       this.flushAt = now;
       for (const p of this.players.values()) this.save(p);

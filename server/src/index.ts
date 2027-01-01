@@ -12,22 +12,28 @@
  * Only pages listed in ALLOWED_ORIGINS can connect.
  */
 import { Accounts } from './accounts';
+import { Desk } from './desk';
 import { Lobby } from './lobby';
 import { Profile } from './profile';
 import { Room } from './room';
 
-export { Accounts, Lobby, Profile, Room };
+export { Accounts, Desk, Lobby, Profile, Room };
 
 export interface Env {
   LOBBY: DurableObjectNamespace<Lobby>;
   ROOMS: DurableObjectNamespace<Room>;
   PROFILES: DurableObjectNamespace<Profile>;
   ACCOUNTS: DurableObjectNamespace<Accounts>;
+  DESK: DurableObjectNamespace<Desk>;
   /** The built website (wrangler.jsonc "assets") */
   ASSETS?: Fetcher;
   ALLOWED_ORIGINS: string;
   /** The network wallets log in on: 943 (PulseChain Testnet v4) or 369 (PulseChain) */
   AUTH_CHAIN_ID?: string;
+  /** The game's records (desk.ts): where they are, the key anyone may see, and the game server's own (a secret). Any one missing: none kept */
+  RECORDS_URL?: string;
+  RECORDS_PUBLIC_KEY?: string;
+  RECORDS_KEY?: string;
 }
 
 const allowed = (origin: string | null, env: Env) => !!origin && env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).includes(origin);

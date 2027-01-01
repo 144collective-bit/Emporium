@@ -157,6 +157,22 @@ export class Accounts extends DurableObject<Env> {
     return json({ profile });
   }
 
+  /** The player's record is deleted: every log-in of this wallet ends, and any it has begun */
+  async forget(address: string) {
+    const theirs = address.toLowerCase();
+    for (const prefix of ['session:', 'nonce:']) {
+      let after: { startAfter?: string } = {};
+      for (;;) {
+        // (128: the most keys a delete takes)
+        const page = [...(await this.ctx.storage.list<{ address: string }>({ prefix, limit: 128, ...after }))];
+        const gone = page.filter(([, v]) => v.address === theirs).map(([k]) => k);
+        if (gone.length) await this.ctx.storage.delete(gone);
+        if (page.length < 128) break;
+        after = { startAfter: page[page.length - 1][0] };
+      }
+    }
+  }
+
   private async logout(token: string | null) {
     if (token) await this.ctx.storage.delete(`session:${await sha256(token)}`);
     return json({ ok: true });
