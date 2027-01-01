@@ -349,7 +349,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
       case 'snap':
         remotes.snapshot(m.pt, m.p.filter((r) => r[0] !== myId));
         combat.netSnap(m.pt, m.tg, m.me);
-        pvp.me(m.me[7], m.me[8], m.me[9]);
+        pvp.me(m.me[7], m.me[8], m.me[9], m.me[10]);
         break;
       case 'ev':
         combat.netEvents(m.e, myId, (id, out) => remotes.muzzle(id, out));

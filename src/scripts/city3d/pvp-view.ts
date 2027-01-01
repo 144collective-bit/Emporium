@@ -19,7 +19,7 @@ import { FINISH, behind, graspAt, heardAt, type Heard } from './finish';
 import { createFinishCam, createFinishView } from './finishview';
 import { createGore, type GoreDeps } from './gore';
 import { THROW_TIME, createNadeView, throwArm } from './nadeview';
-import { GORE, PVP, ZONE, type Stood, type Zone } from './pvp-sim';
+import { GORE, PVP, ZONE, safeLeft, type Stood, type Zone } from './pvp-sim';
 import { WEAPONS, WEAPON_IDS } from './weapons';
 import { SLAB } from './groundheight';
 import type { Left } from './cover';
@@ -107,6 +107,7 @@ export function createPvpView(d: PvpDeps) {
     '<div class="pvp-blood" aria-hidden="true"></div>' +
     '<div class="pvp-from" aria-hidden="true"><i></i></div>' +
     '<div class="pvp-hp" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><b>100</b><span><i></i></span></div>' +
+    '<div class="pvp-safe" role="timer" hidden><b></b><small>Attacking ends it</small><span aria-hidden="true"><i></i></span></div>' +
     '<div class="pvp-warn" role="status" hidden><i aria-hidden="true"></i><b>Grenade!</b></div>' +
     '<button type="button" class="pvp-nade tc" tabindex="-1"><kbd aria-hidden="true">B</kbd><svg class="tc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1h4v2h3v5h-1V5h-2v1h1v1h1v1h1v5h-1v1h-1v1H5v-1H4v-1H3V8h1V7h1V6h1z"/></svg><b></b></button>' +
     '<button type="button" class="pvp-snap" tabindex="-1" hidden><kbd aria-hidden="true">F</kbd>Snap neck</button>' +
@@ -114,7 +115,7 @@ export function createPvpView(d: PvpDeps) {
     '<div class="pvp-dead" role="status" hidden><b>You died</b><p></p><small></small></div>';
   d.root.querySelector('.walk-hud')!.append(el);
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
-  const ui = { blood: q('.pvp-blood'), from: q('.pvp-from'), hp: q('.pvp-hp'), num: q('.pvp-hp b'), bar: q('.pvp-hp i'), feed: q<HTMLOListElement>('.pvp-feed'), warn: q('.pvp-warn'), arrow: q('.pvp-warn i'), nade: q<HTMLButtonElement>('.pvp-nade'), snap: q<HTMLButtonElement>('.pvp-snap'), left: q('.pvp-nade b'), dead: q('.pvp-dead'), why: q('.pvp-dead p'), wait: q('.pvp-dead small') };
+  const ui = { blood: q('.pvp-blood'), from: q('.pvp-from'), hp: q('.pvp-hp'), num: q('.pvp-hp b'), bar: q('.pvp-hp i'), feed: q<HTMLOListElement>('.pvp-feed'), warn: q('.pvp-warn'), safe: q('.pvp-safe'), safeNum: q('.pvp-safe b'), safeBar: q('.pvp-safe i'), arrow: q('.pvp-warn i'), nade: q<HTMLButtonElement>('.pvp-nade'), snap: q<HTMLButtonElement>('.pvp-snap'), left: q('.pvp-nade b'), dead: q('.pvp-dead'), why: q('.pvp-dead p'), wait: q('.pvp-dead small') };
 
   ui.nade.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -154,6 +155,8 @@ export function createPvpView(d: PvpDeps) {
   let mine: Look | null = null;
   let hp: number = PVP.hp;
   let wait = 0;
+  /** Seconds nobody can hurt us, as the server counts them */
+  let safe = 0;
   let dead = false;
   /** The red at the edges: a flash as you're hit, on top of how hurt you are */
   let flash = 0;
@@ -161,7 +164,7 @@ export function createPvpView(d: PvpDeps) {
   const shooter = new THREE.Vector3();
   const fwd = new THREE.Vector3();
   const score = new Map<number, [number, number]>();
-  const shown = { hp: -1, blood: '', wait: -1, nades: -1 };
+  const shown = { hp: -1, blood: '', wait: -1, nades: -1, safe: 0 };
   const near = (p: THREE.Vector3, reach: number) => Math.max(0, 1 - p.distanceTo(d.camera.position) / reach);
 
   function feed(killer: string, victim: string, verb: string, own: boolean) {
@@ -188,7 +191,7 @@ export function createPvpView(d: PvpDeps) {
       myId = id;
       mine = look;
       hp = PVP.hp;
-      flash = fromT = 0;
+      flash = fromT = safe = 0;
       score.clear();
       setDead(false);
       el.hidden = false;
@@ -224,11 +227,16 @@ export function createPvpView(d: PvpDeps) {
       return hp;
     },
     /** Your own row of a snapshot */
-    me(health: number, back: number, grenades: number) {
+    me(health: number, back: number, grenades: number, unhurt = 0) {
       hp = health;
       wait = back;
+      safe = safeLeft(safe, unhurt);
       // (just thrown: the count's already down here, and the snapshot may not know it yet)
       if (performance.now() - lastThrow > 500) nadesLeft = grenades;
+    },
+    /** Seconds the screen says nobody can hurt us (for the headless checks) */
+    get safe() {
+      return shown.safe;
     },
     /** Throw one, if there's one to throw: true to tell the server */
     throwNade() {
@@ -390,6 +398,14 @@ export function createPvpView(d: PvpDeps) {
       flash = Math.max(0, flash - dt * 1.6);
       fromT = Math.max(0, fromT - dt);
       wait = Math.max(0, wait - dt);
+      safe = Math.max(0, safe - dt);
+      const left = dead ? 0 : Math.ceil(safe);
+      if (left !== shown.safe) {
+        ui.safe.hidden = !left;
+        if (left) ui.safeNum.textContent = `Safe ${left}`;
+        shown.safe = left;
+      }
+      if (left) ui.safeBar.style.transform = `scaleX(${Math.min(1, safe / PVP.safe).toFixed(3)})`;
       if (hp !== shown.hp) {
         ui.num.textContent = String(hp);
         ui.bar.style.width = `${hp}%`;

@@ -229,8 +229,8 @@ export type OwnProfile = PublicProfile & { rank: string; wallet?: string; since?
 
 /** id, x, y, z, facing, camera pitch, speed, flags */
 export type SnapRow = [number, number, number, number, number, number, number, number];
-/** Your own state in each snapshot: mag, reserve, reloading (0/1), score, streak, armed (0/1), weapon, health, seconds until you're back (0 alive), grenades left */
-export type MeRow = [number, number, number, number, number, number, number, number, number, number];
+/** Your own state in each snapshot: mag, reserve, reloading (0/1), score, streak, armed (0/1), weapon, health, seconds until you're back (0 alive), grenades left, seconds nobody can hurt you */
+export type MeRow = [number, number, number, number, number, number, number, number, number, number, number];
 /** target id, health, 1 while knocked down */
 export type TargetRow = [number, number, number];
 
@@ -275,7 +275,7 @@ export type ServerMsg =
   | { t: 'info'; p: PlayerInfo }
   /** Your own profile changed (score, rank, unlocks) */
   | { t: 'you'; profile: OwnProfile }
-  /** Positions ~15 a second; `me` is your own state: mag, reserve, reloading (0/1), score, streak, armed, weapon (WEAPON_IDS index), health, seconds dead, grenades */
+  /** Positions ~15 a second; `me` is your own state: mag, reserve, reloading (0/1), score, streak, armed, weapon (WEAPON_IDS index), health, seconds dead, grenades, seconds safe */
   | { t: 'snap'; pt: number; p: SnapRow[]; tg: TargetRow[]; me: MeRow }
   | { t: 'ev'; e: NetEvent[] }
   | { t: 'emote'; id: number; e: EmoteId }

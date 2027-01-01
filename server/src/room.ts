@@ -1028,7 +1028,7 @@ export class City {
       if (!s) continue;
       const f = this.pvp.all.get(String(p.id));
       try {
-        p.ws.send(`${head}${JSON.stringify([s.mag, s.reserve, s.reload > 0 ? 1 : 0, s.score, s.streak, s.armed ? 1 : 0, WEAPON_IDS.indexOf(s.weapon), Math.ceil(f?.hp ?? PVP.hp), r2(f?.dead ?? 0), f?.nades ?? 0])}}`);
+        p.ws.send(`${head}${JSON.stringify([s.mag, s.reserve, s.reload > 0 ? 1 : 0, s.score, s.streak, s.armed ? 1 : 0, WEAPON_IDS.indexOf(s.weapon), Math.ceil(f?.hp ?? PVP.hp), r2(f?.dead ?? 0), f?.nades ?? 0, r2(f?.safe ?? 0)])}}`);
       } catch {
         /* closing */
       }

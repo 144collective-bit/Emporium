@@ -77,6 +77,40 @@
 .pvp-hp.is-low b {
   color: #ff5060;
 }
+.pvp-safe {
+  position: absolute;
+  top: 27%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 132px;
+  padding: 6px 12px 8px;
+  background: #0b0a12e8;
+  border: 2px solid #ffd36b;
+  font-family: var(--font-mono);
+  color: #fff;
+  transform: translateX(-50%);
+}
+.pvp-safe b {
+  font-size: 17px;
+  line-height: 1;
+  color: #ffd36b;
+}
+.pvp-safe small {
+  font-size: 11px;
+}
+.pvp-safe span {
+  width: 100%;
+  height: 4px;
+  background: #3a3018;
+}
+.pvp-safe i {
+  display: block;
+  height: 100%;
+  background: #ffd36b;
+  transform-origin: left;
+}
 .pvp-warn {
   position: absolute;
   top: calc(50% + 92px);
@@ -297,6 +331,10 @@
   }
   .pvp-warn {
     top: 34%;
+  }
+  /* (under the safe seconds while they're up) */
+  .pvp-safe:not([hidden]) ~ .pvp-warn {
+    top: calc(27% + 72px);
   }
   .pvp-snap {
     min-height: 48px;

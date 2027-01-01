@@ -6,7 +6,7 @@ import { createSim } from '../src/scripts/city3d/combat-sim';
 import { FIGURE_SCALE as K } from '../src/scripts/city3d/figure';
 import { PLACES } from '../src/scripts/city3d/places';
 import { WEAPONS, WEAPON_IDS, type WeaponId } from '../src/scripts/city3d/weapons';
-import { GORE, PVP, ZONE, at, clearShot, createPvp, gore, hitBody, landed, pickSpawn, type Stood, type Track } from '../src/scripts/city3d/pvp-sim';
+import { GORE, PVP, ZONE, at, clearShot, createPvp, gore, hitBody, landed, pickSpawn, safeLeft, type Stood, type Track } from '../src/scripts/city3d/pvp-sim';
 
 const stood = (x = 0, z = 0, face = 0): Stood => ({ x, y: 0, z, face });
 const Z = { x: 0, y: 0, z: 1 };
@@ -192,4 +192,35 @@ test('the shotgun: one blast up close, two or three further off', () => {
   const five = blasts(5, true);
   assert.ok(five.kills < 0.3 && five.mean > PVP.hp / 3 && five.mean < PVP.hp);
   assert.equal(blasts(12, true).kills, 0);
+});
+
+test('the safe seconds on screen: the count the server has, never more, and no blink at the end', () => {
+  const pvp = createPvp();
+  pvp.add('a');
+  pvp.step(PVP.safe + 1);
+  let shown = 0;
+  const frame = (dt: number) => {
+    pvp.step(dt);
+    shown = safeLeft(Math.max(0, shown - dt), pvp.all.get('a')!.safe);
+  };
+  frame(0.1);
+  assert.equal(shown, 0);
+  // (out of a home's door, or the office's)
+  pvp.cameOut('a');
+  frame(0);
+  assert.equal(Math.ceil(shown), PVP.safe);
+  frame(1.2);
+  assert.ok(Math.abs(shown - (PVP.safe - 1.2)) < 1e-9);
+  // In and straight out again: from the top
+  pvp.cameOut('a');
+  frame(0);
+  assert.equal(shown, PVP.safe);
+  // A shot ends it at once
+  pvp.fired('a');
+  frame(0);
+  assert.equal(shown, 0);
+  // A message that took longer to come than the last says a little more than there is: not believed
+  assert.equal(safeLeft(1, 1.2), 1);
+  assert.equal(safeLeft(0, 0.1), 0);
+  assert.equal(safeLeft(1.2, 1), 1);
 });
