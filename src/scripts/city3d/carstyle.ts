@@ -27,6 +27,7 @@
 import * as THREE from 'three';
 import { BLACKOUT, Parts, carMaterials, extrude, merge, sculpt, type Car } from './cars';
 import type { CarSpec } from './carspec';
+import { CAMO_GLSL } from './camo';
 import { INTERIORS } from './carinside';
 import { BARE, FONT_DISPLAY, fx, glowTex, lit, liveTex, neon, unlit } from './kit';
 import { DIFFUSER_NAMES, GLOW_HEX, RIM_HEX, RIM_SIZE, doorPanel, isStock, kitFit, kitKey, paintOf, topOf, wheelKey } from './carlook';
@@ -166,7 +167,7 @@ export function kitParts(s: CarSpec, l: CarLook) {
 
 /* ---------- The livery ---------- */
 
-const PATTERN: Record<CarLook['livery'], number> = { none: 0, twotone: 1, stripes: 2, side: 3, flames: 0 };
+const PATTERN: Record<CarLook['livery'], number> = { none: 0, twotone: 1, stripes: 2, side: 3, flames: 0, camo: 4 };
 
 /** The sides' texture: the right side in the top half, the left in the bottom (each with the nose towards the front) */
 function sidesTexture(s: CarSpec, l: CarLook, y0: number, H: number) {
@@ -291,7 +292,7 @@ uniform sampler2D uSides;
 uniform float uHasMap;
 varying vec3 vLiv;
 varying vec3 vLivN;
-`;
+${CAMO_GLSL}`;
 /** What the livery does to the paint's colour, from where the point is on the car (`vLiv`) and which way it faces */
 const LIVERY_COLOUR = /* glsl */ `
 {
@@ -301,6 +302,7 @@ const LIVERY_COLOUR = /* glsl */ `
   if (uPat == 1.0 && lp.y > uRoof) c = uAccent;
   if (uPat == 2.0 && onSide < 0.5 && abs(abs(lp.z) - uStripe.x) < uStripe.y) c = uAccent;
   if (uPat == 3.0 && onSide > 0.5 && abs(lp.y - uSide.x) < uSide.y) c = uAccent;
+  if (uPat == 4.0) c = camo(c, uAccent, lp);
   if (uHasMap > 0.5 && onSide > 0.5) {
     float v = (lp.y - uMap.z) / uMap.w;
     if (v > 0.0 && v < 1.0) {

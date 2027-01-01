@@ -55,6 +55,8 @@ export const DRIVE: Record<PlayerCar, { kind: string; blurb: string; speed: numb
   classic: { kind: 'Classic', blurb: 'Chrome, fins, a soft ride', speed: 0.66, accel: 0.5, grip: 0.55 },
   offroad: { kind: 'Off-roader', blurb: 'Lifted, sure-footed on rough ground', speed: 0.6, accel: 0.62, grip: 0.8 },
   ev: { kind: 'Electric', blurb: 'Silent, instant pick-up', speed: 0.78, accel: 0.98, grip: 0.82, electric: true },
+  // The owner's numbers (2027-01-01, docs/car-models-plan.md Phase 4)
+  exec: { kind: 'Executive', blurb: 'Long, calm, quicker than it looks', speed: 0.82, accel: 0.68, grip: 0.74 },
 };
 
 /**
@@ -76,10 +78,12 @@ export const FEEL: Record<PlayerCar, Feel> = {
   classic: { mass: 1.3, loose: 0.6, rwd: true, steerRate: 2.4, lock: 0.6 },
   offroad: { mass: 1.6, loose: 0.15, rwd: false, steerRate: 2.6, lock: 0.64 },
   ev: { mass: 1.05, loose: 0.1, rwd: false, steerRate: 4.4, lock: 0.64 },
+  // The long saloon: heavy, planted, gentle to turn
+  exec: { mass: 1.35, loose: 0.2, rwd: true, steerRate: 2.7, lock: 0.62 },
 };
 
 /** How many goods each model carries in its boot or bed (more with the garage's roof rack) */
-export const CARGO: Record<PlayerCar, number> = { hatch: 16, sedan: 20, coupe: 8, pickup: 40, van: 80, muscle: 12, suv: 60, super: 6, classic: 24, offroad: 44, ev: 14 };
+export const CARGO: Record<PlayerCar, number> = { hatch: 16, sedan: 20, coupe: 8, pickup: 40, van: 80, muscle: 12, suv: 60, super: 6, classic: 24, offroad: 44, ev: 14, exec: 28 };
 
 
 /*
@@ -93,7 +97,7 @@ export const SPLITTERS = ['stock', 'lip', 'race'] as const;
 export const SKIRTS = ['stock', 'on'] as const;
 export const DIFFUSERS = ['stock', 'fins'] as const;
 export const SPOILERS = ['stock', 'none', 'lip', 'duck', 'wing'] as const;
-export const LIVERIES = ['none', 'twotone', 'stripes', 'side', 'flames'] as const;
+export const LIVERIES = ['none', 'twotone', 'stripes', 'side', 'flames', 'camo'] as const;
 /** The city's made-up marks (profile-data.ts `MARKS`), on the doors */
 export const CAR_MARKS = ['none', 'diamond', 'seven', 'bolt', 'star', 'heart', 'wave', 'eye', 'mask'] as const;
 export const GLOWS = ['off', 'cyan', 'magenta', 'violet', 'pink', 'blue'] as const;

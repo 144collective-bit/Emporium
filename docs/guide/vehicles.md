@@ -8,7 +8,7 @@ keep it up to date when what it describes changes.
   Street Thunder, Big Rover, Hyper Comet, the Boulevardier classic, the Mud
   Buster off-roader and the Glow Pod electric hatch (the last three yours
   only, not in the traffic), and Uptown's Midnight Exec, a long black
-  saloon, the Patrol car, the Box Runner truck and the Heavy Haul rig with
+  saloon (in the traffic, and yours to buy since 2027-01), the Patrol car, the Box Runner truck and the Heavy Haul rig with
   its trailer (`TRAILER`, `trailerGeometry()`), in the traffic only;
   made-up names, never a real make or badge), each an extruded body and
   cabin, rounded and bent into its shape (below), with blacked-out window
@@ -142,12 +142,12 @@ keep it up to date when what it describes changes.
   top box), waiting on its stand on the forecourt, ridden by drive.ts as a third vehicle (see Riding your
   motorbike below). Phase 6 (three
   more cars) is built: the **Boulevardier** (`classic`: chrome bumpers and overriders, tail fins, chrome hubcaps; a
-  soft, wandering rear-drive feel), the **Mud Buster** (`offroad`: lifted on big tyres, roof lights and rack, a
-  snorkel, a steel bumper with a winch, rock sliders (the kit's skirts take their place), the spare on the
-  tailgate; heavy and sure) and the **Glow Pod** (`ev`: the grille closed over, light bars nose and tail, a glass
+  soft, wandering rear-drive feel), the **Mud Buster** (`offroad`: a flat-armoured truck on big tyres, a light bar, a
+  spotlight and two aerials; heavy and sure; a made model since 2027-01, below) and the **Glow Pod** (`ev`: the grille closed over, light bars nose and tail, a glass
   roof, aero discs, no exhaust; `DRIVE.electric`: one gear, `motorOf()` in drive-sim.ts, and the engine's
   `whine` voice in sound.ts), each with its own spec, interior, springs, feel and cargo, bought at the garage
-  (`CAR_CATALOG`: 22,000 at level 5, 30,000 at 7, 40,000 at 8); yours only, never in the traffic's `MIX`. Phase 8
+  (`CAR_CATALOG`: 22,000 at level 5, 30,000 at 7, 40,000 at 8); yours only, never in the traffic's `MIX`. Uptown's
+  **Midnight Exec** joined them in 2027-01 (48,000 at level 9), still in the traffic too. Phase 8
   (the traffic) is built: the rules are `fleet.ts` (DOM-free, tested in `tests/fleet.test.ts`): delivery trucks
   (carspec.ts `truck`, the Box Runner with its cargo `box`, and `rig`, the Heavy Haul tractor with its trailer
   following it along the route, `rigAlong()`) pull in at loading bays (`BAYS` on the avenues between the bus
@@ -177,7 +177,8 @@ keep it up to date when what it describes changes.
 
 - **The Hyper Comet is a model** (`docs/car-models-plan.md`): your own one's
   body is the owner's Meshy mesh, `src/assets/models/hyper-comet.glb`, made
-  by `scripts/car-model.mjs` and worn by `carmesh.ts` (`wear()`) on the
+  by `scripts/car-model.mjs` (its tail and nose trim drawn in
+  `scripts/comet-parts.mjs`) and worn by `carmesh.ts` (`wear()`) on the
   meshes `fitOut()` makes, once its file's in; the code-built car shows till
   then. The traffic's and the parked ones wear a far lighter cut of the same
   mesh, `hyper-comet-street.glb` (about 9,200 triangles, solid glass, the
@@ -194,6 +195,14 @@ keep it up to date when what it describes changes.
   `MODELS`. The traffic's, the parked and the far ones are
   `street-gt-street.glb`'s, from the same run (`street-gt-street.mjs`), put in by `carstreet.ts` as the Comet's are;
   their stripes are white whatever the paint.
+  **The Mud Buster is drawn from numbers** (`mud-buster.glb` and `mud-buster-street.glb`, by
+  `scripts/mud-buster.mjs`, which needs no mesh: flat plates measured off the owner's; `car-kit.mjs` is the kit of
+  parts it shares with the Street GT's): its body is a few solids (`SOLIDS`), each its faces' planes, cut where they
+  meet (`outside()`), its openings and shut lines cut in. Its spotlight and short aerial are `extras`, on one side
+  only; its amber lamps are its indicators (`turn`). Its cabin is two olive seats on a black dash (`field()`). The
+  garage shows it in Army green (`STANDARD`). The `camo` livery (`camo.ts`, shared with the base's: patches in the
+  accent and a darker tone) is there for every car. It's parked at the air base to take, in three paints
+  (`airbase.md`).
   His hands on any car's wheel, and the wheel's easing, are `wheelgrip.ts`'s: put the rim where `HOLD` has it if his
   hand or the rim changes, and `tests/wheelgrip.test.ts` holds them to it.
   What you ask of any car of yours goes through `drivefeel.ts` (`ease()`: the wheel gentler at speed, the pedals
@@ -226,7 +235,7 @@ keep it up to date when what it describes changes.
   `data-garage` in `CityMap.astro`, on the `.shop` panel in the kit's
   skin): five models (`PLAYER_CARS`: the bus is city-only) with card
   silhouettes drawn from each model's outline at one scale, three stat bars
-  and twelve paints; tabs (`data-garage-tabs`: Model, Paint, Wheels, Kit,
+  and fourteen paints; tabs (`data-garage-tabs`: Model, Paint, Wheels, Kit,
   Livery, Glow) for the free customisation (vehicle plan Phase 5, above). Each pick shows on the turntable; Keep saves it,
   closing without keeping puts the saved car back. While it's open the
   camera eases to the turntable (`frameShowroom()` in `walk.ts`, over the
@@ -238,9 +247,9 @@ keep it up to date when what it describes changes.
 - Your car (`mycar.ts`, DOM-free): `{ model, paint }`, cleaned by
   `cleanCar()`, saved in the browser as `degen-city-car-v1`. `DRIVE` holds
   each model's garage copy and its 0-1 speed / pick-up / grip (for the
-  handling), `CARGO` its boot. Eleven models: the five starters are free,
-  the Street Thunder, Big Rover, Hyper Comet, Boulevardier, Mud Buster and
-  Glow Pod are bought with Dorras at
+  handling), `CARGO` its boot. Twelve models: the five starters are free,
+  the Street Thunder, Big Rover, Hyper Comet, Boulevardier, Mud Buster,
+  Glow Pod and Midnight Exec are bought with Dorras at
   the garage (`CAR_CATALOG`), and every car is tuned there (`CAR_MODS`:
   engine, turbo, tyres, roof rack, three levels each; `carStatsOf()` feeds
   the handling and the boot). Only for the city: never tied to the store or

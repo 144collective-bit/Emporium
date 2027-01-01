@@ -23,7 +23,10 @@ import { addPeople } from './life';
 import { BASE_IDLE, BASE_MOVERS, BASE_TANKS, BASE_VEHICLES, loopPoint, vehicleAt } from './airbaselife';
 import { atv, tank, tankGroup } from './airbasevehicles3d';
 import { LOANS, onTaken, taken, type Loan, type LoanKind } from './airbaseloans';
-import { carGeometry, carMaterials, parkedCars, type CarId } from './cars';
+import { CAR_SCALE, carGeometry, carMaterials, parkedCars, type CarId } from './cars';
+import { camoPaint } from './camo';
+import { paintHex } from './mycar';
+import type { PaintId } from './vehicleids';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Tick } from './world';
 import { site } from './tilework';
@@ -594,7 +597,7 @@ function hq(b: Batch, low: boolean) {
   for (const [x0, x1] of [[r[0] + 1, cx - 6], [cx + 6, r[2] - 1]]) block(b, [x0, r[3] + 0.5, x1, r[3] + 1.3], 0, 0.7, HEDGE);
   block(b, [cx - 0.9, r[1] - 0.05, cx + 0.9, r[1]], 0, 2.3, DOOR);
   block(b, [cx - 1.2, AVENUE[0][1] + AVENUE_HALF - 0.1, cx + 1.2, r[1] - 0.2], 0.004, 0.02, PAVE);
-  // (the second polish: the two jeeps parked behind it on their pad, every tier (they're solid); near only the
+  // (the second polish: the jeeps parked behind it on their pad, every tier (they're solid); near only the
   // portico's steps, the stair head and mast on the roof, a bin either side of the door and a blank noticeboard by
   // the back path)
   const [j0, j1] = [PARKED_JEEPS[0], PARKED_JEEPS[PARKED_JEEPS.length - 1]];
@@ -903,6 +906,8 @@ function loans(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined, low: b
   const group = bare(new THREE.Group());
   group.name = 'airbase-loans';
   const parts: { im: THREE.InstancedMesh; mine: Loan[] }[] = [];
+  /** The camouflaged one's paint, over the same shape */
+  const camo = (accent: PaintId) => camoPaint(carMaterials().detail as THREE.MeshToonMaterial, paintHex(accent), CAR_SCALE);
   const white = new THREE.Color(1, 1, 1);
   /** Each kind's parts at the origin facing +x, as meshes: their geometry, material, and whether they carry the paint */
   const meshesOf = (kind: LoanKind): { geo: THREE.BufferGeometry; mat: THREE.Material; paint: boolean }[] => {
@@ -927,12 +932,17 @@ function loans(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined, low: b
   };
   for (const kind of ['tank', 'atv', 'jeep', 'truck'] as const) {
     const mine = LOANS.filter((l) => l.kind === kind);
-    for (const { geo, mat, paint } of meshesOf(kind)) {
+    const put = (geo: THREE.BufferGeometry, mat: THREE.Material, mine: Loan[], paint: boolean) => {
+      if (!mine.length) return;
       const im = new THREE.InstancedMesh(geo, mat, mine.length);
       im.castShadow = im.receiveShadow = true;
       mine.forEach((l, i) => im.setColorAt(i, paint ? new THREE.Color(l.paint) : white));
       parts.push({ im, mine });
       group.add(im);
+    };
+    for (const { geo, mat, paint } of meshesOf(kind)) {
+      put(geo, mat, paint ? mine.filter((l) => !l.camo) : mine, paint);
+      if (paint) for (const l of mine) if (l.camo) put(geo, camo(l.camo), [l], true);
     }
   }
   bare(group);
@@ -964,20 +974,30 @@ function vehicles(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined) {
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // (one mesh each, the owner's trim: its paint given the olive in its vertex colours and merged with its detail, drawn
   // with the detail's own material)
-  const olive = new THREE.Color('#5d6b52');
+  const olive = new THREE.Color(paintHex('olive'));
   const cars = BASE_VEHICLES.map((v) => {
-    const geo = carGeometry(v.car);
-    const paint = geo.paint.clone();
-    const col = new Float32Array(paint.attributes.position.count * 3);
-    for (let i = 0; i < col.length; i += 3) col.set([olive.r, olive.g, olive.b], i);
-    paint.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const one = mergeGeometries([paint, geo.detail.clone()]);
+    const geo = carGeometry(v.car, { crew: true });
+    const one = () => {
+      const paint = geo.paint.clone();
+      const c = paint.attributes.color as THREE.BufferAttribute;
+      for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * olive.r, c.getY(i) * olive.g, c.getZ(i) * olive.b);
+      return mergeGeometries([paint, geo.detail.clone()]) ?? geo.detail;
+    };
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(one ?? geo.detail, carMaterials().detail));
+    const mesh = new THREE.Mesh(one(), carMaterials().detail);
+    g.add(mesh);
+    // (its model's file comes in after: carstreet.ts puts the new shape into `geo`)
+    let from = geo.paint.attributes.position;
+    const fresh = () => {
+      if (geo.paint.attributes.position === from) return;
+      from = geo.paint.attributes.position;
+      mesh.geometry.dispose();
+      mesh.geometry = one();
+    };
     for (const m of g.children) m.castShadow = m.receiveShadow = true;
     g.name = v.id;
     scene.add(bare(moving(g)));
-    return { v, g };
+    return { v, g, fresh };
   });
   // (the tank on its laps of the motor pool: docs/airbase-aircraft-plan.md Phase 4)
   const tanks = BASE_TANKS.map((v) => {
@@ -1000,11 +1020,11 @@ function vehicles(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined) {
     }
   };
   place(reduced ? 0 : Date.now() / 1000);
-  if (reduced) return;
   const near = nearGate(300);
   tick?.(() => {
     if (!near(...AIRBASE_RECT)) return;
-    place(Date.now() / 1000);
+    for (const c of cars) c.fresh();
+    if (!reduced) place(Date.now() / 1000);
   });
 }
 

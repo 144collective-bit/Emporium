@@ -131,7 +131,7 @@ export function inPoly(poly, x, y) {
   return inside ? best : -best;
 }
 /** Bring a mesh down to about `tris`, its normals, seams between colours and edges kept */
-export function reduce(m, tris, error = 0.01, weight = 0.35, across = false) {
+export function reduce(m, tris, error = 0.01, weight = 0.35, across = false, flags = []) {
   if (across) {
     // (a strip of the other half with it, so its middle isn't an edge to pull back from; cut off again after)
     const n = m.p.length / 3;
@@ -157,7 +157,7 @@ export function reduce(m, tris, error = 0.01, weight = 0.35, across = false) {
     for (let i = 2; i < half.p.length; i += 3) if (half.p[i] < 2e-5) half.p[i] = half.n[i] = 0;
     return half;
   }
-  const [f, err] = Simplifier.simplifyWithAttributes(m.f, m.p, 3, m.n, 3, [weight, weight, weight], null, tris * 3, error, []);
+  const [f, err] = Simplifier.simplifyWithAttributes(m.f, m.p, 3, m.n, 3, [weight, weight, weight], null, tris * 3, error, flags);
   const out = sub({ ...m, f }, () => true);
   log('  reduced', m.f.length / 3, 'to', out.f.length / 3, 'error', err.toFixed(4));
   return out;

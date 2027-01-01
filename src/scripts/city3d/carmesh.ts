@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import cometUrl from '../../assets/models/hyper-comet.glb?url';
 import gtUrl from '../../assets/models/street-gt.glb?url';
+import busterUrl from '../../assets/models/mud-buster.glb?url';
 import type { CarId, CarSpec } from './carspec';
 import type { Interior } from './carinside';
 import type { CarLook } from './mycar';
@@ -39,6 +40,7 @@ export interface Model {
 export const MODELS: Partial<Record<CarId, Model>> = {
   super: { url: cometUrl, front: 0.71, rear: -0.826, z: 0.475, r: 0.2185 },
   coupe: { url: gtUrl, front: 0.753, rear: -0.723, z: 0.45, r: 0.193, rim: '#c9c4e6' },
+  offroad: { url: busterUrl, front: 0.81, rear: -0.735, z: 0.465, r: 0.3, rim: '#4d4a5c' },
 };
 
 const LINING = '#2f2c3a';
@@ -104,6 +106,8 @@ export async function shapeOf(file: ArrayBuffer, model: Model, s: CarSpec, n: In
   };
   const join = (names: string[], sides: Side[] = [1, -1]) => mergeGeometries(names.flatMap((k) => sides.map((side) => get(k, side))))!;
   const has = (name: string) => parts.some((q) => q.name === name);
+  // (what's on one side of it only isn't mirrored: the Mud Buster's spotlight)
+  const extras = () => (has('extras') ? [get('extras', 1)] : []);
   /** A painted part (its shut lines a darker shade) in a colour of its own */
   const inHex = (g: THREE.BufferGeometry, hex: string) => {
     const c = new THREE.Color(hex);
@@ -119,6 +123,8 @@ export async function shapeOf(file: ArrayBuffer, model: Model, s: CarSpec, n: In
   // (about its hinge, as carcabin.ts's: at the door's front seam, on the outside of the skin)
   const hinge = (g: THREE.BufferGeometry, side: Side) => g.translate(-(n.door?.hinge ?? 0), 0, (-side * s.W) / 2);
   const amber = (side: Side) => {
+    // (one with amber lamps of its own lights those)
+    if (has('turn')) return get('turn', side);
     const g = join(['head', 'tail'], [side]);
     const { position: p, normal: m } = g.attributes;
     for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + Math.sign(p.getX(i)) * AMBER_OUT, p.getY(i) + m.getY(i) * AMBER_OUT, p.getZ(i) + m.getZ(i) * AMBER_OUT);
@@ -130,11 +136,11 @@ export async function shapeOf(file: ArrayBuffer, model: Model, s: CarSpec, n: In
       const key = `${wing}|${stripe}`;
       let b = bodies.get(key);
       if (b) return b;
-      const names = ['body', ...(wing ? ['wing'] : [])];
+      const names = ['body', ...(wing && has('wing-paint') ? ['wing'] : [])];
       const stripes = names.map((k) => `${k}-stripe`).filter(has);
       b = {
         paint: join([...names.map((k) => `${k}-paint`), ...(stripe ? [] : stripes)]),
-        detail: mergeGeometries([join(['body-trim', 'panels', 'body-lining', ...(wing ? ['wing-trim'] : [])]), ...(stripe && stripes.length ? [inHex(join(stripes), stripe)] : [])])!,
+        detail: mergeGeometries([join(['body-trim', 'panels', 'body-lining', ...names.slice(1).map((k) => `${k}-trim`)]), ...extras(), ...(stripe && stripes.length ? [inHex(join(stripes), stripe)] : [])])!,
       };
       bodies.set(key, b);
       return b;

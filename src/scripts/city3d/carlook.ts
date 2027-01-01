@@ -47,7 +47,7 @@ export const SPLITTER_NAMES: Names<CarLook['splitter']> = { stock: 'Stock', lip:
 export const SKIRT_NAMES: Names<CarLook['skirts']> = { stock: 'Stock', on: 'Skirts' };
 export const DIFFUSER_NAMES: Names<CarLook['diffuser']> = { stock: 'Stock', fins: 'Finned' };
 export const SPOILER_NAMES: Names<CarLook['spoiler']> = { stock: 'Stock', none: 'None', lip: 'Lip', duck: 'Ducktail', wing: 'Wing' };
-export const LIVERY_NAMES: Names<CarLook['livery']> = { none: 'Plain', twotone: 'Two-tone', stripes: 'Racing stripes', side: 'Side stripe', flames: 'Flames' };
+export const LIVERY_NAMES: Names<CarLook['livery']> = { none: 'Plain', twotone: 'Two-tone', stripes: 'Racing stripes', side: 'Side stripe', flames: 'Flames', camo: 'Camo' };
 export const MARK_NAMES: Names<CarLook['mark']> = { none: 'None', diamond: 'Diamond', seven: 'Sector 7', bolt: 'Bolt', star: 'Star', heart: 'Heart', wave: 'Wave', eye: 'Eye', mask: 'Mask' };
 /** The numbers on offer for the doors (0: none) */
 export const NUMBERS = [0, 1, 7, 8, 13, 21, 24, 44, 69, 77, 88, 99];
@@ -71,6 +71,7 @@ export const STOCK_PARTS: Record<PlayerCar, ('spoiler' | 'splitter' | 'diffuser'
   classic: [],
   offroad: ['skirts'],
   ev: [],
+  exec: [],
 };
 
 /** What the model's own build leaves out for this look (cars.ts `build()`'s `bare`): '' when nothing */
@@ -118,6 +119,7 @@ export interface KitFit {
 export const MADE: Partial<Record<CarSpec['id'], { nose: number; noseW: number; sill: number; arch: number; doorTop: number }>> = {
   super: { nose: 1.23, noseW: 0.78, sill: 0.515, arch: 0.46, doorTop: 0.42 },
   coupe: { nose: 1.24, noseW: 0.84, sill: 0.45, arch: 0.5, doorTop: 0.44 },
+  offroad: { nose: 1.29, noseW: 0.74, sill: 0.515, arch: 0.44, doorTop: 0.79 },
 };
 
 /** Where each part of the kit goes on a model */

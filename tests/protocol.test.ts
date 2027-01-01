@@ -73,7 +73,12 @@ test('what a player is in: every vehicle of theirs, any paint, nothing else', ()
   // Wrong kinds, a model of another kind, the city's own models, unknown paints, junk: nothing
   for (const bad of [null, 'car', {}, { k: 'tank', id: 'hatch', p: 'red' }, { k: 'car', id: 'rocket', p: 'red' }, { k: 'car', id: 'bus', p: 'red' }, { k: 'car', id: 'police', p: 'red' }, { k: 'car', id: 'hatch', p: '#ff0000' }, { k: 'boat', id: 'yacht', p: 'red' }])
     assert.equal(cleanVehicle(bad), null, JSON.stringify(bad));
-  // Only the three fields go through
+  // A car's camouflage, in one of the paints; nothing else has one, and a made-up one's left out
+  assert.deepEqual(cleanVehicle({ k: 'car', id: 'offroad', p: 'olive', c: 'forest' }), { k: 'car', id: 'offroad', p: 'olive', c: 'forest' });
+  assert.deepEqual(cleanVehicle({ k: 'car', id: 'offroad', p: 'olive', c: '#00ff00' }), { k: 'car', id: 'offroad', p: 'olive' });
+  assert.deepEqual(cleanVehicle({ k: 'bike', id: PLAYER_BIKES[0], p: 'olive', c: 'forest' }), { k: 'bike', id: PLAYER_BIKES[0], p: 'olive' });
+  assert.ok(!sameVehicle({ k: 'car', id: 'offroad', p: 'olive' }, { k: 'car', id: 'offroad', p: 'olive', c: 'forest' }));
+  // Only its own fields go through
   assert.deepEqual(cleanVehicle({ k: 'car', id: 'hatch', p: 'red', name: '<b>x</b>' }), { k: 'car', id: 'hatch', p: 'red' });
   assert.ok(sameVehicle(null, undefined) && sameVehicle({ k: 'car', id: 'hatch', p: 'red' }, { k: 'car', id: 'hatch', p: 'red' }));
   assert.ok(!sameVehicle(null, { k: 'car', id: 'hatch', p: 'red' }) && !sameVehicle({ k: 'car', id: 'hatch', p: 'red' }, { k: 'car', id: 'hatch', p: 'cyan' }));

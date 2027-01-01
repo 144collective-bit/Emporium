@@ -61,7 +61,7 @@ import type { Bike } from './bikes';
 import { BIKES, BIKE_DRIVE, BIKE_VOICE, type BikeId, type MyBike } from './mybike';
 import { footDown, restLean, stepLean, tuneBike } from './bike-sim';
 import { bodies, stoppers } from './life';
-import { DRIVE, FEEL, VOICE, type MyCar, type PlayerCar, type Voice } from './mycar';
+import { DRIVE, FEEL, STOCK_LOOK, VOICE, type MyCar, type PlayerCar, type Voice } from './mycar';
 import { KART_FEEL, KART_SIZE, type KartId } from './mykart';
 import { CHASE, chaseDistance, nextView, START_VIEW, type ViewId } from './views';
 import type { Box } from './solids';
@@ -356,10 +356,12 @@ export function createDrive(d: DriveDeps) {
       v = { ...base, kind: 'car', model: 'tank', group: g, drive: () => {}, dispose: () => g.traverse((o) => void (o as THREE.Mesh).geometry?.dispose()), roof: 2.1, roofFwd: -0.3, fixed: tune(D.stats, D.size, D.feel), voice: 'v8' };
     } else {
       const id: CarId = l.kind === 'jeep' ? 'offroad' : 'truck';
-      const c = createCar(id, l.paint);
+      // (the Mud Buster as your own would be: its doors, its inside, him at its wheel)
+      const mine = l.kind === 'jeep';
+      const c: Car = createCar(id, l.paint, mine, l.camo ? { ...STOCK_LOOK, livery: 'camo', accent: l.camo } : undefined);
       const spec = CARS[id];
       const D = LOAN_DRIVE[l.kind];
-      v = { ...base, kind: 'car', model: id, group: c.group, drive: (dist, steer) => c.drive(dist, steer), dispose: () => c.dispose(), lights: (br, rv, tn) => c.lights(br, rv, tn), roof: spec.cabin[1][1] + 0.28, roofFwd: spec.cabin[2][0] * 0.6, fixed: tune(D.stats, D.size, D.feel) };
+      v = { ...base, kind: 'car', model: id, group: c.group, drive: (dist, steer) => c.drive(dist, steer), dispose: () => c.dispose(), lights: (br, rv, tn) => c.lights(br, rv, tn), roof: spec.cabin[1][1] + 0.28, roofFwd: spec.cabin[2][0] * 0.6, fixed: tune(D.stats, D.size, D.feel), ...(mine ? { car: c, seat: (deg, from) => c.seat?.(deg, from) } : {}) };
     }
     holder.add(v.group);
     v.group.position.set(0, 0, 0);
@@ -506,9 +508,9 @@ export function createDrive(d: DriveDeps) {
     get left() {
       return outs().filter((v) => v !== out);
     },
-    /** What you're driving (and how far it leans with the road's banking, radians: the headless checks') */
+    /** What you're driving (and how far it leans with the road's banking, radians: the headless checks'); `loan`: one of the base's */
     get vehicle() {
-      return out ? { kind: out.kind, name: out.name, model: out.model, lean: out.bank } : null;
+      return out ? { kind: out.kind, name: out.name, model: out.model, lean: out.bank, loan: out.loan } : null;
     },
     /** How far Degen is from a vehicle he can get into (Infinity if there isn't one), and which it is */
     nearCar(x: number, z: number) {

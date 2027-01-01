@@ -467,6 +467,10 @@ test("the vehicles you can take (docs/airbase-breakin-plan.md): inside the fence
   const kinds = new Set(LOANS.map((l) => l.kind));
   for (const k of ['tank', 'atv', 'jeep', 'truck'] as const) assert.ok(kinds.has(k), `no ${k} to take`);
   assert.equal(new Set(LOANS.map((l) => l.id)).size, LOANS.length, 'two share an id');
+  // (the Mud Buster in its three: army green, camouflaged, midnight black)
+  const jeeps = LOANS.filter((l) => l.kind === 'jeep');
+  assert.deepEqual(jeeps.map((l) => !!l.camo), [false, true, false]);
+  assert.equal(new Set(jeeps.map((l) => `${l.paint}${l.camo ?? ''}`)).size, 3);
   for (const l of LOANS) {
     assert.ok(inAirbase(l.x, l.z), `${l.id} outside the fence`);
     const { L, W } = loanSize(l.kind);

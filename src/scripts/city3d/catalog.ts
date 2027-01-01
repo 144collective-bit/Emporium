@@ -163,6 +163,8 @@ export const CAR_CATALOG: Record<PlayerCar, CarEntry> = {
   classic: { price: 22000, level: 5, pitch: 'Turns heads on every avenue' },
   offroad: { price: 30000, level: 7, pitch: 'Happy anywhere' },
   ev: { price: 40000, level: 8, pitch: 'Just a whine and a grin' },
+  // The owner's numbers (2027-01-01, docs/car-models-plan.md Phase 4)
+  exec: { price: 48000, level: 9, pitch: 'Arrive like you own the place' },
 };
 export const CAR_IDS = Object.keys(CAR_CATALOG) as PlayerCar[];
 export const STARTER_CARS = CAR_IDS.filter((id) => CAR_CATALOG[id].price === 0);

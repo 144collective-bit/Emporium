@@ -9,7 +9,7 @@
 export type CarId = 'hatch' | 'sedan' | 'coupe' | 'pickup' | 'van' | 'bus' | 'muscle' | 'suv' | 'super' | 'exec' | 'classic' | 'offroad' | 'ev' | 'police' | 'truck' | 'rig' | 'limo' | 'partybus';
 
 /** The cars a player can pick (the bus is for the city only): the five starters, then the ones the garage sells (catalog.ts) */
-export const PLAYER_CARS = ['hatch', 'sedan', 'coupe', 'pickup', 'van', 'muscle', 'suv', 'super', 'classic', 'offroad', 'ev'] as const satisfies readonly CarId[];
+export const PLAYER_CARS = ['hatch', 'sedan', 'coupe', 'pickup', 'van', 'muscle', 'suv', 'super', 'classic', 'offroad', 'ev', 'exec'] as const satisfies readonly CarId[];
 export type PlayerCar = (typeof PLAYER_CARS)[number];
 
 /** Paint colours on offer */
@@ -26,6 +26,8 @@ export const CAR_PAINTS = [
   { id: 'white', name: 'Pearl white', hex: '#f3f2f7' },
   { id: 'silver', name: 'Silver', hex: '#9a96b8' },
   { id: 'black', name: 'Midnight', hex: '#14121f' },
+  { id: 'olive', name: 'Army green', hex: '#64753f' },
+  { id: 'forest', name: 'Forest green', hex: '#2c4428' },
 ] as const;
 export type PaintId = (typeof CAR_PAINTS)[number]['id'];
 

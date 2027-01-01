@@ -266,11 +266,13 @@ Drawing only, in the sites that were there (but for `airbase camp paths`); nothi
   earth path through.
 - **Joyrides only**: nothing's saved. Take one, ride it anywhere; get out and it's back where it stood
   (airbaseloans.ts `taken`, `setTaken()`, `onTaken()`), its spot empty meanwhile.
-- **Ground**: `LOANS` (airbaseloans.ts): the tanks and ATVs by the motor pool, the jeeps in the HQ's bays, six army
+- **Ground**: `LOANS` (airbaseloans.ts): the tanks and ATVs by the motor pool, the jeeps (the Mud Buster: army green, in camouflage, midnight black) in the HQ's three bays, six army
   trucks in the motor pool's yard. Parked they're soft (`loanCircles()`), not solid. Drawn by airbase3d.ts `loans()`:
   an instanced mesh a kind and material, a taken one at scale 0; the jeeps and trucks are traffic's `offroad` and
   `truck` models. drive.ts takes one (`nearestLoan()`, `takeLoan()`, `giveBack()`), with `LOAN_DRIVE`'s handling (the
-  ATV the Dune Mule's); the prompt is `drive.nearLabel()` (Take the tank / ATV / jeep / truck).
+  ATV the Dune Mule's); the prompt is `drive.nearLabel()` (Take the tank / ATV / Mud Buster / truck). A Mud Buster taken is the whole car, as your own is (its doors, its
+  inside, him at its wheel, `createCar()` with `own`); parked, the camouflaged one is an instanced mesh of its own
+  (`camoPaint()`), and the jeep driving round takes the new shape once its file's in (`fresh()`).
 - **Air**: `AIR_LOANS` (airbaseloans.ts): the three fighters on the shelters' stubs and the two utility helicopters on
   the apron (not the open hangar's fighter), flown as the Arcwing and the Rotorhound (fly.ts `takeOut()`,
   `giveBack()`, the prompt `fly.label`: Take the jet / Take the helicopter). Your own aircraft stays where it stood.

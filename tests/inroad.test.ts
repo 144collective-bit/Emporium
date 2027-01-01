@@ -2,10 +2,12 @@
 // of and your own car bumps. (The traffic drove straight through them: each player's traffic is their own.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STAND, inRoad, parkedBy } from '../src/scripts/city3d/remoteveh';
+import * as THREE from 'three';
+import { STAND, inRoad, parkedBy, parkedVehicle } from '../src/scripts/city3d/remoteveh';
 import { REST } from '../src/scripts/city3d/bike-sim';
 import { vehFace } from '../src/scripts/net/protocol';
 import { CARS } from '../src/scripts/city3d/carspec';
+import { paintHex } from '../src/scripts/city3d/mycar';
 import { BIKES } from '../src/scripts/city3d/mybike';
 import { PLAYER_BIKES, PLAYER_CARS } from '../src/scripts/city3d/vehicleids';
 
@@ -36,4 +38,22 @@ test("somebody's parked car stops your feet, but never holds you if it was put d
   assert.ok(!parkedBy([car], 10.3, 10, 0.17, { x: 10, y: 0.1, z: 10 }), 'already in it: out he walks');
   assert.ok(!parkedBy([car], 10.3, 10, 0.17, { x: 12, y: 6, z: 10 }), 'not from a deck over it');
   assert.ok(!parkedBy([{ ...car, parked: false }], 10.3, 10, 0.17, out), 'nor one going by');
+});
+
+test("another player's camouflaged car has its patches, over its own paint; the next one is plain", () => {
+  const scene = new THREE.Scene();
+  const at = [0, 0, 0, 0] as [number, number, number, number];
+  const skins = () => scene.children.map((g) => (g.userData.theirs.car.parts.body.material as THREE.MeshToonMaterial));
+  const away = parkedVehicle(scene, { k: 'car', id: 'offroad', p: 'olive', c: 'forest', at });
+  parkedVehicle(scene, { k: 'car', id: 'offroad', p: 'black', at });
+  const [camo, plain] = skins();
+  assert.equal(camo.customProgramCacheKey(), 'car-camo');
+  assert.notEqual(plain.customProgramCacheKey(), 'car-camo');
+  assert.equal(`#${camo.color.getHexString()}`, paintHex('olive'));
+  assert.equal(`#${plain.color.getHexString()}`, paintHex('black'));
+  let gone = 0;
+  camo.addEventListener('dispose', () => gone++);
+  away();
+  assert.equal(gone, 1);
+  assert.equal(scene.children.length, 1);
 });

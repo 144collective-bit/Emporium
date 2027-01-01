@@ -39,7 +39,7 @@ import { bareOf, STOCK_PARTS } from './carlook';
 import { cleanLook, type PlayerCar } from './mycar';
 import { dress } from './carstyle';
 import { cockpit } from './carcockpit';
-import { engine, seats, sport, steering } from './carseats';
+import { engine, field, seats, sport, steering } from './carseats';
 import { MODELS, carShape, wear, type Worn } from './carmesh';
 import { ANKLE_H, HIP_HEIGHT, reachLeg, torsoFrame } from './skeleton';
 import { closeHands, holdWheel } from './wheelgrip';
@@ -509,6 +509,8 @@ function insideOf(s: CarSpec, n: Interior, h0: number, h1: number): Inside {
     }
   }
 
+  // (a model's own cabin: cream, or its car's colours)
+  const trimOf = (g: THREE.BufferGeometry[]) => (s.id === 'super' ? g : s.id === 'offroad' ? field(g) : sport(g));
   // The seats: the driver's and the passenger's, a bench behind if it has rear seats
   const seat = (x: number, z: number, w: number, recline: number) => {
     const y = n.hip[1] - 0.04;
@@ -521,7 +523,7 @@ function insideOf(s: CarSpec, n: Interior, h0: number, h1: number): Inside {
   };
   const seatW = Math.min(0.32, cw / 2 - 0.06);
   // (a car made from a model has sculpted ones, and its engine behind them under glass: carseats.ts)
-  if (MODELS[s.id]) parts.push(...(s.id === 'super' ? [...seats(n), ...engine()] : sport(seats(n))));
+  if (MODELS[s.id]) parts.push(...(s.id === 'super' ? [...seats(n), ...engine()] : trimOf(seats(n))));
   else for (const z of [n.hip[2], -n.hip[2]]) seat(n.hip[0], z, seatW, n.recline);
   if (n.rear) seat(n.rear.x, 0, cw - 0.12, n.rear.recline);
 
@@ -530,8 +532,8 @@ function insideOf(s: CarSpec, n: Interior, h0: number, h1: number): Inside {
   // (a car made from a model has a sculpted one: carcockpit.ts)
   const gauges: THREE.Vector3[] = [];
   if (MODELS[s.id]) {
-    const c = cockpit(n);
-    parts.push(...(s.id === 'super' ? c.parts : sport(c.parts)));
+    const c = cockpit(n, s.id !== 'offroad');
+    parts.push(...trimOf(c.parts));
     dashParts.push(...c.lights);
     gauges.push(...c.gauges);
   } else {
@@ -568,7 +570,7 @@ function insideOf(s: CarSpec, n: Interior, h0: number, h1: number): Inside {
   const tilt = n.wheelTilt;
   const steer: THREE.BufferGeometry[] = [];
   const toWheel = (g: THREE.BufferGeometry) => g.rotateY(Math.PI / 2);
-  if (MODELS[s.id]) steer.push(...(s.id === 'super' ? steering(n.wheelR) : sport(steering(n.wheelR))));
+  if (MODELS[s.id]) steer.push(...trimOf(steering(n.wheelR)));
   else {
     add(toWheel(new THREE.TorusGeometry(n.wheelR, 0.013, 6, 20)), RIM, steer);
     add(toWheel(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10).rotateX(Math.PI / 2)), STEER, steer);

@@ -25,7 +25,7 @@ import {
   kitFit,
   sameLook,
   topOf, MADE } from '../src/scripts/city3d/carlook';
-import { CARS } from '../src/scripts/city3d/carspec';
+import { CARS, DRAWN } from '../src/scripts/city3d/carspec';
 import { INTERIORS } from '../src/scripts/city3d/carinside';
 import { MARK_IDS } from '../src/scripts/net/profile-data';
 
@@ -84,7 +84,8 @@ test('a kit part over the model’s own takes it off, and only then', () => {
 
 test('every part of the kit fits every model', () => {
   for (const id of PLAYER_CARS) {
-    const s = CARS[id];
+    // (the kit is fitted to the numbers as drawn, a made car's own among them)
+    const s = DRAWN[id];
     const f = kitFit(s);
     const half = s.L / 2;
     // The splitter at the nose, under the bumper, no wider than the car and a bit

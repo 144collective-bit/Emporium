@@ -286,8 +286,70 @@ players still saw the code-built one, and the code-built Hyper Comet before it
 about 778 draws, 801 with the code-built ones; 8,770 triangles a Street GT,
 4,900 before; a frame about 5% longer.
 
-## Phase 4: the other cars (only on the owner's word)
+## Phase 4: the Mud Buster, and the Midnight Exec to buy (built 2027-01-01, put live on the owner's word)
 
-The other sixteen cars, a few at a time, each from a mesh of the owner's:
+The owner uploaded an armoured truck's mesh and chose: "mud buster. spawns at the
+military base and can be taken", all three versions (army green, camouflage,
+midnight black), and its light bar, spotlight and aerials kept, the tangle of
+hooks on its tail left off.
+
+1. **Redrawn, not converted**: it's flat plates, so `scripts/mud-buster.mjs`
+   draws it from the mesh's measurements, its edges straight. The mesh
+   isn't in the repository, nor is its badge or its picture.
+2. **Your own**: 1 model with doors that open, a two-seat olive cabin and his
+   hands on its wheel. How it drives, its price and its level are as they were.
+3. **The parked and the far ones** from the same run: about 9,100 triangles
+   and under 2,000, the file 59 KB.
+4. **At the air base**: three parked behind the HQ (a third bay beside the
+   two), each yours to take and drive as the whole car; it goes back when you
+   get out. The jeep on its rounds is one too.
+5. **For every car**: the Camo livery, and two paints, Army green and Forest
+   green.
+6. **The Midnight Exec** can be bought: 48,000 Dorras at level 9. It still
+   looks as it did; its own mesh hasn't come yet.
+
+## Phase 4b: the three cars polished (built 2027-01-01, put live on the owner's word)
+
+The owner's ask: fix the flaws on all three, the same designs, cleaner.
+
+- **The Hyper Comet.** Its tail and its nose's trim are drawn now
+  (`scripts/comet-parts.mjs`) in place of the scan's torn edges: the deck and
+  its lip, the slats, the bar, the diffuser and its fins, the side loops; the
+  splitter, the mouth's slats, the ducts. The bonnet's slits, the lamps'
+  surrounds and the strip over each front wheel are laid over with a smooth
+  skin and cut clean. The glass over the engine was missing its middle: it
+  runs right across now (a test holds it).
+- **The Street GT.** The way its skin faces the light is evened out (`even()`
+  in `scripts/street-gt.mjs`), so its sides and bumpers shade in one line, not
+  blotches. The dashes across its bonnet were the bulkhead behind the engine, which stood
+  edge on to the sky (it leans now);
+  the pale flecks on its tyres a gap in their tread; both closed. The black
+  round its windows stands clear of the paint.
+- **The Mud Buster.** The dots over its tail lamps were a shut line cut too
+  thinly to hold (`groove()` cuts its middle first); the seam down its middle
+  was each half's edge taken off (`Kit.plate()` leaves the edge on a car's
+  middle alone now); the notches in its bonnet and its tail's corners were
+  corners never filled.
+- Their sizes: 268, 235 and 233 KB, all inside the limits; the street files as
+  light as before (the Hyper Comet's the same file).
+
+## On the homes' branch: the Mud Buster as other players see it (built 2027-01-01)
+
+`main`'s Phases 4 and 4b brought in, on the owner's "Build cars and notes":
+
+1. **Another player's Mud Buster** wears the street's light cut as the other
+   two do, with its one-sided spotlight (`rest()` in `carstreet.ts`).
+2. **One taken from the air base** is seen in its own paint: the room was told
+   your garage car's (`owned()` in `multiplayer.ts`).
+3. **Camouflage is seen by everybody**, the base's and the garage's Camo
+   livery, on any car: the accent goes with its paint (`protocol.ts`
+   `Vehicle.c`, one of the paints or left out). The other liveries, kits and
+   rims still aren't sent.
+4. Found, not done: a tank or an army truck on a joyride isn't a vehicle the
+   room knows, so other players don't see one.
+
+## Phase 5: the other cars (only on the owner's word)
+
+The other fifteen cars, a few at a time, each from a mesh of the owner's:
 the ones you can own first, then the traffic's. The
 traffic keeps its two draw calls a model.

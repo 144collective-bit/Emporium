@@ -12,8 +12,8 @@ import { CREAM, LAMPS, LAMPS_ON, dress, farShape, refar, streetShape, wearStreet
 import { readGlb } from '../src/scripts/city3d/glb';
 import { nightU } from '../src/scripts/city3d/kit';
 
-const STREET = { super: ['Hyper Comet', 'hyper-comet'], coupe: ['Street GT', 'street-gt'] } as const;
-for (const id of ['super', 'coupe'] as const) {
+const STREET = { super: ['Hyper Comet', 'hyper-comet'], coupe: ['Street GT', 'street-gt'], offroad: ['Mud Buster', 'mud-buster'] } as const;
+for (const id of ['super', 'coupe', 'offroad'] as const) {
   const [NAME, NAMED] = STREET[id];
   const FILE = `src/assets/models/${NAMED}-street.glb`;
   const file = readFileSync(FILE);
@@ -31,8 +31,8 @@ for (const id of ['super', 'coupe'] as const) {
     const b = box(shape.paint).union(box(shape.detail(true)));
     assert.ok(Math.abs(b.max.x - b.min.x - s.L) < 0.08, `length ${b.max.x - b.min.x}`);
     // (its door mirrors stand out past its numbers, as every model's do)
-    assert.ok(Math.abs(b.max.z + b.min.z) < 2e-3 && b.max.z - b.min.z < s.W + 0.1, 'width');
-    assert.ok(Math.abs(b.min.y) < 0.006 && b.max.y < 0.8, `on the road (${b.min.y})`);
+    assert.ok(Math.abs(b.max.z + b.min.z) < 2e-3 && b.max.z - b.min.z < s.W + (id === 'offroad' ? 0.13 : 0.1), `width ${b.min.z} ${b.max.z}`);
+    assert.ok(Math.abs(b.min.y) < 0.006 && b.max.y < (id === 'offroad' ? 1.6 : 0.8), `on the road (${b.min.y})`);
   });
 
   test(`${NAME}: there's a driver in the traffic's and nobody in a parked one`, () => {
@@ -60,11 +60,12 @@ for (const id of ['super', 'coupe'] as const) {
     const g = carGeometry(id, { crew: true });
     const { paint, detail } = g;
     const was = Object.keys(detail.attributes).sort();
-    const w = box(paint).max.x;
     dress(`${id}:true:true:false`, g, shape);
     assert.ok(g.paint === paint && g.detail === detail, 'the same geometries, new shapes');
     assert.deepEqual(Object.keys(detail.attributes).sort(), was, 'the same attributes, so the same shader');
-    assert.ok(Math.abs(box(paint).max.x - w) < 0.08, 'its size');
+    // (its bumpers in with its paint: the Mud Buster's are black)
+    const end = box(paint).union(box(detail)).max.x;
+    assert.ok(Math.abs(end - (s.L / 2) * CAR_SCALE) < 0.08, `its size (${end})`);
     // (its headlamps' glow only once it's darker: by day the model's own lens is what you see)
     nightU.value = 0;
     assert.equal(g.head.length, 0, 'no glow by day');
@@ -197,17 +198,18 @@ for (const id of ['super', 'coupe'] as const) {
   });
 }
 
-test('both models can take their far forms in the far cars\' one mesh', async () => {
+test('every model can take their far forms in the far cars\' one mesh', async () => {
   const scene = new THREE.Scene();
   const fleet = initFarCars(scene, 8);
   const bm = scene.getObjectByName('far-cars') as THREE.BatchedMesh;
-  for (const [id, [, file]] of Object.entries(STREET) as ['super' | 'coupe', readonly [string, string]][]) {
+  for (const [id, [, file]] of Object.entries(STREET) as ['super' | 'coupe' | 'offroad', readonly [string, string]][]) {
     fleet.add(id, '#ff0000', new THREE.Matrix4());
     const f = readFileSync(`src/assets/models/${file}-street.glb`);
     refar(bm, id, farShape(await readGlb(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer)));
   }
   fleet.add('super', '#ff0000');
   fleet.add('coupe', '#ff0000');
-  assert.equal(bm.instanceCount, 8, 'a car and a twin, two of each');
-  assert.equal(new Set(Array.from({ length: 8 }, (_, i) => bm.getGeometryIdAt(i))).size, 4);
+  fleet.add('offroad', '#ff0000');
+  assert.equal(bm.instanceCount, 12, 'a car and a twin, two of each');
+  assert.equal(new Set(Array.from({ length: 12 }, (_, i) => bm.getGeometryIdAt(i))).size, 6);
 });

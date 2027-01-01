@@ -2,7 +2,7 @@
  * The traffic's and the parked cars made from a model (docs/car-models-plan.md
  * Phase 2; the cars' fine-detail chunk, carfine.ts's): the same mesh as your
  * own (carmesh.ts) cut far lighter by `scripts/car-model.mjs` (the Street
- * GT's by `street-gt.mjs`), each in its own small file, fetched once the
+ * GT's by `street-gt.mjs`, the Mud Buster's by `mud-buster.mjs`), each in its own small file, fetched once the
  * city's up.
  *
  * cars.ts builds every model in code and keeps it in `cache`; when the file's
@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import cometUrl from '../../assets/models/hyper-comet-street.glb?url';
 import gtUrl from '../../assets/models/street-gt-street.glb?url';
+import busterUrl from '../../assets/models/mud-buster-street.glb?url';
 import { MODELS, part, stripeOn, type Model } from './carmesh';
 import { CARS, CAR_SCALE, FINE, GLASS, cache, sized, type Car, type CarGeometry, type Spot } from './cars';
 import { FIGURE, REST, STREAK } from './carparts';
@@ -27,7 +28,7 @@ import { DRAWN, type CarId, type CarSpec } from './carspec';
 import { readGlb, type Glb } from './glb';
 import { nightU } from './kit';
 
-const FILES: Partial<Record<CarId, string>> = { super: cometUrl, coupe: gtUrl };
+const FILES: Partial<Record<CarId, string>> = { super: cometUrl, coupe: gtUrl, offroad: busterUrl };
 
 /** A lamp that's a line: from its inner end to its outer, how tall it's lit and how deep the lit lens is */
 interface Slash {
@@ -54,6 +55,14 @@ export const LAMPS: Partial<Record<CarId, { head: Spot; tail: Spot; front: Spot;
     // (its twin lamps, and the upper of its two blades)
     slash: { from: [1.151, 0.345, 0.277], to: [1.112, 0.35, 0.422], tall: 0.04, deep: 0.012 },
     blade: { from: [-1.235, 0.4535, 0.105], to: [-1.235, 0.4535, 0.394], tall: 0.028, deep: 0.008 },
+  },
+  offroad: {
+    head: [1.205, 0.692, 0.302],
+    tail: [-1.31, 0.844, 0.377],
+    front: [1.145, 0.692, 0.43, -0.8],
+    rear: [-1.31, 0.844, 0.274],
+    slash: { from: [1.204, 0.692, 0.258], to: [1.204, 0.692, 0.346], tall: 0.045, deep: 0.014 },
+    blade: { from: [-1.312, 0.844, 0.31], to: [-1.312, 0.844, 0.444], tall: 0.04, deep: 0.008 },
   },
 };
 
@@ -113,9 +122,11 @@ export function streetShape({ parts }: Glb, model: Pick<Model, 'front' | 'rear' 
     const g = mergeGeometries(list)!;
     return g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
   };
-  /** All but its paint and its wheels */
-  const rest = (crew: boolean) =>
-    both((z) => [...['trim', 'panels', 'tail'].filter((k) => k !== 'panels' || parts.some((q) => q.name === k)).map((k) => side(k, z)), ...['glass-screen', 'glass-deck', 'glass-side'].map((k) => glass(k, z, crew))]);
+  /** All but its paint and its wheels (`extras`: what it has on one side only, as the Mud Buster's spotlight) */
+  const rest = (crew: boolean) => [
+    ...both((z) => [...['trim', 'panels', 'tail'].filter((k) => k !== 'panels' || parts.some((q) => q.name === k)).map((k) => side(k, z)), ...['glass-screen', 'glass-deck', 'glass-side'].map((k) => glass(k, z, crew))]),
+    ...(parts.some((q) => q.name === 'extras') ? [side('extras', 1)] : []),
+  ];
   const made = new Map<string, THREE.BufferGeometry>();
   const once = (key: string, make: () => THREE.BufferGeometry) => made.get(key) ?? (made.set(key, make()), made.get(key)!);
   return {

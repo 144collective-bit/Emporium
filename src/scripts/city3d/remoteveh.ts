@@ -16,7 +16,8 @@
 import * as THREE from 'three';
 import { CAR_SCALE, FINE, createCar } from './cars';
 import { createFleet, type Fleet } from './aircraft';
-import { paintHex, type PlayerCar } from './mycar';
+import { camoPaint } from './camo';
+import { paintHex, type PaintId, type PlayerCar } from './mycar';
 import { BIKES, QUAD, type BikeId } from './mybike';
 import { KART_SIZE, type KartId } from './mykart';
 import { CARS, type CarId } from './carspec';
@@ -57,10 +58,18 @@ export interface RemoteVehicle {
 
 /**
  * Another player's car, `crew` with somebody at the wheel. The ones made from a model wear the street's light cut of it
- * (carstreet.ts `wearStreet()`): at once if its file's in, else found by their mark when it comes. The rest are as built
+ * (carstreet.ts `wearStreet()`): at once if its file's in, else found by their mark when it comes. The rest are as built.
+ * `camo`: camouflaged, its patches in this paint
  */
-function theirCar(id: CarId, hex: string, crew: boolean) {
+function theirCar(id: CarId, hex: string, crew: boolean, camo?: PaintId) {
   const car = createCar(id, hex);
+  if (camo) {
+    const { body } = car.parts;
+    const m = camoPaint(body.material as THREE.MeshToonMaterial, paintHex(camo), 1);
+    body.material = m;
+    const was = car.dispose;
+    car.dispose = () => (was(), m.dispose());
+  }
   car.group.userData.theirs = { car, crew };
   FINE.street?.(car, crew);
   return car;
@@ -90,7 +99,7 @@ export function parkedVehicle(scene: THREE.Scene, v: Parked): () => void {
       m.dispose();
     };
   };
-  if (v.k === 'car') stand(theirCar(v.id as PlayerCar, hex, false));
+  if (v.k === 'car') stand(theirCar(v.id as PlayerCar, hex, false, v.c));
   else if (v.k === 'bike') void import('./bikes').then(({ createBike }) => gone || stand(createBike(v.id as BikeId, hex), QUAD[v.id as BikeId] ? 0 : STAND));
   else void import('./karts').then(({ createKart }) => gone || stand(createKart(v.id as KartId, hex, { detail: 1 })));
   return () => {
@@ -125,7 +134,7 @@ export function remoteVehicle(scene: THREE.Scene, tag: Vehicle, fig: Degen): Rem
 
   // (each kind's model and how it moves; the bike, the kart and the boat once their chunks are in)
   if (tag.k === 'car') {
-    const car = theirCar(tag.id as PlayerCar, hex, true);
+    const car = theirCar(tag.id as PlayerCar, hex, true, tag.c);
     scene.add(car.group);
     const wheelbase = car.spec.L * 0.6 * CAR_SCALE;
     let lastSpeed = 0;

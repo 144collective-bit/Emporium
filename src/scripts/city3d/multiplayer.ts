@@ -31,7 +31,7 @@ import { loadBike } from './mybike';
 import { loadCar } from './mycar';
 import { loadPlane } from './myplane';
 import { parkedBy } from './remoteveh';
-import type { PaintId } from './vehicleids';
+import { CAR_PAINTS, type PaintId } from './vehicleids';
 import { FLAG, OLD_PAGE, INPUT_HZ, cm, modeBits, moveOk, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
 import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
@@ -53,6 +53,8 @@ const r4 = (n: number) => Math.round(n * 10000) / 10000;
 interface Own {
   kind: 'car' | 'bike' | 'kart';
   model: string;
+  /** One of the air base's, out on a joyride: its paint's its own, not the garage's (airbaseloans.ts) */
+  loan?: { paint: string; camo?: PaintId };
 }
 
 interface Walker {
@@ -158,8 +160,15 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const leftAt = (q: (typeof walk.own.left)[number]) => ({ k: q.kind, id: q.model, at: [q.state.x, q.y, q.state.z, q.state.yaw].map(cm) as Parked['at'] });
   /** Everybody's parked cars, and his own */
   const parked = () => [...remotes.parked(), ...walk.own.left.map(leftAt)];
-  /** One of our own as the room hears of it: its model and the paint on it */
-  const owned = (v: Own) => ({ k: v.kind, id: v.model, p: (v.kind === 'car' ? loadCar() : v.kind === 'bike' ? loadBike() : walk.myKart()).paint });
+  /** One of our own as the room hears of it: its model and the paint on it, and a car's camouflage */
+  const owned = (v: Own): Vehicle & { k: Own['kind'] } => {
+    const is = { k: v.kind, id: v.model };
+    // (the base's own green isn't the garage's: the nearest it has)
+    if (v.loan) return { ...is, p: CAR_PAINTS.find((p) => p.hex === v.loan!.paint)?.id ?? 'olive', ...(v.loan.camo ? { c: v.loan.camo } : {}) };
+    if (v.kind !== 'car') return { ...is, p: (v.kind === 'bike' ? loadBike() : walk.myKart()).paint };
+    const { paint: p, look } = loadCar();
+    return { ...is, p, ...(look.livery === 'camo' ? { c: look.accent } : {}) };
+  };
   /** What we're in, for everyone else to draw */
   function vehicleOf(mode: Mode): Vehicle | null {
     if (mode === 'fly' || mode === 'kart') {

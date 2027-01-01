@@ -77,6 +77,8 @@ export interface Vehicle {
   k: VehKind;
   id: string;
   p: PaintId;
+  /** A car in camouflage, its patches in this paint (camo.ts); left out for one that isn't */
+  c?: PaintId;
 }
 const VEH_IDS: Record<VehKind, readonly string[]> = { car: PLAYER_CARS, bike: PLAYER_BIKES, kart: PLAYER_KARTS, plane: PLAYER_AIRCRAFT, boat: ['hire'] };
 /** A vehicle a browser says it's in, made safe: null when anything about it is wrong */
@@ -85,8 +87,10 @@ export function cleanVehicle(raw: unknown): Vehicle | null {
   const o = raw as Record<string, unknown>;
   const k = VEH_KINDS.find((v) => v === o.k);
   if (!k || typeof o.id !== 'string' || !VEH_IDS[k].includes(o.id)) return null;
-  const p = CAR_PAINTS.find((c) => c.id === o.p)?.id;
-  return p ? { k, id: o.id, p } : null;
+  const paint = (id: unknown) => CAR_PAINTS.find((c) => c.id === id)?.id;
+  const p = paint(o.p);
+  const c = k === 'car' ? paint(o.c) : undefined;
+  return p ? { k, id: o.id, p, ...(c ? { c } : {}) } : null;
 }
 /** A car, bike or kart they've left parked, for everyone else to see: where it stands, x, y, z and its heading (its sim's `yaw`) */
 export interface Parked extends Vehicle {
@@ -107,7 +111,7 @@ export function cleanParked(raw: unknown): Parked[] {
 }
 /** To the centimetre, as everything's sent */
 export const cm = (n: number) => Math.round(n * 100) / 100;
-export const sameVehicle = (a: Vehicle | null | undefined, b: Vehicle | null | undefined) => (a?.k ?? '') === (b?.k ?? '') && (a?.id ?? '') === (b?.id ?? '') && (a?.p ?? '') === (b?.p ?? '');
+export const sameVehicle = (a: Vehicle | null | undefined, b: Vehicle | null | undefined) => (a?.k ?? '') === (b?.k ?? '') && (a?.id ?? '') === (b?.id ?? '') && (a?.p ?? '') === (b?.p ?? '') && (a?.c ?? '') === (b?.c ?? '');
 /**
  * A vehicle's heading (its sim's `yaw`: forward (cos, -sin)) as the facing a snapshot carries (a walker's: forward
  * (sin, cos)), and back

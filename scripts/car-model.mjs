@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import sharp from 'sharp';
 import { behind, hex, inPoly, joined as join3, lining, log, noScraps, normals, reduce, rounded, seamed, slice, smooth, sub, unit, write } from './car-tools.mjs';
+import { nose, tail as tailTrim } from './comet-parts.mjs';
 
 const [, , FBX, PNG, OUT = 'src/assets/models/hyper-comet.glb'] = process.argv;
 
@@ -483,11 +484,11 @@ const SHUT = INSIDE;
 const WINDSCREEN = rounded(SCREEN, 0.02);
 const COVER = rounded([[-0.3, -0.312], [0.17, -0.312], [0.224, -0.33], [0.292, -0.56], [0.275, -0.72], [0.235, -0.9], [0.205, -0.985], [-0.3, -1.0]], 0.03);
 /** The bonnet's slits, from above: [x, z] */
-const SLIT = rounded([[0.7, 0.278], [0.8, 0.262], [0.93, 0.222], [1.152, 0.1], [0.93, 0.124], [0.82, 0.185]], 0.02);
+const SLIT = rounded([[0.715, 0.276], [0.8, 0.262], [0.93, 0.222], [1.152, 0.1], [0.93, 0.124], [0.82, 0.185]], 0.02);
 /** The nose's ducts and the tail's, from the front and the back: [z, y] */
 const DUCTS = [
   [[0.388, 0.256], [0.415, 0.297], [0.452, 0.3], [0.474, 0.288], [0.492, 0.25], [0.499, 0.2], [0.497, 0.136]],
-  [[0.298, 0.2], [0.26, 0.211], [0.284, 0.238], [0.33, 0.236], [0.427, 0.132], [0.42, 0.107], [0.27, 0.111], [0.213, 0.124]],
+  [[0.298, 0.2], [0.26, 0.211], [0.284, 0.238], [0.33, 0.236], [0.43, 0.128], [0.438, 0.08], [0.19, 0.08], [0.213, 0.124]],
 ].map((q) => rounded(q, 0.008));
 const VENTS = [
   [[0.268, 0.337], [0.42, 0.337], [0.432, 0.31], [0.468, 0.215], [0.476, 0.165], [0.436, 0.163], [0.39, 0.205]],
@@ -640,8 +641,166 @@ const SLASHES = [
   }, HEAD);
   parts.tag = parts.tag.map((t) => (t & HEAD ? t & ~PAINT : t));
 }
+/** The lamps' dark surround from the front [z, y], and the run of it back over the wing from above [x, z] */
+const HOUSE = rounded([[0.222, 0.208], [0.25, 0.198], [0.268, 0.212], [0.304, 0.279], [0.385, 0.297], [0.462, 0.314], [0.474, 0.33], [0.47, 0.366], [0.455, 0.368], [0.366, 0.348], [0.28, 0.322], [0.262, 0.3]], 0.006);
+const FLANK = rounded([[0.85, 0.474], [0.93, 0.448], [1.045, 0.409], [1.11, 0.36], [1.13, 0.4], [1.11, 0.46], [1.05, 0.468], [0.97, 0.476]], 0.006);
+/** What's under each of the bonnet's slits */
+let slitFloor;
+let underlay;
+{
+  // The nose's and the tail's trim left out (comet-parts.mjs draws it), what's left of each cut along a clean line
+  const at = (v) => [parts.m.p[v * 3], parts.m.p[v * 3 + 1], parts.m.p[v * 3 + 2]];
+  const mid = (t) => [0, 1, 2].map((k) => [0, 1, 2].reduce((q, e) => q + parts.m.p[parts.m.f[t * 3 + e] * 3 + k] / 3, 0));
+  const house = (x, y, z) => (x > 1.02 && y < 0.385 ? inPoly(HOUSE, z, y) : -1);
+  const flank = (x, y, z) => (x > 0.8 && y > 0.335 && y < 0.5 ? inPoly(FLANK, x, z) : -1);
+  // Where the mesh's top is ridged or torn (behind the lamps, round the bonnet's slits) it's cut out, and a smooth skin laid
+  // over from the clean paint round it: its heights and the way it faces stretched across (Laplace, the rim held)
+  const over = (poly) => {
+    const G = 0.005;
+    const [x0, z0] = [0, 1].map((k) => Math.min(...poly.map((q) => q[k])) - 0.045);
+    const [nx, nz] = [0, 1].map((k) => Math.ceil((Math.max(...poly.map((q) => q[k])) + 0.045 - [x0, z0][k]) / G) + 1);
+    const sum = new Float64Array(nx * nz * 5);
+    const top = new Float64Array(nx * nz);
+    const { p, n } = parts.m;
+    // (the top skin only: the highest there first, then the mean of what's with it)
+    for (const pass of [0, 1]) for (let i = 0; i < p.length; i += 3) {
+      const [a, b] = [Math.round((p[i] - x0) / G), Math.round((p[i + 2] - z0) / G)];
+      if (a < 0 || b < 0 || a >= nx || b >= nz || p[i + 1] < 0.3 || n[i + 1] < 0.15 || inPoly(poly, p[i], p[i + 2]) > 0) continue;
+      const o = (a * nz + b) * 5;
+      if (!pass) top[o / 5] = Math.max(top[o / 5], p[i + 1]);
+      else if (p[i + 1] > top[o / 5] - 0.006) for (const [k, v] of [p[i + 1], n[i], n[i + 1], n[i + 2], 1].entries()) sum[o + k] += v;
+    }
+    const field = Array.from({ length: nx * nz }, (_, i) => inPoly(poly, x0 + ((i / nz) | 0) * G, z0 + (i % nz) * G));
+    // (a spot where only what's underneath was found isn't the top)
+    const round = (i) => {
+      let h = 0;
+      for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) h = Math.max(h, top[i + a * nz + b] ?? 0);
+      return h;
+    };
+    const held = field.map((d, i) => d <= 0 && sum[i * 5 + 4] > 0 && top[i] > round(i) - 0.022);
+    const rim = held.flatMap((h, i) => (h && field[i] > -0.02 ? [i] : []));
+    const v = new Float64Array(nx * nz * 4);
+    for (let i = 0; i < nx * nz; i++) for (let k = 0; k < 4; k++) v[i * 4 + k] = held[i] ? sum[i * 5 + k] / sum[i * 5 + 4] : rim.reduce((q, j) => q + sum[j * 5 + k] / sum[j * 5 + 4], 0) / rim.length;
+    for (let it = 0; it < 1500; it++)
+      for (let a = 1; a < nx - 1; a++)
+        for (let b = 1; b < nz - 1; b++) {
+          const i = a * nz + b;
+          if (!held[i]) for (let k = 0; k < 4; k++) v[i * 4 + k] += 1.7 * ((v[(i - nz) * 4 + k] + v[(i + nz) * 4 + k] + v[(i - 1) * 4 + k] + v[(i + 1) * 4 + k]) / 4 - v[i * 4 + k]);
+        }
+    const m = { p: new Float32Array(nx * nz * 3), n: new Float32Array(nx * nz * 3), f: [] };
+    for (let i = 0; i < nx * nz; i++) {
+      const [a, b] = [(i / nz) | 0, i % nz];
+      m.p.set([x0 + a * G, v[i * 4], z0 + b * G], i * 3);
+      m.n.set([v[i * 4 + 1], v[i * 4 + 2], v[i * 4 + 3]], i * 3);
+      if (a < nx - 1 && b < nz - 1) m.f.push(i, i + 1, i + nz, i + 1, i + nz + 1, i + nz);
+    }
+    m.f = Uint32Array.from(m.f);
+    // (it runs on a little under the paint round it, so there's no gap)
+    for (let i = 0; i < nx * nz; i++) m.p[i * 3 + 1] -= 0.0022 * Math.max(0, Math.min(1.6, -field[i] / 0.006));
+    const [cut, side] = slice(m, Float32Array.from(field, (d) => d + 0.03));
+    const q = sub(cut, (t) => side[t]);
+    unit(q.n);
+    return q;
+  };
+  const LAID = [
+    [[0.775, 0.482], [0.775, 0.435], [0.92, 0.392], [1.02, 0.349], [1.03, 0.362], [1.03, 0.464], [1.0, 0.474], [0.9, 0.482]],
+    [[0.655, 0.272], [0.665, 0.305], [0.72, 0.312], [0.8, 0.292], [0.94, 0.243], [1.1, 0.152], [1.2, 0.112], [1.2, 0.078], [1.1, 0.092], [0.93, 0.102], [0.81, 0.162], [0.7, 0.238]],
+  ].map((q) => rounded(q, 0.012));
+  const skins = LAID.map(over);
+  const floor = skins[1];
+  // (and the one by the lamp again, just under: the ground there's steep, and no crack shows)
+  {
+    const [cut, side] = slice(skins[0], Float32Array.from({ length: skins[0].p.length / 3 }, (_, v) => Math.min(-0.004 - inPoly(FLANK, skins[0].p[v * 3], skins[0].p[v * 3 + 2]), 1.0 - skins[0].p[v * 3])));
+    underlay = reduce(sub(cut, (t) => side[t]), 200, 0.004, 0.2);
+  }
+  for (let i = 1; i < underlay.p.length; i += 3) underlay.p[i] -= 0.005;
+  underlay.tag = new Float32Array(underlay.p.length / 3).fill(PAINT);
+  split((v) => {
+    const [x, y, z] = at(v);
+    return y > 0.3 && parts.m.n[v * 3 + 1] > -0.4 ? Math.max(...LAID.map((q) => inPoly(q, x, z))) : -1;
+  }, SPARE, (t) => !(t & HEAD));
+  {
+    const stay = parts.tag.map((t) => (t & SPARE ? 0 : 1));
+    parts.m = sub(parts.m, (t) => stay[t]);
+    parts.tag = parts.tag.filter((_, t) => stay[t]);
+    for (const q of skins) {
+      const count = parts.m.p.length / 3;
+      const more = q.p.length / 3;
+      const m = { f: Uint32Array.from([...parts.m.f, ...q.f.map((i) => i + count)]) };
+      for (const k of Object.keys(parts.m)) {
+        if (k === 'f') continue;
+        m[k] = new Float32Array(parts.m[k].length + (more * parts.m[k].length) / count);
+        m[k].set(parts.m[k]);
+        if (q[k]) m[k].set(q[k], parts.m[k].length);
+      }
+      parts.m = m;
+      parts.tag = Uint8Array.from([...parts.tag, ...new Uint8Array(q.f.length / 3).fill(PAINT)]);
+    }
+  }
+  // (each slit open, with a floor under it)
+  split((v) => {
+    const [x, y, z] = at(v);
+    return y > 0.3 ? inPoly(SLIT, x, z) : -1;
+  }, SPARE, (t) => !(t & HEAD));
+  parts.tag = parts.tag.map((t) => (t & SPARE ? t | SHUT : t) & ~SPARE);
+  {
+    const stay = parts.tag.map((t) => (t & SHUT ? 0 : 1));
+    parts.m = sub(parts.m, (t) => stay[t]);
+    parts.tag = parts.tag.filter((_, t) => stay[t]);
+    const [cut, side] = slice(floor, Float32Array.from({ length: floor.p.length / 3 }, (_, v) => inPoly(SLIT, floor.p[v * 3], floor.p[v * 3 + 2]) + 0.006));
+    slitFloor = sub(cut, (t) => side[t]);
+    for (let i = 1; i < slitFloor.p.length; i += 3) slitFloor.p[i] -= 0.016;
+  }
+  split((v) => Math.max(house(...at(v)), flank(...at(v))), SPARE, (t) => !(t & HEAD));
+  parts.tag = parts.tag.map((t, i) => {
+    const [x, y, z] = mid(i);
+    if (t & HEAD) return t;
+    if (t & SPARE) return t & ~(PAINT | SPARE);
+    if (x > 0.8 && (house(x, y, z) > -0.03 || flank(x, y, z) > -0.05 || (y > 0.3 && !(t & HEAD) && LAID.some((q) => inPoly(q, x, z) > -0.04)) || (x > 0.88 && z > 0.465 && y > 0.25 && y < 0.36)) && !DUCTS.some((q) => y < 0.31 && inPoly(q, z, y) > 0)) return t | PAINT;
+    return t;
+  });
+  split((v) => {
+    const [x, y, z] = at(v);
+    // (and the haunch's end over the deck)
+    return x > 0.9 ? 0.1 - y : x < -1 && y > 0.435 && z < 0.46 && !(z > 0.232 && z < 0.274) ? -1.03 - 0.11 * (z - 0.3) - x : -1;
+  }, SPARE, (t) => !(t & WING));
+  // (the insides of the vents' walls go too: what's well behind the skin over them)
+  const G = 0.01;
+  const face = new Map();
+  const cell = (x, y, z) => Math.sign(x) * (1000 * Math.round(z / G) + Math.round(y / G) + 1);
+  parts.tag.forEach((t, i) => {
+    const [x, y, z] = mid(i);
+    if (t & PAINT && Math.abs(x) > 0.93 && y < 0.5) face.set(cell(x, y, z), Math.max(face.get(cell(x, y, z)) ?? 0, Math.abs(x)));
+  });
+  const deep = (x, y, z) => {
+    let far = 0;
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) far = Math.max(far, face.get(cell(x, y + a * G, z + b * G)) ?? 0);
+    return far - Math.abs(x);
+  };
+  const keep = parts.tag.map((t, i) => {
+    const [x, y, z] = mid(i);
+    if (t & WING) return x > -0.99 && z < 0.2 ? 0 : 1;
+    if (t & PAINT && Math.abs(x) > 0.935 && z < 0.36 && y < (x > 0 ? 0.3 : 0.43) && deep(x, y, z) > 0.06) return 0;
+    if (t & SPARE) return 0;
+    if (x > 0.9 && y < 0.2 && !(t & PAINT)) return 0;
+    if (x > 0.935) return t & (PAINT | HEAD) || y > 0.34 || house(x, y, z) > 0 ? 1 : 0;
+    if (x < -0.985 && y < 0.57) {
+      // (the wing's posts keep their feet)
+      if (z > 0.232 && z < 0.274 && y > 0.466 && x < -1.03) return 1;
+      if (t & PAINT) return (x > -1.105 && y < 0.43 && z < 0.485) || (x < -1.02 && y > 0.43 && y < 0.51 && z < 0.3) || (x < -1 && y > 0.43 && z > 0.27 && z < 0.42 && parts.m.n[parts.m.f[i * 3] * 3 + 1] < 0.35) ? 0 : 1;
+      return z > 0.43 && x > -1.065 ? 1 : 0;
+    }
+    return 1;
+  });
+  parts.tag = parts.tag.map((t, i) => {
+    const [x, y, z] = mid(i);
+    return !(t & WING) && x < -1.0 && y > 0.466 && z > 0.232 && z < 0.274 ? t & ~PAINT : t;
+  });
+  parts.m = sub(parts.m, (t) => keep[t]);
+  parts.tag = parts.tag.filter((_, t) => keep[t]);
+}
 /** The skins over the windscreen and the engine, stretched over the new openings */
-glass.cover = membrane(COVER.filter((q) => q[0] > -0.1), [2, 0, 1], 0.006, 0.004, 0.25);
+glass.cover = membrane(COVER.map((q) => [Math.max(-0.02, q[0]), q[1]]), [2, 0, 1], 0.006, 0.004, 0.25);
 /** The mesh is torn at the top of each slit: dark behind it */
 const plug = membrane([[0.268, 0.708], [0.284, 0.703], [0.289, 0.72], [0.282, 0.755], [0.262, 0.79], [0.235, 0.79], [0.25, 0.74]], [2, 0, 1], 0.004, 0.003);
 for (let i = 1; i < plug.p.length; i += 3) plug.p[i] -= 0.007;
@@ -973,7 +1132,7 @@ const lift = (m) => {
   return m;
 };
 const marks = parts.tag;
-const TRIS = { body: 22000, wing: 900, wheel: 2600 };
+const TRIS = { body: 16000, wing: 900, wheel: 2600 };
 // (the body and its door brought down as one, so the two sides of the shut line stay one line)
 const skin = reduce(noScraps(seamed(parts.m, marks, (t) => !(t & WING) || t & DOOR_BIT), 60), TRIS.body, 0.01, 0.35, true);
 const doorSkin = sub(skin, (_, a) => skin.tag[a] & DOOR_BIT);
@@ -1048,14 +1207,18 @@ const slate = (rows, out, deep) => {
   return m;
 };
 for (const name of ['body', 'door', 'wing']) {
-  const all = lift(name === 'body' ? joined([bodySkin, lip]) : name === 'door' ? joined([doorSkin, patch()]) : reduce(noScraps(seamed(parts.m, marks, (t) => t & WING && !(t & DOOR_BIT)), 60), TRIS.wing, 0.01, 0.35, true));
+  const all = lift(name === 'body' ? joined([bodySkin, lip, underlay]) : name === 'door' ? joined([doorSkin, patch()]) : reduce(noScraps(seamed(parts.m, marks, (t) => t & WING && !(t & DOOR_BIT)), 60), TRIS.wing, 0.01, 0.35, true));
   all.n = unit(all.n);
   const pick = (test) => sub(all, (_, a) => test(all.tag[a]));
   const paint = pick((t) => t & PAINT);
   emit(`${name}-paint`, paint, Uint8Array.from({ length: paint.tag.length * 4 }, (_, i) => (i % 4 < 3 && paint.tag[i >> 2] & GROOVE ? 153 : 255)));
   let trim = pick((t) => !(t & (PAINT | HEAD)));
   if (name !== 'wing') trim = joined([trim, lift(seal(name === 'door')), ...(name === 'body' ? [...seals, ...engineBay, plugged, slate(HOUSING, 0, 0.05)].map(lift) : [])]);
-  emit(`${name}-trim`, trim, colourOf(trim.tag));
+  const drawn = name === 'body' ? [tailTrim(paint, COLOURS), nose(paint, COLOURS, (x, z) => Math.abs(inPoly(SLIT, x, z)) < 0.003), { ...slitFloor, c: Uint8Array.from({ length: (slitFloor.p.length / 3) * 4 }, (_, i) => [...COLOURS.trim, 255][i % 4]) }] : [];
+  const whole = joined([trim, ...drawn]);
+  if (drawn.length) log('drawn', drawn.map((m) => m.f.length / 3).join(' '), 'of the mesh', trim.f.length / 3);
+  const colours = colourOf(trim.tag);
+  emit(`${name}-trim`, whole, Uint8Array.from([...colours, ...drawn.flatMap((m) => [...m.c])]));
   if (name === 'body') {
     emit('panels', lift(panels), colourOf(Float32Array.from({ length: panels.p.length / 3 }, () => BLACK)));
     emit('head', pick((t) => t & HEAD && !(t & PAINT)));
