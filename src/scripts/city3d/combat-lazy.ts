@@ -109,6 +109,7 @@ export function createCombatLazy(d: CombatDeps, when: (go: () => void) => void):
     setLoadout: () => (real ? real.setLoadout() : later((c) => c.setLoadout())),
     draw: (id) => real?.draw(id) ?? false,
     holster: () => real?.holster(),
+    stow: (on) => real?.stow(on),
     ammo(id) {
       if (real) return real.ammo(id);
       const w = applyGunMods(WEAPONS[id], gunMods(d.game.save(), id));

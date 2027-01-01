@@ -840,11 +840,17 @@ export function createCombat(d: CombatDeps) {
     }
   }
 
+  /** Where guns stay away (the homes' office), and he's told so */
+  function stowed() {
+    if (me.stowed) d.game.toast('Guns stay away in here', 2000);
+    return !!me.stowed;
+  }
   /**
    * Draw a gun from his loadout, anywhere (the hotbar): gears him up with it if he isn't yet (full,
    * as at the counter), swaps to it, and brings it out. False if it isn't one he carries.
    */
   function draw(id: WeaponId) {
+    if (stowed()) return true;
     applyMods();
     if (down || !guns().includes(id) || !owns(id)) return false;
     if (!me.geared) {
@@ -959,6 +965,11 @@ export function createCombat(d: CombatDeps) {
     },
     draw,
     holster,
+    /** In the homes' office and its show home, or out of them: the server has its own word on it (room.ts) */
+    stow(on: boolean) {
+      if (on) trigger = touchFire = pulled = false;
+      sim.stow(ME, on);
+    },
     /** A gun's ammo as he carries it: the one in hand, one swapped out, or full (a gun not drawn yet comes full) */
     ammo(id: WeaponId): [number, number] {
       if (me.geared && me.weapon === id) return [me.mag, me.reserve];
@@ -972,7 +983,7 @@ export function createCombat(d: CombatDeps) {
      * through them (1 next, -1 previous). Each gun keeps its own ammo.
      */
     swap(to: WeaponId | 1 | -1 = 1) {
-      if (down || !me.geared) return false;
+      if (down || !me.geared || stowed()) return false;
       const list = guns();
       let id: WeaponId | undefined;
       if (typeof to === 'string') id = list.includes(to) ? to : undefined;
@@ -991,7 +1002,7 @@ export function createCombat(d: CombatDeps) {
       return true;
     },
     toggleHolster() {
-      if (down) return;
+      if (down || (!me.armed && stowed())) return;
       applyMods();
       // Not geared up yet: G draws from the loadout (the gun he carried last, or gun 1)
       const k = guns();

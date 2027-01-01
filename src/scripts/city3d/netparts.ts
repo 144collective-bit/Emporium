@@ -162,7 +162,9 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
           },
           frame(on: boolean) {
             const inside = deeds.frame(on);
-            office.frame(inside && office.inside());
+            const at = inside && office.inside();
+            office.frame(at);
+            walk.combat.stow(at);
             cards(walk.position, on && !inside);
             line(mp.connected, inside);
             screen(inside);
