@@ -511,6 +511,22 @@ test('a banned player who is online is put out of their city', async () => {
 
 const key = (w: string) => createHash('sha256').update(`wallet:${w}`).digest('hex');
 
+test('a banned player in a city is named even when nothing can be written down, and the log says so', async () => {
+  const w = await desk();
+  w.answer.bans = [banned(A)];
+  await w.desk.seats('City 1', [seat(B)], { run: 'r', n: 1 });
+  await pass(w, 0);
+  w.warned.length = 0;
+  w.storage.put = async () => Promise.reject(new Error(`no room for ${A}`));
+  const out = [{ wallet: A, until: null, reason: 'cheating' }];
+  assert.deepEqual(await w.desk.seats('City 1', [seat(A), seat(B)], { run: 'r', n: 3 }), out);
+  assert.deepEqual(w.warned, ['desk: who is in a city was not written down']);
+  // (one that comes late is still passed over, and the next is heard)
+  assert.deepEqual(await w.desk.seats('City 1', [seat(A)], { run: 'r', n: 2 }), []);
+  assert.deepEqual(await w.desk.seats('City 1', [seat(A)], { run: 'r', n: 4 }), out);
+  await settle();
+});
+
 test('a wipe: log-ins ended, put out, all that is kept erased, then acknowledged, once', async () => {
   const w = await desk();
   await w.desk.seats('City 1', [seat(A), seat(B)]);

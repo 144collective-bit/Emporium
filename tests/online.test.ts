@@ -447,6 +447,25 @@ test('a ban is said as it is, with nothing after it', () => {
   assert.equal(lostNote('error', bannedLine(null, 'cheating'), 4007), "You can't play online with this wallet. Reason: cheating.");
 });
 
+test('logging out in an old tab ends its own log-in there and on the server, never a newer one from another tab', async () => {
+  const KEPT = 'degen-city-account-v1';
+  const logIn = (token: string) => JSON.stringify({ address: `0x${'a'.repeat(40)}`, token });
+  const fresh = logIn('b'.repeat(64));
+  const ended: string[] = [];
+  put('fetch', async (url: string, init: any) => (ended.push(`${url} ${init.headers.Authorization}`), new Response('{}')));
+  for (const [kept, after] of [[logIn(TOKEN), undefined], [fresh, fresh]]) {
+    store.set(KEPT, logIn(TOKEN));
+    const tab = createAccount('https://game.test');
+    store.set(KEPT, kept!);
+    await tab.logout();
+    assert.deepEqual([tab.token, tab.address, store.get(KEPT)], [null, null, after]);
+    assert.deepEqual(ended.splice(0), [`https://game.test/auth/logout Bearer ${TOKEN}`]);
+    // (pressed again: nothing left to end)
+    await tab.logout();
+    assert.deepEqual([store.get(KEPT), ended], [after, []]);
+  }
+});
+
 test('a log-in the server refuses is forgotten, but never a newer one from another tab', async () => {
   const KEPT = 'degen-city-account-v1';
   const logIn = (token: string) => JSON.stringify({ address: `0x${'a'.repeat(40)}`, token });

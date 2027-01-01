@@ -102,8 +102,11 @@ export class Desk extends DurableObject<Env> {
     } else if (this.rooms.delete(room)) writes.push(this.ctx.storage.delete(`room:${room}`));
     if (gone.length) this.left = addLeft(this.left, gone);
     if (gone.length || again.length) writes.push(this.keepQueue());
-    await Promise.all([...writes, this.plan()]);
-    return this.bannedOf(seats);
+    // (not written down, it's told again in 20 seconds; whoever is banned is named all the same)
+    const kept = Promise.all([...writes, this.plan()]).catch(() => console.warn('desk: who is in a city was not written down'));
+    const out = await this.bannedOf(seats);
+    await kept;
+    return out;
   }
 
   /** Whether a wallet may play online, by a copy of the bans at most 30 seconds old if the records can be reached */

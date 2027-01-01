@@ -48,7 +48,7 @@ export function createAccount(server: string) {
     changed();
   }
 
-  /** The server refused this log-in: forgotten, here and in this browser, but not a newer one (another tab's may be the one kept) */
+  /** This log-in has ended (logged out, or refused by the server): forgotten, here and in this browser, but not a newer one (another tab's may be the one kept) */
   function forget(token: string | null) {
     if (!saved || saved.token !== token) return;
     if (load()?.token === token) return keep(null);
@@ -134,8 +134,8 @@ export function createAccount(server: string) {
     /** The server turned this token down */
     expired: forget,
     async logout() {
-      const token = saved?.token;
-      keep(null);
+      const token = saved?.token ?? null;
+      forget(token);
       if (token) await api('/auth/logout', { method: 'POST', body: '{}', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
     },
     refresh,

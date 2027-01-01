@@ -83,8 +83,10 @@
       "vars": {
         "ALLOWED_ORIGINS": "https://emporium-test.144collective.workers.dev",
         "AUTH_CHAIN_ID": "943",
-        "RECORDS_URL": "",
-        "RECORDS_PUBLIC_KEY": "",
+        // The records' two public settings, here because a release puts these values back over any typed into the
+        // dashboard. Still off without the secret RECORDS_KEY. Never run this copy locally with one: it's the real database
+        "RECORDS_URL": "https://jqdoyzpblaavkvenvria.supabase.co",
+        "RECORDS_PUBLIC_KEY": "sb_publishable_pWZy65cvRu1vxiKEmGWgXA_ArVbrPI1",
         "DEEDS_PRETEND": "bungalow-0=tester,bungalow-1=tester,bungalow-2=tester,bungalow-3=tester,bungalow-4=tester,bungalow-5=tester,bungalow-6=tester,bungalow-7=tester,bungalow-8=tester,bungalow-9=tester,bungalow-11=tester,bungalow-13=tester,bungalow-14=tester,bungalow-15=tester,bungalow-10=neighbour"
       }
     }

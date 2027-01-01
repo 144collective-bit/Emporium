@@ -91,7 +91,7 @@ keep it up to date when what it describes changes.
   every 30 seconds while anybody is online it exchanges records with
   a database: who is online and who left, for the bans in force and the
   records to wipe. Off while any of `RECORDS_URL`, `RECORDS_PUBLIC_KEY` (both
-  empty in both Wrangler files for now) and the secret `RECORDS_KEY` is missing.
+  filled in for the test copy alone, `env.test`) and the secret `RECORDS_KEY` is missing.
   Play never depends on it: with the database down the last bans hold and the
   rest waits. Never send or keep where a player walked, an IP address, a
   device, a balance or past visits; never log a wallet, a name, the key or an

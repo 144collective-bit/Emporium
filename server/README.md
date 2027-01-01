@@ -28,11 +28,17 @@ Players logged in with a wallet have a record in a database, kept up to date by 
 
 | Setting | Where | What |
 | --- | --- | --- |
-| `RECORDS_URL` | `vars` in `wrangler.jsonc` and `wrangler.estate.jsonc`, empty for now | The database's address |
+| `RECORDS_URL` | `vars` in `wrangler.jsonc` and `wrangler.estate.jsonc`: filled in for the test copy (`env.test`), empty for the others | The database's address |
 | `RECORDS_PUBLIC_KEY` | the same | Its public key, which opens nothing by itself |
 | `RECORDS_KEY` | a secret, typed in by the owner in Cloudflare's dashboard as the ones below are | The game server's own key. Never in code, a commit or a log |
 
 With any one missing or empty there are no records and no bans; online play still takes a wallet log-in.
+
+- The first two are in the config, not typed into the dashboard, because a release puts the config's values back: typed
+  in there, the next release would blank them and the bans would stop without a word.
+- **One Worker at a time uses the records**: two would each mark the other's players as gone and miss its wipes. When
+  moving to another, make a new key for it, which cuts off the old one.
+- Never run a local Worker with `--env test` and a `RECORDS_KEY`: it would talk to the real database.
 
 - Each room tells the Desk who is in it when somebody joins or leaves, and every 20 seconds. A room silent for 60
   seconds counts as empty. The Desk answers with who of them is banned, and the room puts them out. Nobody waits for
