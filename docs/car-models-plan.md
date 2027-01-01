@@ -267,7 +267,7 @@ The owner's pick: "Build the traffic version", pictures before it goes live.
 **Checked:** the tests, the studio, and the city by day, by night and at a
 phone's size. Not on a real phone.
 
-## Phase 4: the Mud Buster, and the Midnight Exec to buy (built 2027-01-01, not live yet)
+## Phase 4: the Mud Buster, and the Midnight Exec to buy (built 2027-01-01, put live on the owner's word)
 
 The owner uploaded an armoured truck's mesh and chose: "mud buster. spawns at the
 military base and can be taken", all three versions (army green, camouflage,
