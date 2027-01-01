@@ -14,6 +14,34 @@ in it since that day. Later, degenemporium.com runs multiplayer only, and the so
 city goes offline, back into production, while its story is made. Nothing of that is
 live yet: it waits for the owner's word on that step, and on whether the homes go too.
 
+**The launch** (the owner's picks, 2027-01-01): first the playtest and the load test. At launch,
+guests can play online and a wallet keeps your progress (not built: today online takes a wallet, and
+bans go by it, so how a guest is banned has to be settled first). The NFT homes don't launch with it: they stay
+switched off. None of this is the word to go live.
+
+## The load test
+
+`npm run loadtest` (`scripts/loadtest.mjs`): scripted players fill a city on a local copy of the server and play
+it. First run, 2027-01-01, 16 players, 15 s out on the streets, then 50 s in one fight (973 shots, 131 kills):
+
+| | Streets | One fight |
+| --- | --- | --- |
+| Snapshots a second, each (15 asked for) | 14.6 | 14.4 |
+| Gap between them, ms (half, 99%, worst) | 68, 73, 79 | 69, 77, 83 |
+| Game clock against real time | 1 | 1 |
+| Processor, % of one core of the test machine | 11 | 15 |
+| Down to each player, KB a second | 10.9 | 13.9 |
+
+No snap-backs, nobody cut off, and a 17th player gets City 2. The city sends about 350 messages a second to the
+server.
+
+- **Not covered:** the internet between (no lag or loss here), Cloudflare's own machines, browsers drawing 16
+  players (phones above all), vehicles, more than one busy city, hours of play. The playtest is for those.
+- **The hosting**, worked out from Cloudflare's prices that day (20 messages count as one request): a full city
+  takes about 63,000 requests an hour. The free plan's 100,000 a day is about an hour and a half of one full city.
+  On the paid plan, past what's included, that's about 1.5 US cents an hour for each full city ($0.15 a million requests,
+  $12.50 a million GB-s). Left out: the site's own visits, the profiles' and boards' writes.
+
 ## Testing on workers.dev
 
 The server was parked while the city grew. Getting it fit for today's city:

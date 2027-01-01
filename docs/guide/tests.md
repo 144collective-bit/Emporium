@@ -95,6 +95,12 @@ keep it up to date when what it describes changes.
   after changing walk mode; `SMOKE_SHOTS=dir` keeps a picture a step (`SMOKE_CLEAN=1`: without the `?fps`
   readout over it). It
   takes a few minutes in the software renderer, so it isn't in the Action.
+- `npm run loadtest` (`scripts/loadtest.mjs`): 16 scripted players, each with a made-up wallet, fill a city on a
+  local copy of the game server, out on the streets and then in one fight. It fails if the city falls behind real
+  time, its snapshots come late, anybody is snapped back, cut off or missing, or nobody gets killed; a 17th player has to
+  get a city of their own. Run it after changing `server/src/room.ts`, `protocol.ts` or the combat sims. No build is
+  needed. About two minutes, most of one the city's baked data: `-- --baked` uses the last run's if nothing in the city
+  has changed. `--players`, `--street` and `--brawl` (seconds) change its size. It only talks to its own copy, never a real server.
 - `npm run memcheck` (after a build and the texture bake;
   `scripts/memcheck.mjs`): the whole city built on a headless phone, held
   to `MEMORY_CEILINGS` (`targets.ts`) and its benchmark's slowest CPU frame
