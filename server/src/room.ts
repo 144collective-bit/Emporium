@@ -736,6 +736,8 @@ export class City {
       return;
     }
     if (was && !is) this.pvp.cameOut(String(p.id));
+    // (and no guns out in there)
+    this.sim.stow(String(p.id), is);
     p.pos.set(x, y, z);
     p.posAt = now;
     p.face = m.f;

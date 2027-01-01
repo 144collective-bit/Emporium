@@ -155,3 +155,36 @@ test('a player\'s mods reach the sim: a bigger magazine and harder hits', () => 
   sim.setMods('me', 'smg', { barrel: 1, mag: 0, grip: 0 });
   assert.equal(sim.weaponOf('me').damage, 15.4);
 });
+
+test("where guns stay away (the homes' office) the one in hand is put away, and none comes out till he's back", () => {
+  const { sim } = atFirstDummy();
+  const me = sim.players.get('me')!;
+  sim.setKit('me', ['rifle', 'smg']);
+  sim.equip('me', 'rifle');
+  hold(sim, true, 0.3);
+  const mag = me.mag;
+  assert.ok(mag < WEAPONS.rifle.mag);
+  sim.drain();
+  sim.stow('me', true);
+  assert.deepEqual(sim.drain(), [{ type: 'armed', player: 'me', on: false }]);
+  // Every way to draw one, and the trigger held
+  sim.setArmed('me', true);
+  sim.swap('me', 'smg');
+  sim.swap('me', 'rifle');
+  sim.equip('me', 'rifle');
+  hold(sim, true, 1);
+  assert.equal(me.armed, false);
+  assert.equal(shots(sim.drain()), 0);
+  // A server that hasn't heard yet doesn't put it back in his hands
+  sim.syncPlayer('me', { mag: 9, reserve: 9, reloading: false, score: 0, streak: 0, armed: true, weapon: 'rifle' });
+  assert.equal(me.armed, false);
+  assert.deepEqual(sim.drain(), []);
+  // Out again: still away, and his to draw
+  hold(sim, false, 0.1);
+  sim.stow('me', false);
+  assert.equal(me.armed, false);
+  sim.setArmed('me', true);
+  hold(sim, true, 0.5);
+  assert.ok(shots(sim.drain()) > 0);
+  sim.stow('nobody', true);
+});

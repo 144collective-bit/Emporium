@@ -135,6 +135,8 @@ export interface SimPlayer {
   weapon: WeaponId;
   geared: boolean;
   armed: boolean;
+  /** Somewhere guns stay away (the homes' office): nothing's drawn till he's out of it */
+  stowed?: boolean;
   mag: number;
   reserve: number;
   /** Ammo left in the other guns carried (swapped out); a gun not in here is full */
@@ -542,7 +544,7 @@ export function createSim(o: SimOptions) {
   const player = (id: string) => players.get(id)!;
   function setArmed(id: string, on: boolean) {
     const p = player(id);
-    const next = on && p.geared;
+    const next = on && p.geared && !p.stowed;
     if (next === p.armed) return;
     p.armed = next;
     if (!next) {
@@ -689,6 +691,13 @@ export function createSim(o: SimOptions) {
       }
     },
     setArmed,
+    /** In somewhere guns stay away, or out of it: the one in hand is put away, and out again it's his to draw */
+    stow(id: string, on: boolean) {
+      const p = players.get(id);
+      if (!p || !!p.stowed === on) return;
+      p.stowed = on;
+      if (on) setArmed(id, false);
+    },
     reload(id: string) {
       startReload(player(id));
     },
@@ -751,9 +760,11 @@ export function createSim(o: SimOptions) {
       p.score = s.score;
       p.streak = s.streak;
       p.streakT = s.streak ? STREAK_WINDOW : 0;
-      if (p.armed !== s.armed) {
-        p.armed = s.armed;
-        events.push({ type: 'armed', player: id, on: s.armed });
+      // (just in where guns stay away, the server hasn't heard yet: it stays put away)
+      const armed = s.armed && !p.stowed;
+      if (p.armed !== armed) {
+        p.armed = armed;
+        events.push({ type: 'armed', player: id, on: armed });
       }
       // Ammo: trust our own prediction mid-burst or mid-reload, otherwise take the server's count
       if (!p.input.fire && p.reload === 0 && !s.reloading) {
