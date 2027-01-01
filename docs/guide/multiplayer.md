@@ -101,9 +101,10 @@ keep it up to date when what it describes changes.
   and nothing lazy but `netparts.ts` imports it, so it stays out of the boot. `netparts.ts` adds its place to `PLACES` as it
   loads, before the save is read. Stood at a window, the prompt is the card he's looking at (`cardLookedAt()`, off the camera), and opens
   that home's page. Its A-board (`BOARD`; the street's, by the pillar) has its name from the same picture as the cards.
-- **Guns stay away in the office** and its show home: `combat-sim.ts` `stow()` puts the one in hand away and lets none be drawn, asked of
-  the same rule on both sides (`officeHas()` in `room.ts` as a player's place comes in, `office.inside()` each frame in `netparts.ts`).
-  Trying to draw says so; out in the street it's his to draw again. A deed's own home isn't covered.
+- **Guns stay away indoors**: in the office, its show home and a deed's own home, `combat-sim.ts` `stow()` puts the one in hand away and
+  lets none be drawn, on both sides (`indoors()` in `room.ts` as a player's place comes in, each frame in `netparts.ts`).
+  Trying to draw says so; out in the street it's his to draw again, and nobody can hurt him for the first `PVP.safe` seconds unless he
+  attacks first (`cameOut()`). Only the office's door is shut to somebody in a fight.
 - **The office's inside** (the same plan's step 2c): `officerect.ts` where it is (all the server needs: `homeInside()` says
   `homes:office` in it), `officeroom.ts` its layout, what he's looking at (`lookedAt()`: a picture, or a house on the model) and Marnie's
   lines, `officeroom3d.ts` its drawing (a chunk loaded with the first visit; its pictures one sheet, `homes-room.webp`, half the size on

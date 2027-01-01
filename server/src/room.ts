@@ -726,7 +726,7 @@ export class City {
     }
     // (their protection counts from here, not from the loading screen they joined behind)
     if (!p.posAt) this.pvp.back(String(p.id));
-    // The homes' office: nobody in out of a fight, and a moment's protection on the way out
+    // The homes' office: nobody in out of a fight
     const [was, is] = [!!p.posAt && officeHas(p.pos.x, p.pos.z, p.pos.y), officeHas(x, z, y)];
     if (is && !was && !this.pvp.mayHide(String(p.id))) {
       if (now - p.fixAt > 500) {
@@ -735,10 +735,11 @@ export class City {
       }
       return;
     }
-    if (was && !is) this.pvp.cameOut(String(p.id));
-    // (and no guns out in there)
-    this.sim.stow(String(p.id), is);
+    // Out of there or a home, a moment's protection: nobody waits at the door for them, their gun still away
+    const home = !!p.posAt && indoors(p.pos);
     p.pos.set(x, y, z);
+    if (home && !indoors(p.pos)) this.pvp.cameOut(String(p.id));
+    this.sim.stow(String(p.id), indoors(p.pos));
     p.posAt = now;
     p.face = m.f;
     p.pitch = clamp(m.k, -1.5, 1.5);

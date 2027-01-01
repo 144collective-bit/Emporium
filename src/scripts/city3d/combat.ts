@@ -840,7 +840,7 @@ export function createCombat(d: CombatDeps) {
     }
   }
 
-  /** Where guns stay away (the homes' office), and he's told so */
+  /** Where guns stay away (the homes' office, a home), and he's told so */
   function stowed() {
     if (me.stowed) d.game.toast('Guns stay away in here', 2000);
     return !!me.stowed;
@@ -965,7 +965,7 @@ export function createCombat(d: CombatDeps) {
     },
     draw,
     holster,
-    /** In the homes' office and its show home, or out of them: the server has its own word on it (room.ts) */
+    /** In the homes' office, its show home or a home a deed opens, or out of them: the server has its own word on it (room.ts) */
     stow(on: boolean) {
       if (on) trigger = touchFire = pulled = false;
       sim.stow(ME, on);
