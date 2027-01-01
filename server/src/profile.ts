@@ -1,14 +1,13 @@
 /*
  * A player's profile: one Durable Object per player, addressed by the hash of
- * their browser's secret guest token, or of their wallet address once they
- * log in with a wallet (keys.ts). Holds the player name, wardrobe look,
+ * the wallet they log in with (keys.ts). Holds the player name, wardrobe look,
  * rifle finish and lifetime score; the rank comes from the score.
  *
  * Everything that comes in is checked against the shared lists in
  * profile-data.ts, so a profile can only ever hold allowed values.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { DEFAULT_LOOK, IMPORT_CAP, cleanLook, guestName, rankFor, skinUnlocked, type Look, type SkinId } from '../../src/scripts/net/profile-data';
+import { DEFAULT_LOOK, cleanLook, guestName, rankFor, skinUnlocked, type Look, type SkinId } from '../../src/scripts/net/profile-data';
 import type { OwnProfile } from '../../src/scripts/net/protocol';
 import { weaponUnlocked, type WeaponId } from '../../src/scripts/city3d/combat-sim';
 import type { Env } from './index';
@@ -19,11 +18,14 @@ interface Stored {
   skin: SkinId;
   total: number;
   weapon?: WeaponId;
-  /** The wallet this profile belongs to (wallet profiles only) */
+  /** The wallet this profile belongs to (none on a guest's, from when guests could play online) */
   wallet?: string;
   created: number;
   seen: number;
 }
+
+/** Made this recently, a profile may be undone (`unmake()`) */
+const NEW = 60_000;
 
 export class Profile extends DurableObject<Env> {
   private p: Stored | null = null;
@@ -42,19 +44,10 @@ export class Profile extends DurableObject<Env> {
     return { name: p.name, look: cleanLook(p.look), skin: p.skin, total: Math.floor(p.total), rank: rankFor(p.total).id, weapon, wallet: p.wallet, since: p.created };
   }
 
-  /**
-   * Load the profile, making it on first visit. A guest profile brings the
-   * browser's own score along (up to a cap); a wallet's profile starts fresh.
-   */
-  async open(local?: { total?: unknown; skin?: unknown }, wallet?: string): Promise<OwnProfile> {
-    let p = await this.load();
+  /** Load the wallet's profile, making a fresh one on its first visit */
+  async open(wallet: string): Promise<OwnProfile> {
     const now = Date.now();
-    if (!p) {
-      const t = Number(local?.total);
-      const total = Number.isFinite(t) ? Math.min(IMPORT_CAP, Math.max(0, Math.floor(t))) : 0;
-      const skin = typeof local?.skin === 'string' && skinUnlocked(local.skin as SkinId, total) ? (local.skin as SkinId) : 'olive';
-      p = wallet ? { name: guestName(Math.random), look: { ...DEFAULT_LOOK }, skin: 'olive', total: 0, wallet, created: now, seen: now } : { name: guestName(Math.random), look: { ...DEFAULT_LOOK }, skin, total, created: now, seen: now };
-    }
+    const p = (await this.load()) ?? { name: guestName(Math.random), look: { ...DEFAULT_LOOK }, skin: 'olive' as const, total: 0, wallet, created: now, seen: now };
     p.seen = now;
     await this.save(p);
     return this.view(p);
@@ -93,6 +86,15 @@ export class Profile extends DurableObject<Env> {
   async wipe() {
     this.p = null;
     await this.ctx.storage.deleteAll();
+  }
+
+  /**
+   * Opened for a log-in that had just ended (accounts.ts `still()`): if that made it, it goes again. An older one
+   * stays: they only logged out, and a deleted record's is wiped by the Desk.
+   */
+  async unmake() {
+    const p = await this.load();
+    if (p && Date.now() - p.created < NEW) await this.wipe();
   }
 
   /** Points earned in a room (sent in batches) */

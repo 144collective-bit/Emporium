@@ -143,7 +143,8 @@ export class Accounts extends DurableObject<Env> {
   private async me(token: string | null) {
     const address = await this.check(token);
     if (!address) return fail(401, 'Log in with your wallet');
-    const profile = (await this.profile(address).then((p) => p.open(undefined, address))) as OwnProfile;
+    const profile = (await this.profile(address).then((p) => p.open(address))) as OwnProfile;
+    if (!(await this.still(token, address))) return fail(401, 'Log in with your wallet');
     const chain = Number(this.env.AUTH_CHAIN_ID) || 943;
     return json({ address, chain, profile } satisfies AccountMe);
   }
@@ -152,24 +153,41 @@ export class Accounts extends DurableObject<Env> {
     const address = await this.check(token);
     if (!address) return fail(401, 'Log in with your wallet');
     const p = await this.profile(address);
-    await p.open(undefined, address);
+    await p.open(address);
+    if (!(await this.still(token, address))) return fail(401, 'Log in with your wallet');
     const profile = (await p.rename()) as OwnProfile;
     return json({ profile });
   }
 
+  /**
+   * Whether a log-in still holds, asked once the profile it was for is open (also by the rooms). The player's record
+   * may have been deleted since the log-in was checked, and opening made the profile again: that one goes, unless
+   * the wallet has logged in afresh, as the new log-in's it is.
+   */
+  async still(token: unknown, address: string): Promise<boolean> {
+    if ((await this.check(token)) === address) return true;
+    const now = Date.now();
+    for await (const page of this.theirs('session:', address)) if (page.some(([, s]) => s.exp > now)) return false;
+    await (await this.profile(address)).unmake();
+    return false;
+  }
+
   /** The player's record is deleted: every log-in of this wallet ends, and any it has begun */
   async forget(address: string) {
-    const theirs = address.toLowerCase();
-    for (const prefix of ['session:', 'nonce:']) {
-      let after: { startAfter?: string } = {};
-      for (;;) {
-        // (128: the most keys a delete takes)
-        const page = [...(await this.ctx.storage.list<{ address: string }>({ prefix, limit: 128, ...after }))];
-        const gone = page.filter(([, v]) => v.address === theirs).map(([k]) => k);
-        if (gone.length) await this.ctx.storage.delete(gone);
-        if (page.length < 128) break;
-        after = { startAfter: page[page.length - 1][0] };
-      }
+    for (const prefix of ['session:', 'nonce:'])
+      for await (const page of this.theirs(prefix, address)) if (page.length) await this.ctx.storage.delete(page.map(([k]) => k));
+  }
+
+  /** A wallet's log-ins, or those it has begun, out of everybody's: a page at a time */
+  private async *theirs(prefix: string, address: string) {
+    const who = address.toLowerCase();
+    let after: { startAfter?: string } = {};
+    for (;;) {
+      // (128: the most keys a delete takes)
+      const page = [...(await this.ctx.storage.list<Session>({ prefix, limit: 128, ...after }))];
+      yield page.filter(([, v]) => v.address === who);
+      if (page.length < 128) return;
+      after = { startAfter: page[page.length - 1][0] };
     }
   }
 

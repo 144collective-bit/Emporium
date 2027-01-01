@@ -24,6 +24,8 @@ export interface AccountHooks {
   /** The city's Online / Offline switch */
   online(): boolean;
   goOnline(): void;
+  /** Why the server turned this player away, while it holds them offline, or '' */
+  refused(): string;
   /** A new player name (through the room while walking online, so everyone sees it) */
   rename(): Promise<void> | void;
   /** The card opened (walk mode frees the mouse) */
@@ -61,13 +63,6 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
     const head = (kicker: string, title: string) => `<p class="kicker"><span class="kicker-num">Profile</span> ${kicker}</p><h2 class="city-panel-title" id="account-title">${title}</h2>`;
     const err = error ? `<p class="account-error" role="alert">${esc(error)}</p>` : '';
 
-    if (!d.online()) {
-      body.innerHTML = `${head('Offline', 'Connect wallet')}
-        <p class="city-panel-text">Go online to connect your wallet</p>
-        <div class="city-panel-actions"><button type="button" class="mk-btn is-main" data-account-online>Go online</button>${account.address ? '<button type="button" class="chip-link" data-account-logout>Log out</button>' : ''}</div>`;
-      return;
-    }
-
     if (!account.address) {
       if (busy) {
         body.innerHTML = `${head('Wallet', 'Check your wallet')}
@@ -82,12 +77,20 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
            <p class="city-panel-text">Log in with your PulseChain wallet</p>
            <div class="wallet-picks">${list.map((w) => `<button type="button" class="wallet-pick" data-account-wallet="${esc(w.id)}">${w.icon ? `<img src="${esc(w.icon)}" alt="" width="24" height="24">` : ''}<span><b>${esc(w.name)}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}</span></button>`).join('')}</div>
            ${err}
+           <p class="city-panel-fine">Your wallet address and play record are kept to run the online city.</p>
            <p class="city-panel-fine">No transaction, no gas</p>
            <p class="city-panel-fine">First login starts a new profile</p>`
         : `${head('Wallet', 'No wallet found')}
            <p class="city-panel-text">Needs a PulseChain wallet</p>
            <p class="city-panel-fine">Phone: open this page in your wallet app</p>
            <p class="city-panel-fine">Computer: add a wallet extension, then reload</p>`;
+      return;
+    }
+
+    if (!d.online()) {
+      body.innerHTML = `${head('Offline', 'Your profile')}
+        <p class="city-panel-text">${esc(d.refused()) || 'Go online to see it'}</p>
+        <div class="city-panel-actions"><button type="button" class="mk-btn is-main" data-account-online>Go online</button><button type="button" class="chip-link" data-account-logout>Log out</button></div>`;
       return;
     }
 

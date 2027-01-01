@@ -3,8 +3,8 @@
  * wallet signs a short message (no transaction, no gas) and the server hands
  * back a session token, kept in this browser for 30 days
  * (degen-city-account-v1). While logged in:
- * - going online opens the wallet's own player profile instead of this
- *   browser's guest one (net/client.ts sends the token),
+ * - going online opens the wallet's own player profile (net/client.ts sends
+ *   the token): playing online takes a log-in (online.ts),
  * - the profile card (account-ui.ts) shows the basic profile: name, rank,
  *   score and wallet.
  */

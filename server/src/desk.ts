@@ -17,6 +17,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { addLeft, banFor, cleanSeat, deskLink, isOld, nextExchange, readAnswer, rosterOf, saidOf, scramble, type Answer, type Ban, type Erasure, type Orders, type RoomSeats, type Roster, type Said, type Seat } from './desk-rules';
 import type { Env } from './index';
 import { walletKey } from './keys';
+import { within } from './within';
 
 /** The copy of the bans is refreshed before somebody joins if it's older than this */
 const FRESH = 30_000;
@@ -31,12 +32,6 @@ const WIPES = 25;
 
 export type MayJoin = { ok: true } | { ok: false; until: number | null; reason: string };
 
-/** `p`, given up on after `ms` */
-function within<T>(ms: number, p: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error('too slow')), ms)));
-  return Promise.race([p, late]).finally(() => clearTimeout(timer));
-}
 /** Whether it worked, in time */
 const worked = (p: Promise<unknown>) =>
   within(LIMIT, p).then(

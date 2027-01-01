@@ -282,6 +282,32 @@ test('a room that goes silent is emptied, and its players are said to have left 
   assert.equal(w.storage.alarm, null);
 });
 
+test('players of a room gone silent are kept to be said to have left, through a restart too', async () => {
+  const w = await desk();
+  await w.desk.seats('City 1', [seat(A)]);
+  await pass(w, 0);
+  w.replies = ['hang'];
+  mock.timers.tick(60_000);
+  w.storage.alarm = null;
+  void w.desk.alarm();
+  await settle();
+  // The Desk goes in the middle of that exchange: the room is no longer kept, the player who left it is
+  assert.deepEqual([...w.storage.data.keys()].filter((k) => k.startsWith('room:')), []);
+  assert.deepEqual((w.storage.data.get('queue') as any).left, [seat(A)]);
+  await start(w);
+  await w.desk.mayJoin(B);
+  assert.deepEqual(w.asked.at(-1)!.said, { online: [], left: [seat(A)], erased: [] });
+});
+
+test('an answer that points somewhere else isn’t followed: the key goes nowhere else', async () => {
+  const w = await desk();
+  w.replies = [{ status: 302 }];
+  await w.desk.seats('City 1', [seat(A)]);
+  await pass(w, 0);
+  assert.equal(w.asked[0].init.redirect, 'manual');
+  assert.deepEqual([w.asked.length, w.warned], [1, ['records: refused (302)']]);
+});
+
 test('no settings: no exchange, nothing kept, and everybody may join', async () => {
   for (const off of Object.keys(ON)) {
     const w = await desk({ ...ON, [off]: '' });
@@ -615,79 +641,341 @@ test('forgetting a wallet ends all its log-ins and nobody else’s', async () =>
 test('a wiped profile is gone: points still owed don’t bring it back, a new log-in starts fresh', async () => {
   const storage = new Storage();
   const profile = new Profile(context(storage), {});
-  await profile.open(undefined, A);
+  await profile.open(A);
   await profile.addScore(500);
   await profile.wipe();
   assert.equal(storage.data.size, 0);
   await assert.rejects(profile.addScore(5));
   assert.equal(storage.data.size, 0);
-  assert.equal((await profile.open(undefined, A)).total, 0);
+  assert.equal((await profile.open(A)).total, 0);
 });
 
-/** A city with a stand-in Desk, and players joining it */
-function city(settings: Record<string, string>) {
+type Desks = { seats?: (room: string, seats: Seat[]) => Promise<void>; mayJoin?: (wallet: string) => Promise<any> };
+const day = T0 + 86_400_000;
+
+/** A city with a stand-in Desk, the real log-ins and profiles, and players joining it */
+function city(settings: Record<string, string> = ON, desk: Desks = {}) {
   const told: { room: string; seats: Seat[] }[] = [];
+  const asked: string[] = [];
+  /** The room's head count, each time it told the Lobby */
+  const heads: number[] = [];
   const profiles = new Map<string, any>();
-  const env = {
+  const logins = new Storage();
+  const env: any = {
     ...settings,
-    LOBBY: namespace(() => ({ report: async () => {} })),
-    DESK: namespace(() => ({ seats: async (room: string, seats: Seat[]) => void told.push({ room, seats }) })),
-    ACCOUNTS: namespace(() => ({ check: async (t: string) => t })),
+    LOBBY: namespace(() => ({ report: async (_: string, n: number) => void heads.push(n) })),
+    DESK: namespace(() => ({
+      seats: async (room: string, seats: Seat[]) => {
+        told.push({ room, seats });
+        await desk.seats?.(room, seats);
+      },
+      mayJoin: async (who: string) => {
+        asked.push(who);
+        return desk.mayJoin ? desk.mayJoin(who) : { ok: true };
+      },
+    })),
     PROFILES: namespace((k) => profiles.get(k) ?? (profiles.set(k, new Profile(context(new Storage()), {})), profiles.get(k))),
   };
+  const accounts = new Accounts(context(logins), env);
+  env.ACCOUNTS = namespace(() => accounts);
   const room = new Room({}, env);
-  const join = async (auth?: string) => {
-    const ws = { readyState: 1, sent: [] as any[], closed: null as number | null, send: (s: string) => ws.sent.push(JSON.parse(s)), close: (code: number) => (ws.closed = code) };
-    const player = await room.join(ws, { t: 'hello', v: PROTOCOL, token: 'g'.repeat(40), auth });
+  room.walls = { counters: [] };
+  /** A wallet logs in (again, with another `n`): its session token */
+  const login = (who: string, n = 0) => {
+    const token = createHash('sha256').update(`${who}${n}`).digest('hex');
+    logins.data.set(`session:${createHash('sha256').update(token).digest('hex')}`, { address: who, exp: T0 + 1e9 });
+    return token;
+  };
+  const socket = () => {
+    const ws = { readyState: 1, sent: [] as any[], closed: null as number | null, why: '', send: (s: string) => ws.sent.push(JSON.parse(s)), close: (code: number, why = '') => void ((ws.closed ??= code), (ws.why ||= why)) };
+    return ws;
+  };
+  const hello = async (auth: unknown, more = {}) => {
+    const ws = socket();
+    const player = await room.join(ws, { t: 'hello', v: PROTOCOL, auth, ...more });
     await settle();
     return { ws, player };
   };
-  return { room, told, join };
+  const join = (who: string) => hello(login(who));
+  const ask = (path: string, token: string) => accounts.fetch(new Request(`https://game.test${path}`, { method: path === '/auth/me' ? 'GET' : 'POST', headers: { Authorization: `Bearer ${token}` }, ...(path === '/auth/me' ? {} : { body: '{}' }) }));
+  const profile = (who: string) => env.PROFILES.get(key(who));
+  /** What this wallet's profile keeps */
+  const kept = (who: string) => profile(who).ctx.storage.data.size;
+  const empty = () => [...room.players.values()].forEach((p: any) => room.leave(p));
+  return { room, told, asked, heads, accounts, login, hello, join, ask, profile, kept, empty, socket };
 }
 
-test('a city tells the Desk who is in it, guests left out, and again every 20 seconds', async () => {
-  const { room, told, join } = city(ON);
-  const guest = await join();
-  assert.equal(told.length, 0);
+test('a city tells the Desk who is in it, and again every 20 seconds', async () => {
+  const { room, told, join } = city();
   const { player } = await join(A);
-  assert.equal(told.length, 1);
+  const other = await join(B);
+  assert.equal(told.length, 2);
   const [s] = told[0].seats;
   assert.deepEqual(told[0], { room: 'City 1', seats: [{ wallet: A, name: player.me.name, look: ['suit', 'trousers', 'dress', 'cap'], rank: 'rookie', score: 0, city: 'City 1', since: iso(T0) }] });
   assert.deepEqual(cleanSeat(s), s);
   player.owed = 12;
-  for (const p of [player, guest.player]) p.posAt = T0 + 20_000;
+  for (const p of [player, other.player]) p.posAt = T0 + 20_000;
   mock.timers.tick(20_000);
   await settle();
-  assert.equal(told.length, 2);
+  assert.equal(told.length, 3);
   // Leaving: their last score, then the city without them
   player.owed = 30;
   const before = told.at(-1)!.seats[0].score;
   room.leave(player);
   await settle();
   assert.equal(before, 12);
-  assert.deepEqual(told.slice(2).map((t) => t.seats.map((x) => x.score)), [[42], []]);
-  room.leave(guest.player);
+  assert.deepEqual(told.slice(3).map((t) => t.seats.map((x) => x.score)), [[42, 0], [0]]);
+  room.leave(other.player);
   await settle();
-  assert.equal(told.length, 4);
+  assert.deepEqual(told.at(-1)!.seats, []);
 });
 
-test('a city tells the Desk nothing with no settings', async () => {
-  const { room, told, join } = city({ ...ON, RECORDS_KEY: '' });
+test('points on their way to the profile count in the score a player leaves with, once', async () => {
+  const { room, told, join, profile } = city();
   const { player } = await join(A);
+  const p = profile(A);
+  const add = p.addScore.bind(p);
+  let arrive!: () => void;
+  const slow = new Promise<void>((r) => (arrive = r));
+  p.addScore = async (n: number) => (await slow, add(n));
+  player.owed = 30;
+  room.save(player);
+  player.owed = 5;
   room.leave(player);
   await settle();
-  assert.equal(told.length, 0);
+  assert.deepEqual(told.slice(1).map((t) => t.seats.map((x) => x.score)), [[35], []]);
+  arrive();
+  await settle();
+  assert.equal(player.saving, 0);
+  assert.equal(player.me.total, 35);
+  // A save that fails gives its points back to be tried again, and they still count once
+  const again = await join(B);
+  profile(B).addScore = async () => Promise.reject(new Error('down'));
+  again.player.owed = 7;
+  room.save(again.player);
+  await settle();
+  assert.deepEqual([again.player.owed, again.player.saving], [7, 0]);
+  room.leave(again.player);
+  await settle();
+  assert.equal(told.at(-2)!.seats[0].score, 7);
 });
 
-test('a city puts out who the Desk says, and only them', async () => {
-  const { room, join } = city(ON);
-  const [a, b] = [await join(A), await join(B)];
+test('a city’s reports reach the Desk in order, and one that hangs is given up after 10 seconds', async () => {
+  const held: (() => void)[] = [];
+  const { told, join, empty } = city(ON, { seats: () => new Promise((r) => held.push(r)) });
+  await join(A);
+  await join(B);
+  // (the second waits for the first)
+  assert.deepEqual(told.map((t) => t.seats.length), [1]);
+  held[0]();
+  await settle();
+  assert.deepEqual(told.map((t) => t.seats.length), [1, 2]);
+  await join(C);
+  assert.equal(told.length, 2);
+  mock.timers.tick(10_000);
+  await settle();
+  assert.deepEqual(told.map((t) => t.seats.length), [1, 2, 3]);
+  empty();
+});
+
+test('a city tells and asks the Desk nothing with no settings', async () => {
+  const { room, told, asked, join } = city({ ...ON, RECORDS_KEY: '' });
+  const { player } = await join(A);
+  assert.ok(player);
+  room.leave(player);
+  await settle();
+  assert.deepEqual([told, asked], [[], []]);
+});
+
+test('nobody gets into a city without a good log-in, and a city of guests says nothing', async () => {
+  const { room, told, asked, heads, login, hello } = city();
+  const old = login(A);
+  const expired = login(B);
+  mock.timers.tick(1e9 + 1);
+  for (const auth of [undefined, null, 7, '', 'x', 'f'.repeat(64), old, expired]) {
+    const { ws, player } = await hello(auth, { token: 'g'.repeat(40) });
+    assert.equal(player, null);
+    assert.equal(ws.closed, 4006);
+    assert.deepEqual(ws.sent, []);
+  }
+  assert.equal(room.players.size, 0);
+  // (the place the Lobby kept for each is given back)
+  assert.deepEqual(heads, Array(8).fill(0));
+  assert.deepEqual([told, asked], [[], []]);
+  // A tab from before says it's old, whatever it holds
+  const { ws } = await hello(undefined, { v: PROTOCOL - 1 });
+  assert.deepEqual(ws.sent, [{ t: 'error', m: 'Reload the page to get the latest version.' }]);
+  assert.equal(ws.closed, 4000);
+});
+
+test('a banned wallet is told and kept out; an unknown one plays', async () => {
+  const { room, asked, join, kept, empty } = city(ON, { mayJoin: async (who) => (who === A ? { ok: false, until: day, reason: 'cheating' } : { ok: true }) });
+  const a = await join(A);
+  assert.equal(a.player, null);
+  assert.deepEqual(a.ws.sent, [{ t: 'banned', until: day, why: 'cheating' }]);
+  assert.equal(a.ws.closed, 4007);
+  assert.equal(kept(A), 0);
+  assert.ok((await join(B)).player);
+  assert.equal(room.players.size, 1);
+  assert.deepEqual(asked, [A, B]);
+  empty();
+});
+
+test('with the Desk silent or broken, the bans a city has heard still hold and everyone else plays on', async () => {
+  for (const broken of [() => new Promise(() => {}), async () => Promise.reject(new Error('no Desk'))]) {
+    let down = false;
+    const day = Date.now() + 86_400_000;
+    const answers: Record<string, unknown> = { [A]: { ok: false, until: day, reason: 'cheating' } };
+    const c = city(ON, { mayJoin: (who) => (down ? broken() : Promise.resolve(answers[who] ?? { ok: true })) });
+    /** Joins, the clock on by the 3 seconds a join waits for the Desk */
+    const late = async (who: string) => {
+      const coming = c.join(who);
+      await settle();
+      mock.timers.tick(3000);
+      return coming;
+    };
+    assert.equal((await c.join(A)).player, null);
+    const b = await c.join(B);
+    down = true;
+    await c.room.orders({ out: [{ wallet: B, until: null, reason: 'harassment' }] });
+    assert.equal(b.ws.closed, 4007);
+    assert.deepEqual((await late(A)).ws.sent, [{ t: 'banned', until: day, why: 'cheating' }]);
+    assert.deepEqual((await late(B)).ws.sent, [{ t: 'banned', until: null, why: 'harassment' }]);
+    assert.ok((await late(C)).player);
+    // It ends by itself, and as soon as the Desk says so
+    c.empty();
+    mock.timers.setTime(day);
+    assert.ok((await late(A)).player);
+    down = false;
+    assert.ok((await c.join(B)).player);
+    down = true;
+    assert.ok((await late(B)).player);
+    c.empty();
+  }
+});
+
+test('a city puts out who the Desk says, and only them: a ban is said, a deleted record is a log-in that has ended', async () => {
+  const { room, join, empty } = city();
+  const [a, b, c] = [await join(A), await join(B), await join(C)];
   await room.orders({ out: [] });
-  assert.equal(room.players.size, 2);
-  await room.orders({ out: [{ wallet: A }] });
-  assert.equal(a.ws.closed, 4006);
-  assert.equal(b.ws.closed, null);
-  assert.ok(b.ws.sent.some((m) => m.t === 'leave' && m.id === a.player.id));
-  assert.ok(!JSON.stringify(b.ws.sent).includes(A));
-  room.leave(b.player);
+  assert.equal(room.players.size, 3);
+  await room.orders({ out: [{ wallet: A, until: day, reason: 'cheating' }, { wallet: B }] });
+  assert.deepEqual([a.ws.closed, b.ws.closed, c.ws.closed], [4007, 4006, null]);
+  assert.deepEqual(a.ws.sent.at(-1), { t: 'banned', until: day, why: 'cheating' });
+  assert.ok(!b.ws.sent.some((m) => m.t === 'banned'));
+  for (const gone of [a, b]) assert.ok(c.ws.sent.some((m) => m.t === 'leave' && m.id === gone.player.id));
+  assert.equal(room.players.size, 1);
+  empty();
+});
+
+test('a number in a city is never given out again', async () => {
+  const { room, join, empty } = city();
+  const a = await join(A);
+  const b = await join(B);
+  room.leave(a.player);
+  const c = await join(C);
+  // (the same wallet again is a new number too)
+  const b2 = await join(B);
+  assert.deepEqual([a, b, c, b2].map((x) => x.player.id), [1, 2, 3, 4]);
+  empty();
+  assert.equal((await join(A)).player.id, 5);
+  empty();
+});
+
+test('no player ever receives another’s wallet', async () => {
+  const { room, join, empty } = city(ON, { mayJoin: async (who) => (who === C ? { ok: false, until: null, reason: 'cheating' } : { ok: true }) });
+  const a = await join(A);
+  const b = await join(B);
+  const c = await join(C);
+  for (const m of [{ t: 'rename' }, { t: 'skin', skin: 'olive' }, { t: 'look', look: {} }, { t: 'veh', v: { k: 'car', id: 'hatch', p: 'red' } }, { t: 'emote', e: 'wave' }, { t: 'say', i: 0 }, { t: 'equip', w: 'rifle' }]) room.onMessage(a.player, m);
+  a.player.owed = 1e6;
+  room.save(a.player);
+  await settle();
+  a.player.posAt = b.player.posAt = Date.now();
+  room.snapshot(Date.now());
+  await room.orders({ out: [{ wallet: A, until: day, reason: 'cheating' }] });
+  const fields = ['id', 'name', 'look', 'skin', 'rank', 'weapon', 'veh'];
+  const infos = [...a.ws.sent, ...b.ws.sent].flatMap((m) => (m.t === 'welcome' ? m.players : m.t === 'join' || m.t === 'info' ? [m.p] : []));
+  assert.ok(['welcome', 'info', 'leave', 'snap'].every((t) => b.ws.sent.some((m) => m.t === t)) && a.ws.sent.some((m) => m.t === 'join'));
+  for (const i of infos) assert.deepEqual(Object.keys(i), fields);
+  const wallets = [A, B, C];
+  for (const [i, x] of [a, b, c].entries()) {
+    const text = JSON.stringify([x.ws.sent, x.ws.why]);
+    for (const w of wallets) if (w !== wallets[i]) assert.ok(!text.includes(w), `${i} received ${w}`);
+  }
+  empty();
+});
+
+/** What deleting a player's record does, here all at once: the log-ins, then the profile (desk.ts `act()`) */
+const erased = async (c: ReturnType<typeof city>, who: string) => {
+  await c.accounts.forget(who);
+  await c.profile(who).wipe();
+};
+/** Each way in that opens a profile; true if it was let in */
+const ways: Record<string, (c: ReturnType<typeof city>, token: string) => Promise<boolean>> = {
+  join: async (c, token) => !!(await c.hello(token)).player,
+  me: async (c, token) => (await c.ask('/auth/me', token)).status === 200,
+  rename: async (c, token) => (await c.ask('/auth/rename', token)).status === 200,
+};
+/** The next open of this wallet's profile waits until `meanwhile` is done */
+function slowOpen(c: ReturnType<typeof city>, who: string, meanwhile: () => Promise<unknown>) {
+  const p = c.profile(who);
+  const open = p.open.bind(p);
+  p.open = async (...a: unknown[]) => {
+    p.open = open;
+    await meanwhile();
+    return open(...a);
+  };
+}
+
+test('a record deleted between the log-in’s check and the profile opening stays deleted', async () => {
+  for (const [name, way] of Object.entries(ways)) {
+    const c = city();
+    const token = c.login(A);
+    slowOpen(c, A, () => erased(c, A));
+    assert.equal(await way(c, token), false, name);
+    assert.equal(c.kept(A), 0, name);
+    assert.equal(c.room.players.size, 0, name);
+    c.empty();
+  }
+  const c = city();
+  slowOpen(c, A, () => erased(c, A));
+  assert.equal((await c.join(A)).ws.closed, 4006);
+});
+
+test('... but the fresh profile of a new log-in made meanwhile isn’t touched', async () => {
+  for (const [name, way] of Object.entries(ways)) {
+    const c = city();
+    const token = c.login(A);
+    slowOpen(c, A, async () => {
+      await erased(c, A);
+      c.login(A, 1);
+    });
+    assert.equal(await way(c, token), false, name);
+    assert.equal(c.kept(A), 1, name);
+    c.empty();
+  }
+});
+
+test('logging out while a city is opening keeps the profile, whatever it holds', async () => {
+  for (const [name, way] of Object.entries(ways)) {
+    const c = city();
+    await c.profile(A).open(A);
+    await c.profile(A).addScore(900);
+    mock.timers.tick(3_600_000);
+    const token = c.login(A);
+    slowOpen(c, A, () => c.ask('/auth/logout', token));
+    assert.equal(await way(c, token), false, name);
+    assert.equal((await c.profile(A).open(A)).total, 900, name);
+    c.empty();
+  }
+});
+
+test('a join that breaks part way is closed, for the browser to try again', async () => {
+  const c = city();
+  c.profile(A).open = async () => Promise.reject(new Error('no profile'));
+  const { ws, player } = await c.join(A);
+  assert.equal(player, null);
+  assert.equal(ws.closed, 1011);
+  assert.ok(!ws.why.includes(A));
 });

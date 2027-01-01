@@ -11,7 +11,8 @@
  * - The city's Online / Offline switch (online.ts) decides: while it's on
  *   Online you're connected whenever you walk (stop walking and you leave;
  *   walk again and you rejoin). Go online / Leave in the Online panel flip
- *   the same switch.
+ *   the same switch, which takes a wallet log-in to be on. Turned away (a ban,
+ *   a log-in that has ended), you stay in your city, offline, and it says why.
  *
  * Only built when the site has a server address (PUBLIC_GAME_SERVER).
  */
@@ -52,8 +53,10 @@ export interface MultiplayerDeps {
   setSwitch(online: boolean): void;
   /** Connection, room or player count changed (the switch's status) */
   changed(s: { state: NetState; room: string; players: number }): void;
-  /** Logged in with a wallet (account.ts): its session token, sent when joining so the wallet's profile opens */
-  account: { readonly token: string | null; subscribe(f: () => void): void; profileChanged(p: OwnProfile): void };
+  /** The server turned this player away: the switch goes offline and says why (online.ts) */
+  refuse(why: string): void;
+  /** Logged in with a wallet (account.ts): its session token, sent when joining so the wallet's profile opens; `expired`: the server doesn't know it any more */
+  account: { readonly token: string | null; subscribe(f: () => void): void; expired(): void; profileChanged(p: OwnProfile): void };
 }
 
 export function createMultiplayer(d: MultiplayerDeps) {
@@ -151,9 +154,14 @@ export function createMultiplayer(d: MultiplayerDeps) {
   }
 
   /* ----- From the server ----- */
-  net.onState((s, detail) => {
+  net.onState((s, detail, code) => {
     if (s !== 'online') goOffline();
     paintState(s, detail);
+    // No good log-in (4006) or banned (4007): offline, with the reason left in the panel
+    if (code !== 4006 && code !== 4007) return;
+    enabled = false;
+    d.refuse(detail!);
+    if (code === 4006) d.account.expired();
   });
   net.onMessage((m: ServerMsg) => {
     switch (m.t) {
@@ -213,16 +221,16 @@ export function createMultiplayer(d: MultiplayerDeps) {
   profile.onRename(() => online() && net.send({ t: 'rename' }));
 
   /* ----- Buttons ----- */
-  const connect = () => net.connect({ total: Math.floor(combat.lifetime), skin: combat.skin });
+  const connect = () => net.connect();
   const idle = () => net.state === 'off' || net.state === 'full' || net.state === 'error';
-  // Logged in or out while in a city: rejoin, so the right profile (wallet or guest) opens
+  // Logged in with another wallet while in a city: rejoin, so its own profile opens. Logged out: that's offline
   let token = d.account.token;
   d.account.subscribe(() => {
     if (d.account.token === token) return;
     token = d.account.token;
     if (idle()) return;
     net.disconnect();
-    if (enabled && walk.active) connect();
+    if (enabled && token && walk.active) connect();
   });
   joinBtn.addEventListener('click', () => {
     if (!idle()) d.setSwitch(false);
@@ -296,9 +304,11 @@ export function createMultiplayer(d: MultiplayerDeps) {
     },
     /** The Online / Offline switch moved */
     setEnabled(on: boolean) {
+      const was = enabled;
       enabled = on;
       if (on && walk.active && idle()) connect();
-      else if (!on && net.state !== 'off') net.disconnect();
+      // (turned away: it's disconnected already, and the panel says why)
+      else if (!on && was && net.state !== 'off') net.disconnect();
     },
     update(dt: number, t: number) {
       remotes.update(dt, t);

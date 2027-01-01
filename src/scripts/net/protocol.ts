@@ -11,7 +11,7 @@ import { CEILING } from '../city3d/flight-sim';
 import type { Look, PublicProfile, SkinId } from './profile-data';
 import type { EmoteId } from './chat';
 
-export const PROTOCOL = 5;
+export const PROTOCOL = 6;
 export const ROOM_SIZE = 16;
 /** How often a browser sends its controls, and how often the room sends positions */
 export const INPUT_HZ = 20;
@@ -127,8 +127,8 @@ export const v3 = (v: { x: number; y: number; z: number }): V3 => [r2(v.x), r2(v
 /* ---------- Browser to server ---------- */
 
 export type ClientMsg =
-  /** First message: the browser's secret guest token (only its hash is stored), and the wallet login's session token if logged in */
-  | { t: 'hello'; v: number; token: string; auth?: string; local?: { total: number; skin: SkinId } }
+  /** First message: the wallet log-in's session token (account.ts). Without a good one there's no getting in */
+  | { t: 'hello'; v: number; auth?: string }
   /** Controls, ~20 a second: position, facing, camera pitch, speed, flags (with the mode), and the shot ray */
   | { t: 'in'; p: V3; f: number; k: number; s: number; fl: number; o: V3; d: V3; pt: number }
   /**
@@ -157,7 +157,7 @@ export type ClientMsg =
   /** What you're in now (null: on foot): your car, bike, kart, aircraft or the hire boat */
   | { t: 'veh'; v: Vehicle | null }
   | { t: 'skin'; skin: SkinId }
-  /** Pick a new guest name */
+  /** Pick a new player name */
   | { t: 'rename' }
   | { t: 'ping'; c: number };
 
@@ -174,7 +174,7 @@ export interface PlayerInfo {
   /** What they're in (their car, bike, kart, aircraft or the hire boat), if anything */
   veh?: Vehicle | null;
 }
-/** `wallet`: logged in with this wallet (wallet profiles only); `since`: when the profile was made (ms) */
+/** `wallet`: the wallet they're logged in with (their own: nobody is sent anybody else's); `since`: when the profile was made (ms) */
 export type OwnProfile = PublicProfile & { rank: string; wallet?: string; since?: number };
 
 /** id, x, y, z, facing, camera pitch, speed, flags */
@@ -219,5 +219,7 @@ export type ServerMsg =
   /** The server moved you back (you went somewhere impossible) */
   | { t: 'fix'; p: V3 }
   | { t: 'full' }
+  /** You can't play online until then (ms; null: with this wallet at all), and why (client.ts `bannedLine()`) */
+  | { t: 'banned'; until: number | null; why: string }
   | { t: 'error'; m: string }
   | { t: 'pong'; c: number };

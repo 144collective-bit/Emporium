@@ -10,8 +10,9 @@
  * - Sends everyone's positions 15 times a second, combat events as they
  *   happen, emotes and fixed phrases (rate-limited; nothing typed).
  * - Saves points to each player's Profile every few seconds.
- * - Tells the Desk (desk.ts) who is here, those logged in with a wallet, and
- *   puts out whoever it says to.
+ * - Lets in only players logged in with a wallet, and not those the Desk
+ *   (desk.ts) says are banned; tells it who is here, and puts out whoever it
+ *   says to. Nobody is ever sent anybody else's wallet.
  *
  * Players who stop sending controls (not walking, tab hidden) drop out of the
  * snapshots after 3 s and come back wherever they reappear; after 90 s silent
@@ -53,8 +54,10 @@ import {
 import { deskLink, lookWords, type Orders, type Seat } from './desk-rules';
 import type { Env } from './index';
 import type { Profile } from './profile';
-import { guestKey, walletKey } from './keys';
+import type { MayJoin } from './desk';
+import { walletKey } from './keys';
 import { walls, type Walls } from './walls';
+import { within } from './within';
 
 const LOOP_HZ = 30;
 /** Silent this long: left out of snapshots, and free to reappear anywhere */
@@ -64,6 +67,10 @@ const INPUT_STALE = 250;
 const IDLE_KICK = 90_000;
 /** The Desk takes a room silent for 60 s as empty */
 const TELL_EVERY = 20_000;
+/** How long telling the Desk may take, before the next telling goes without it */
+const TELL_LIMIT = 10_000;
+/** How long a join waits for the Desk, which itself waits 2 seconds at most for the records */
+const ASK_LIMIT = 3000;
 /** Fists: a punch or a kick of the fight's moves (not the dodge), and the shortest gap between two (ms: a jab's start-up and active frames) */
 const isStrike = (m: unknown): m is MoveId => typeof m === 'string' && m in MOVES && MOVES[m as MoveId].kind !== 'dodge';
 const MELEE_GAP = ((MOVES.jab.startup + MOVES.jab.active) * 1000) / 60;
@@ -71,10 +78,10 @@ const MELEE_GAP = ((MOVES.jab.startup + MOVES.jab.active) * 1000) / 60;
 interface Player {
   id: number;
   ws: WebSocket;
-  /** Hash of the guest token */
+  /** Hash of the wallet: where their profile lives */
   key: string;
-  /** The wallet they're logged in with, never sent to anyone else; null for a guest */
-  wallet: string | null;
+  /** The wallet they're logged in with, never sent to anyone else */
+  wallet: string;
   profile: DurableObjectStub<Profile>;
   me: OwnProfile;
   pos: THREE.Vector3;
@@ -84,8 +91,9 @@ interface Player {
   flags: number;
   posAt: number;
   joinedAt: number;
-  /** Points earned but not saved yet */
+  /** Points earned but not saved yet, and those on their way to the profile */
   owed: number;
+  saving: number;
   next: Record<string, number>;
   /** The latest request that came in too soon, applied when its window ends */
   later: Record<string, () => void>;
@@ -114,6 +122,10 @@ const triple = (v: unknown): v is [number, number, number] => Array.isArray(v) &
 export class Room extends DurableObject<Env> {
   private name = 'City 1';
   private players = new Map<number, Player>();
+  /** The last number given out. They only go up, so that a number means one player for as long as the city is open */
+  private lastId = 0;
+  /** The bans this city has heard of, for when the Desk doesn't answer */
+  private banned = new Map<string, { until: number | null; reason: string }>();
   /** The city's walls and the gun stores' counters, loaded before anyone connects (walls.ts) */
   private walls!: Walls;
   private sim = createSim({ ground: GROUND, rayWorld: (from, dir, max) => this.walls.ray(from, dir, max) });
@@ -121,9 +133,8 @@ export class Room extends DurableObject<Env> {
   private last = 0;
   private frame = 0;
   private flushAt = 0;
-  /** When the Desk was last told who is here, whether that was anybody, and the telling itself (in order) */
+  /** When the Desk was last told who is here, and the telling itself (in order) */
   private toldAt = 0;
-  private toldAny = false;
   private telling: Promise<unknown> = Promise.resolve();
   private origin = new THREE.Vector3();
   private dir = new THREE.Vector3();
@@ -165,27 +176,38 @@ export class Room extends DurableObject<Env> {
     return { id: p.id, name: p.me.name, look: p.me.look, skin: p.me.skin, rank: p.me.rank, weapon, veh: p.veh };
   }
 
+  /** Lets somebody in, or closes their connection and gives back the place the Lobby kept for them */
   private async join(ws: WebSocket, msg: Extract<ClientMsg, { t: 'hello' }>): Promise<Player | null> {
+    const p = await this.enter(ws, msg).catch(() => {
+      console.warn('room: a join failed');
+      ws.close(1011, 'Try again');
+      return null;
+    });
+    if (!p) this.report();
+    return p;
+  }
+
+  private async enter(ws: WebSocket, msg: Extract<ClientMsg, { t: 'hello' }>): Promise<Player | null> {
     if (msg.v !== PROTOCOL) {
       send(ws, { t: 'error', m: 'Reload the page to get the latest version.' });
       ws.close(4000, 'Old version');
       return null;
     }
-    if (typeof msg.token !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(msg.token)) {
-      ws.close(4004, 'Bad token');
-      return null;
-    }
-    // Logged in with a wallet: that wallet's profile; otherwise this browser's guest profile
-    const wallet = msg.auth ? ((await this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName('main')).check(msg.auth)) as string | null) : null;
-    const key = wallet ? await walletKey(wallet) : await guestKey(msg.token);
-    if (!this.makeRoom(ws, key)) return null;
+    const accounts = this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName('main'));
+    const wallet = (await accounts.check(msg.auth)) as string | null;
+    if (!wallet) return this.loginOver(ws);
+    const may = await this.mayJoin(wallet);
+    if (!may.ok) return this.ban(ws, may.until, may.reason);
+    const key = await walletKey(wallet);
+    if (ws.readyState !== 1 || !this.makeRoom(ws, key)) return null;
     const profile = this.env.PROFILES.get(this.env.PROFILES.idFromName(key));
-    const me = (await (wallet ? profile.open(undefined, wallet) : profile.open(msg.local))) as OwnProfile;
+    const me = (await profile.open(wallet)) as OwnProfile;
+    // The log-in may have ended while the profile loaded
+    if (!(await accounts.still(msg.auth, wallet))) return this.loginOver(ws);
     if (ws.readyState !== 1) return null;
-    // Checked again: someone (or this same person in another tab) may have joined while the profile loaded
+    // Checked again: someone (or this same person in another tab) may have joined meanwhile
     if (!this.makeRoom(ws, key)) return null;
-    let id = 1;
-    while (this.players.has(id)) id++;
+    const id = ++this.lastId;
     const now = Date.now();
     const p: Player = {
       id,
@@ -202,6 +224,7 @@ export class Room extends DurableObject<Env> {
       posAt: 0,
       joinedAt: now,
       owed: 0,
+      saving: 0,
       next: {},
       later: {},
       msgs: 0,
@@ -216,9 +239,38 @@ export class Room extends DurableObject<Env> {
     send(ws, { t: 'welcome', you: id, room: this.name, profile: me, players: [...this.players.values()].filter((o) => o !== p).map((o) => this.info(o)), pt: this.sim.poseNow });
     this.broadcast({ t: 'join', p: this.info(p) }, id);
     this.report();
-    if (wallet) this.tellDesk();
+    this.tellDesk();
     this.start();
     return p;
+  }
+
+  /** No log-in, or one that has ended: they log in (again) first */
+  private loginOver(ws: WebSocket) {
+    ws.close(4006, 'Log in');
+    return null;
+  }
+  /** A banned player is told until when and why, and goes. Their browser doesn't come straight back (net/client.ts) */
+  private ban(ws: WebSocket, until: number | null, why: string) {
+    send(ws, { t: 'banned', until, why });
+    ws.close(4007, 'Banned');
+    return null;
+  }
+
+  /**
+   * Whether a wallet may play. If the Desk doesn't answer in time, or at all, the bans this city has heard of hold
+   * and everyone else plays on: one it hadn't heard of is put out once the Desk is back (`orders()`).
+   */
+  private async mayJoin(wallet: string): Promise<MayJoin> {
+    if (!deskLink(this.env)) return { ok: true };
+    try {
+      const may = await within(ASK_LIMIT, this.env.DESK.get(this.env.DESK.idFromName('main')).mayJoin(wallet) as Promise<MayJoin>);
+      if (may.ok) this.banned.delete(wallet);
+      else this.banned.set(wallet, { until: may.until, reason: may.reason });
+      return may;
+    } catch {
+      const ban = this.banned.get(wallet);
+      return ban && (ban.until ?? Infinity) > Date.now() ? { ok: false, ...ban } : { ok: true };
+    }
   }
 
   /** The same person joining again (a second tab, a reconnect): the old connection goes. False if the room is full. */
@@ -237,9 +289,9 @@ export class Room extends DurableObject<Env> {
   private leave(p: Player) {
     if (this.players.get(p.id) !== p) return;
     // Once more with them, for the score they leave with
-    if (p.wallet) this.tellDesk();
+    this.tellDesk();
     this.players.delete(p.id);
-    if (p.wallet) this.tellDesk();
+    this.tellDesk();
     this.sim.removePlayer(String(p.id));
     this.broadcast({ t: 'leave', id: p.id });
     this.save(p);
@@ -256,23 +308,30 @@ export class Room extends DurableObject<Env> {
       .catch(() => {});
   }
 
-  /** Tells the Desk who is here. Guests have no record, so a city of guests says nothing */
+  /** Tells the Desk who is here. Nobody waits for it, and a telling that hangs holds up the next for 10 seconds at most */
   private tellDesk() {
     if (!deskLink(this.env)) return;
-    const seats = [...this.players.values()].flatMap((p): Seat[] =>
-      p.wallet ? [{ wallet: p.wallet, name: p.me.name, look: lookWords(p.me.look), rank: p.me.rank, score: Math.floor(p.me.total + p.owed), city: this.name, since: new Date(p.joinedAt).toISOString() }] : []
-    );
+    const seats = [...this.players.values()].map((p): Seat => ({
+      wallet: p.wallet,
+      name: p.me.name,
+      look: lookWords(p.me.look),
+      rank: p.me.rank,
+      score: Math.floor(p.me.total + p.owed + p.saving),
+      city: this.name,
+      since: new Date(p.joinedAt).toISOString(),
+    }));
     this.toldAt = Date.now();
-    if (!seats.length && !this.toldAny) return;
-    this.toldAny = seats.length > 0;
-    this.telling = this.telling.then(() => this.env.DESK.get(this.env.DESK.idFromName('main')).seats(this.name, seats)).catch(() => {});
+    this.telling = this.telling.then(() => within(TELL_LIMIT, this.env.DESK.get(this.env.DESK.idFromName('main')).seats(this.name, seats))).catch(() => {});
   }
 
-  /** From the Desk, after each exchange: these players' time in the city is over */
+  /** From the Desk, after each exchange: these players' time in the city is over. With a reason it's a ban; with none their record was deleted, and their log-in with it */
   async orders({ out }: Orders) {
+    for (const o of out) if (o.reason !== undefined) this.banned.set(o.wallet, { until: o.until ?? null, reason: o.reason });
     for (const p of [...this.players.values()]) {
-      if (!out.some((o) => o.wallet === p.wallet)) continue;
-      p.ws.close(4006, 'Put out');
+      const o = out.find((x) => x.wallet === p.wallet);
+      if (!o) continue;
+      if (o.reason === undefined) this.loginOver(p.ws);
+      else this.ban(p.ws, o.until ?? null, o.reason);
       this.leave(p);
     }
   }
@@ -488,7 +547,6 @@ export class Room extends DurableObject<Env> {
     }
     if (out.length) this.broadcastRaw(JSON.stringify({ t: 'ev', e: out }));
     if (++this.frame % (LOOP_HZ / SNAP_HZ) === 0) this.snapshot(now);
-    // (before the points are saved: on their way they're in neither count)
     if (now - this.toldAt >= TELL_EVERY) this.tellDesk();
     if (now - this.flushAt > 5000) {
       this.flushAt = now;
@@ -555,14 +613,19 @@ export class Room extends DurableObject<Env> {
     if (p.owed <= 0) return;
     const n = p.owed;
     p.owed = 0;
+    p.saving += n;
     (p.profile.addScore(n) as Promise<OwnProfile>)
       .then((me) => {
         const ranked = me.rank !== p.me.rank;
+        p.saving -= n;
         p.me = me;
         send(p.ws, { t: 'you', profile: me });
         if (ranked) this.broadcast({ t: 'info', p: this.info(p) }, p.id);
       })
-      .catch(() => (p.owed += n));
+      .catch(() => {
+        p.saving -= n;
+        p.owed += n;
+      });
   }
 
   private broadcast(msg: ServerMsg, except = 0) {

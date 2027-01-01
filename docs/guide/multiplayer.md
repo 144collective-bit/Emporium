@@ -33,11 +33,21 @@ keep it up to date when what it describes changes.
   foot. Gearing up works at either gun store's counter (the Armoury's
   `RACK`, Trench Arms' `ARMS.counter`), and `equip` / `swap` carry the
   mods on your guns (`cleanMods()`: the save is the browser's).
+- **Playing online takes a wallet log-in** (the owner's call, 2027-01): a guest plays offline. The room refuses a
+  `hello` without a good one (close code 4006, "Log in to play online": the browser forgets the log-in), then asks
+  the Desk whether the wallet may play. A banned one gets `{ t: 'banned', until, why }` and close code 4007, when
+  joining or when put out of a city; its player stays in their own city, offline, and reads `bannedLine()`
+  (`client.ts`: until when in their own time, and why if the reason is a known one). Both codes are in `client.ts`'s
+  `STOP`, so the browser doesn't come straight back; pressing Online tries again. If the Desk doesn't answer, the
+  bans the room has heard of hold and everyone else plays on (`server/README.md`, "Records").
+  **No player is ever sent another's wallet**: `PlayerInfo` has none, and no error or close reason names one
+  (`tests/desk.test.ts` reads every message). A player's number in a room is never given out again while the city
+  is open.
 - **What others see** (the plan's "Testing on workers.dev" step 2): other
   players in their vehicles. What you're in goes to the room as a `veh`
   message (protocol.ts `Vehicle`: kind, model, paint; `cleanVehicle()` on
   the server, the ids from `vehicleids.ts`, DOM-free; `PlayerInfo.veh`;
-  `PROTOCOL` 5), and in a vehicle the controls carry its place and heading
+  since `PROTOCOL` 5), and in a vehicle the controls carry its place and heading
   (`walk.netState()`, `vehFace()` / `faceYaw()`, an aircraft's height and
   `FLAG.gear`). `remoteveh.ts` draws it from their snapshots: the car
   steering and braking, the bike leaning with its rider, the kart with its
@@ -60,7 +70,7 @@ keep it up to date when what it describes changes.
 - **The Desk** (`server/src/desk.ts`, its rules in `desk-rules.ts`, DOM-free
   and with no Cloudflare imports; `tests/desk.test.ts`, with the server's
   objects run in Node by `tests/serverkit.ts`): one for the whole game. About
-  every 30 seconds while anybody logged in is online it exchanges records with
+  every 30 seconds while anybody is online it exchanges records with
   a database: who is online and who left, for the bans in force and the
   records to wipe. Off while any of `RECORDS_URL`, `RECORDS_PUBLIC_KEY` (both
   empty in `wrangler.jsonc` for now) and the secret `RECORDS_KEY` is missing.
@@ -96,15 +106,16 @@ keep it up to date when what it describes changes.
   and the server's data file, which isn't there in a fresh copy.
   `src/scripts/net/protocol.ts` is the wire format; bump `PROTOCOL` when it
   changes incompatibly.
-- Nothing typed by players ever shows: guest names come from the word lists
+- Nothing typed by players ever shows: player names come from the word lists
   and emotes / phrases from the fixed lists in `chat.ts` (`src/scripts/net/`). Review any
   new words or phrases for the content rules below (no token details, no
   financial talk). The server re-checks every value players send.
 - Player profiles: player name (from the word lists, reroll), wardrobe look,
   rifle finish, lifetime score and rank, stored on the server against a hash
-  of the browser's guest token (`degen-city-player-v1`), or of the wallet
-  address once logged in (`server/src/keys.ts`). Offline, the Profile panel
-  keeps the look and finish in the browser.
+  of the wallet's address (`server/src/keys.ts`). Offline, the Profile panel
+  keeps the look and finish in the browser. (Guests had profiles too, against
+  a token in `degen-city-player-v1`, until online took a wallet: nothing reads
+  that key any more.)
 - **Log in with a wallet** (`account.ts`, `account-ui.ts`; server
   `server/src/accounts.ts`, the `Accounts` Durable Object, `/auth/*`): the
   wallet signs `signInMessage()` with a one-time nonce (personal_sign, no
@@ -120,16 +131,26 @@ keep it up to date when what it describes changes.
   made with the page (`CityMap.astro`), not with the 3D city, so they work
   before 3D has loaded; `bootCity()` gets them and fills
   in their `hooks` (Online switch, rename). The card shows:
-  player name, rank, lifetime score, the wallet (short) and network, and the
-  with New name and Log out. Only the visitor sees their own address; other
-  players only see the player name. Logging in needs the city Online.
+  player name, rank, lifetime score, the wallet (short) and network, with
+  New name and Log out. Only the visitor sees their own address; other
+  players only see the player name. Logging in works with the city offline too
+  (it's the way online), and the log-in card says what is kept: "Your wallet
+  address and play record are kept to run the online city." Logged in but
+  offline, the card offers Go online, and says why if the server turned them
+  away.
 - The site only shows the Online pill and the Online / Offline switch when
   built with `PUBLIC_GAME_SERVER` (set by the Worker's build). Only pages in
   `ALLOWED_ORIGINS`
   (`server/wrangler.jsonc`) can connect.
 - **The Online / Offline switch** (`online.ts`, `[data-online-switch]` in the
   mode header, remembered as `degen-city-online-v1`, online by default) is
-  one choice for the whole city. Online: walking joins the shared city
+  one choice for the whole city, and being online takes that choice and a
+  wallet log-in (`onlineNow()`). Without a log-in the city starts offline and
+  says nothing; pressing Online (or Multiplayer on the start menu, or Go
+  online) opens the log-in card, and logging in goes online. Logging out goes
+  offline; neither changes the saved choice, so whoever chose Offline stays
+  offline after logging in. Turned away by the server, the city goes offline
+  and says why (`refuse()`), until Online is pressed again or the next visit. Online: walking joins the shared city
   (`multiplayer.ts` connects only while walking). Offline: solo walking, and
   nothing calls the game server. Go online / Leave in the Online pill flip the same switch. Its
   dot: grey off, cyan ready, yellow joining, green in a city, red full or

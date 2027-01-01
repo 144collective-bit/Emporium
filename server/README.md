@@ -9,9 +9,9 @@ bought with Dorras in the city's own game, in the browser.) The same Worker also
 | --- | --- |
 | `src/index.ts` | The Worker: `/health`, and `/play` (WebSocket) which asks the Lobby for a city and hands the connection to it. Only pages in `ALLOWED_ORIGINS` (wrangler.jsonc) can connect. |
 | `src/lobby.ts` | One for the whole game: picks a city with a free spot (16 players each; "City 2" opens when "City 1" is full). |
-| `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. |
+| `src/room.ts` | One per city, for players logged in with a wallet: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. |
 | `src/walls.ts` | The city's walls, ground and gun counters for the rooms, loaded when a city opens. See "The city's data" below. |
-| `src/profile.ts` | One per player: player name, wardrobe look, rifle finish, lifetime score (rank comes from the score). Addressed by a hash of the browser's secret guest token, or of the wallet address once logged in (`src/keys.ts`). |
+| `src/profile.ts` | One per player: player name, wardrobe look, rifle finish, lifetime score (rank comes from the score). Addressed by a hash of the wallet's address (`src/keys.ts`). |
 | `src/accounts.ts` | One for the game: logging in with a wallet (`/auth/nonce`, `/auth/session`, `/auth/me`, `/auth/rename`, `/auth/logout`). The wallet signs a one-time message (no gas); the session token (30 days, only its hash stored) opens the wallet's profile in the rooms. |
 | `src/desk.ts` | One for the game: the Desk, the only part that talks to the game's records (a database). See "Records" below. Its rules are in `src/desk-rules.ts` (no Cloudflare imports; `tests/desk.test.ts`). |
 
@@ -49,10 +49,11 @@ Players logged in with a wallet have a record in a database, kept up to date by 
 | `RECORDS_PUBLIC_KEY` | `vars` in `wrangler.jsonc` | Its public key, which opens nothing by itself |
 | `RECORDS_KEY` | a secret: `npx wrangler secret put RECORDS_KEY` | The game server's own key. Never in code, a commit or a log |
 
-With any one missing or empty there are no records and no bans, and online play works as it does without them.
+With any one missing or empty there are no records and no bans; online play still takes a wallet log-in.
 
-- Each room tells the Desk who is in it when somebody logged in joins or leaves, and every 20 seconds. A room
-  silent for 60 seconds counts as empty. Guests have no record and are never mentioned.
+- Each room tells the Desk who is in it when somebody joins or leaves, and every 20 seconds. A room silent for 60
+  seconds counts as empty. Nobody waits for the telling, and one that hangs is given up after 10 seconds. The score
+  told counts the points still on their way to the profile.
 - While anyone is online, the Desk makes one exchange every 30 seconds (`game_sync`): who is online, who has left
   and which wipes are done, for the bans in force and the records to wipe. With nobody online and nothing waiting
   its timer is off.
@@ -63,10 +64,18 @@ With any one missing or empty there are no records and no bans, and online play 
 - If the database is down, the last bans hold and everybody else plays on. It tries again after 30, 60, 120, then
   every 300 seconds. A request is given up after 10 seconds. An answer that isn't the expected shape changes nothing.
 - `mayJoin(wallet)` says whether a wallet may play, refreshing a copy of the bans over 30 seconds old first (2
-  seconds at most). The rooms don't ask it yet. A banned player already in a city is put out (close code 4006)
-  after the next exchange.
+  seconds at most). A room asks it before it lets anyone in. A banned player is told until when and why (`banned`)
+  and the connection closes with 4007; one already in a city is put out the same way after the next exchange, so
+  within about 30 seconds (up to five minutes while the database is failing).
+- **If the Desk itself doesn't answer** a room within 3 seconds, or fails, the bans that room has already heard of
+  hold (kept in its memory while the city is open) and everyone else plays on. Somebody banned whom the room hadn't
+  heard of gets in, and is put out once the Desk is back.
 - A wipe ends the wallet's log-ins (`Accounts.forget()`), puts it out of every city, then deletes its profile
-  (`Profile.wipe()`). Only when all three have worked is it acknowledged. Logging in again starts a new record.
+  (`Profile.wipe()`). Only when all three have worked is it acknowledged. Logging in again starts a new record. The
+  room closes with 4006 (log in), as it does for a join with no good log-in.
+- A log-in is checked again once its profile is open (`Accounts.still()`), as a wipe may fall in between: the
+  profile made by that is taken away again (`Profile.unmake()`), unless the wallet has logged in afresh. One older
+  than a minute stays: that was only a log-out.
 - Failures are logged by their kind only ("timed out", "refused (401)"): never a wallet, a name, a key or an answer.
 
 ## Deploying from GitHub through Cloudflare (Workers Builds)

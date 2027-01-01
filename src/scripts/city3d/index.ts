@@ -1187,7 +1187,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // the flag is fixed at build time, so these imports fall out of the production bundle
   const server = import.meta.env.PUBLIC_GAME_SERVER as string | undefined;
   const net = server ? await Promise.all([import('./multiplayer'), import('./online')]) : null;
-  const onlineSwitch = net ? net[1].createOnlineSwitch(root) : null;
+  // (online takes a wallet log-in: the switch opens its card. Turned away, it says why under the header, clear of a phone's controls)
+  const onlineSwitch = net ? net[1].createOnlineSwitch(root, wallet!.account, () => wallet!.ui.open(), (why) => game.toast(why, 9000)) : null;
   // Logging in with a wallet (account.ts): the player's online profile
   const account = wallet?.account ?? null;
   const canvas = renderer.domElement;
@@ -1914,6 +1915,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
           enabled: onlineSwitch.on,
           setSwitch: (on) => onlineSwitch.set(on),
           changed: (s) => onlineSwitch.status(s),
+          refuse: (why) => onlineSwitch.refuse(why),
           account: account!,
         })
       : null;
@@ -1922,6 +1924,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     Object.assign(wallet.hooks, {
       online: () => onlineSwitch.on,
       goOnline: () => onlineSwitch.set(true),
+      refused: () => onlineSwitch.refused,
       rename: () => (mp?.rename() ? undefined : account.rename()),
       opened: () => walking && walk.releaseMouse(),
     } satisfies AccountHooks);

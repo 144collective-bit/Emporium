@@ -436,6 +436,3 @@ export interface PublicProfile {
   /** The gun picked last time at the store (unlocked by lifetime score) */
   weapon: WeaponId;
 }
-
-/** A browser's own lifetime score counts once, up to this, when its first profile is made */
-export const IMPORT_CAP = 5000;

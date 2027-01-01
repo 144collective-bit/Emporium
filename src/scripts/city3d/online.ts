@@ -5,19 +5,33 @@
  * - Online: walking joins the shared city (multiplayer.ts).
  * - Offline: solo walking. Nothing talks to the game server.
  *
- * The choice is remembered in this browser (degen-city-online-v1).
+ * Online takes a wallet log-in (account.ts): without one the city is offline
+ * whatever was chosen, and choosing Online opens the log-in card. The choice
+ * is remembered in this browser (degen-city-online-v1), and logging in or out
+ * doesn't change it. Turned away by the server (`refuse()`), the city is
+ * offline until Online is pressed again, another log-in or the next visit.
  */
 import type { NetState } from '../net/client';
 
 const KEY = 'degen-city-online-v1';
 
-function saved() {
+/** The choice kept in this browser: online until Offline is chosen */
+export function savedChoice() {
   try {
     return localStorage.getItem(KEY) !== 'off';
   } catch {
     return true;
   }
 }
+export function saveChoice(online: boolean) {
+  try {
+    localStorage.setItem(KEY, online ? 'on' : 'off');
+  } catch {
+    /* private mode: this visit only */
+  }
+}
+/** Online takes both: the choice, and a wallet log-in's session token */
+export const onlineNow = (chosen: boolean, token: string | null) => chosen && !!token;
 
 export interface OnlineStatus {
   /** Walking and connected, connecting, or failed (multiplayer.ts) */
@@ -26,13 +40,18 @@ export interface OnlineStatus {
   players: number;
 }
 
-export function createOnlineSwitch(root: HTMLElement) {
+/** `login`: opens the log-in card; `tell`: says why they were turned away, for long enough to read it */
+export function createOnlineSwitch(root: HTMLElement, account: { readonly token: string | null; subscribe(f: () => void): unknown }, login: () => void, tell: (why: string) => void) {
   const el = root.querySelector<HTMLElement>('[data-online-switch]')!;
   const dot = el.querySelector<HTMLElement>('[data-online-dot]')!;
   const btns = [...el.querySelectorAll<HTMLButtonElement>('[data-online-set]')];
   const toastEl = root.querySelector<HTMLElement>('[data-toast]')!;
   const listeners: ((on: boolean) => void)[] = [];
-  let on = saved();
+  let chosen = savedChoice();
+  let token = account.token;
+  /** Why the server turned this log-in away, or '' */
+  let refused = '';
+  let on = onlineNow(chosen, token);
   let status: OnlineStatus | null = null;
   let toastTimer = 0;
 
@@ -62,18 +81,29 @@ export function createOnlineSwitch(root: HTMLElement) {
               : 'Online: walk to join others';
   }
 
-  function set(next: boolean) {
+  /** The choice, the log-in or the server's word changed: whether the city is online now */
+  function settle() {
+    const next = onlineNow(chosen, token) && !refused;
     if (next === on) return;
     on = next;
-    try {
-      localStorage.setItem(KEY, on ? 'on' : 'off');
-    } catch {
-      /* private mode: this visit only */
-    }
     paint();
     listeners.forEach((f) => f(on));
-    toast(on ? 'Online · walk to join others' : 'Offline · solo walking');
+    if (!refused) toast(on ? 'Online · walk to join others' : 'Offline · solo walking');
   }
+  function set(next: boolean) {
+    chosen = next;
+    saveChoice(next);
+    if (next) refused = '';
+    settle();
+    if (next && !token) login();
+  }
+  account.subscribe(() => {
+    if (account.token === token) return;
+    token = account.token;
+    // (logged out, it still says why; another log-in starts afresh)
+    if (token) refused = '';
+    settle();
+  });
 
   for (const b of btns)
     b.addEventListener('click', () => {
@@ -90,6 +120,17 @@ export function createOnlineSwitch(root: HTMLElement) {
       return on;
     },
     set,
+    /** Why the server turned this player away, while it holds them offline, or '' */
+    get refused() {
+      return refused;
+    },
+    /** The server turned them away: offline, and it says why */
+    refuse(why: string) {
+      refused = why;
+      settle();
+      toastEl.classList.remove('is-on');
+      tell(why);
+    },
     onChange(f: (on: boolean) => void) {
       listeners.push(f);
     },

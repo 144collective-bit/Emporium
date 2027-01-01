@@ -43,7 +43,8 @@ keep it up to date when what it describes changes.
   walking, the fly-in runs again instead, `city.intro()`); every visit opens at Day and Clear (the owner's call: Live
   and Auto, or any other time or weather, are the visitor's to pick, for
   that visit only); Multiplayer says "Coming soon" without `PUBLIC_GAME_SERVER`
-  and flips the Online switch on and enters with one; Settings opens the
+  and flips the Online switch on and enters with one (not logged in with a
+  wallet yet, the log-in card opens once he's in); Settings opens the
   hub's own Settings over the title screen (`docs/settings-plan.md`). The
   root carries `has-start` until a choice is made; the loader and the
   welcome tip wait behind it.
