@@ -638,9 +638,9 @@ export const DOOR_POOLS: [number, number, number][] = [
   // (the wall gate's, either side of its doors, worked out: it stands at the world's edge, which the wide world moves)
   ...[-9.6, 9.6].map((d): [number, number, number] => [(WALL_GATE[0] + WALL_GATE[2]) / 2 + d, WALL_GATE[3] + 2.2, 6]),
 ];
-/** Two jeeps parked behind the HQ, beside the avenue (x0, z0, x1, z1; nose west), on their concrete pad */
+/** The jeeps parked behind the HQ, beside the avenue (x0, z0, x1, z1; nose west), on their concrete pad */
 export const JEEP_H = 1.7;
-export const PARKED_JEEPS: Rect[] = [0, 1].map((k): Rect => [(HQ[0] + HQ[2]) / 2 + 4.5 + k * 5, HQ[1] - 4.3, (HQ[0] + HQ[2]) / 2 + 8.3 + k * 5, HQ[1] - 2.5]);
+export const PARKED_JEEPS: Rect[] = [0, 1, 2].map((k): Rect => [(HQ[0] + HQ[2]) / 2 + 4.5 + k * 5, HQ[1] - 4.3, (HQ[0] + HQ[2]) / 2 + 8.3 + k * 5, HQ[1] - 2.5]);
 /**
  * The motor pool's tanks and ATVs (docs/airbase-aircraft-plan.md Phase 4; the tanks' barrels the owner's exception,
  * 2026-12-11: parked and driven as scenery, never firing, never turned on anyone): in rows on the yard south of the

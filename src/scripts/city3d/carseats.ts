@@ -6,7 +6,7 @@
  * behind them. The code-built cars keep carcabin.ts's own.
  *
  * In the car's drawn numbers, fitted to the Hyper Comet; the Street GT's in red
- * and black (`sport()`).
+ * and black (`sport()`), the Mud Buster's in olive (`field()`).
  */
 import * as THREE from 'three';
 import type { Interior } from './carinside';
@@ -20,9 +20,12 @@ const BRASS = '#d9a441';
 
 /** The Street GT's: red between black bolsters, where the Hyper Comet's is cream */
 const SPORT: Record<string, string> = { [CREAM]: '#c4263a', [BOLSTER]: SHELL, [PIPE]: '#e8e6f2' };
-export function sport(parts: THREE.BufferGeometry[]) {
+/** The Mud Buster's: olive canvas between black bolsters */
+const FIELD: Record<string, string> = { [CREAM]: '#5d6148', [BOLSTER]: SHELL, [PIPE]: '#8d9070' };
+export const field = (parts: THREE.BufferGeometry[]) => sport(parts, FIELD);
+export function sport(parts: THREE.BufferGeometry[], trim = SPORT) {
   const c = new THREE.Color();
-  const to = new Map(Object.entries(SPORT).map(([from, hex]) => [new THREE.Color(from).getHex(), new THREE.Color(hex)]));
+  const to = new Map(Object.entries(trim).map(([from, hex]) => [new THREE.Color(from).getHex(), new THREE.Color(hex)]));
   for (const { attributes: { color } } of parts)
     for (let i = 0; i < color.count; i++) {
       const as = to.get(c.fromBufferAttribute(color as THREE.BufferAttribute, i).getHex());

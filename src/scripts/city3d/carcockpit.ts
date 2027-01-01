@@ -134,10 +134,13 @@ const BANDS: [from: number, to: number, hex: string][] = [
   [12, 15, UNDER],
 ];
 
-/** Where the Hyper Comet's driver sits, whose dash this is: another car's goes where its own driver does */
+/**
+ * Where the Hyper Comet's driver sits, whose dash this is: another car's goes where its own driver does; `corners`, the
+ * pieces that run on to its windscreen's pillars, for a car with pillars like its own
+ */
 const FITTED = [-0.02, 0.18];
 
-export function cockpit(at: Interior): Cockpit {
+export function cockpit(at: Interior, corners = true): Cockpit {
   const [dx, dy] = [at.hip[0] - FITTED[0], at.hip[1] - FITTED[1]];
   const n = { ...at, floor: at.floor - dy };
   const parts: THREE.BufferGeometry[] = [];
@@ -162,7 +165,7 @@ export function cockpit(at: Interior): Cockpit {
   box(0.02, 0.41 - n.floor, 2 * (dx ? 0.41 : WALL), [0.45, (0.41 + n.floor) / 2, 0], UNDER);
   // (a corner each side, from its top up behind the windscreen's trim and round to the pillar's foot: the body's own
   // paint and the road showed between them)
-  for (const side of [-1, 1]) {
+  for (const side of corners ? [-1, 1] : []) {
     const row = CORNER.map(([x, y, z]): V3 => [x, y, side * z]);
     put(skin([row, row.map(([x], k): V3 => [x - 0.05, k < 3 ? TOP - 0.005 : TOP + 0.012, row[k][2]])], side > 0), UNDER);
     // (and a strip up the pillar's back edge, over the door's)

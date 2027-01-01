@@ -89,7 +89,8 @@ const SEATS: Record<CarId, { x: number; y: number; recline: number; rear?: { x: 
   super: { x: -0.02, y: 0.18, recline: 0.4, z: 0.185, floor: 0.09 },
   exec: { x: 0.26, y: 0.27, recline: 0.3, rear: { x: -0.5, recline: 0.2 } },
   classic: { x: 0.08, y: 0.28, recline: 0.28, rear: { x: -0.46, recline: 0.18 } },
-  offroad: { x: 0.27, y: 0.6, recline: 0.22, rear: { x: -0.4, recline: 0.18 } },
+  // (fitted to its model's cabin: two seats, a wall behind them)
+  offroad: { x: -0.08, y: 0.535, recline: 0.2, z: 0.2, floor: 0.31 },
   ev: { x: -0.04, y: 0.27, recline: 0.3, rear: { x: -0.66, recline: 0.24 } },
   police: { x: 0.04, y: 0.26, recline: 0.32, rear: { x: -0.42, recline: 0.15 } },
   truck: { x: 1.16, y: 0.94, recline: 0.14, floor: 0.7 },

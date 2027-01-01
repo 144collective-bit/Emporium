@@ -12,6 +12,8 @@
 import { ATV, HANGARS, MOTOR_POOL, OPEN_HANGAR, PARKED_ATVS, PARKED_JEEPS, PARKED_TANKS, TANK } from './airbase';
 import { PARKED } from './airbasedress';
 import type { Feel } from './drive-sim';
+import { paintHex } from './mycar';
+import type { PaintId } from './vehicleids';
 
 export type LoanKind = 'tank' | 'atv' | 'jeep' | 'truck';
 export interface Loan {
@@ -22,16 +24,20 @@ export interface Loan {
   /** Its heading (the cars' convention: forward is (cos yaw, -sin yaw)) */
   yaw: number;
   paint: string;
+  /** Camouflaged, its patches in this garage paint */
+  camo?: PaintId;
 }
 const OLIVE = '#5d6b52';
 const SAND = '#a8956a';
+/** The Mud Busters', a bay each: army green, the same in camouflage, midnight black (the owner's three) */
+const JEEPS: Pick<Loan, 'paint' | 'camo'>[] = [{ paint: paintHex('olive') }, { paint: paintHex('olive'), camo: 'forest' }, { paint: paintHex('black') }];
 /** The trucks' bays: six along the yard, each truck's middle (the yard's own numbers, airbase3d.ts `motorPool()`) */
 const TRUCK_BAYS = [0, 1, 2, 3, 4, 5].map((k) => [MOTOR_POOL[0] + 10 + k * 11, MOTOR_POOL[1] + 30.1] as const);
 
 export const LOANS: Loan[] = [
   ...PARKED_TANKS.map(([x, z], i): Loan => ({ id: `tank-${i}`, kind: 'tank', x, z, yaw: -Math.PI / 2, paint: OLIVE })),
   ...PARKED_ATVS.map(([x, z], i): Loan => ({ id: `atv-${i}`, kind: 'atv', x, z, yaw: -Math.PI / 2, paint: i === 1 ? SAND : OLIVE })),
-  ...PARKED_JEEPS.map((r, i): Loan => ({ id: `jeep-${i}`, kind: 'jeep', x: (r[0] + r[2]) / 2, z: (r[1] + r[3]) / 2, yaw: Math.PI, paint: OLIVE })),
+  ...PARKED_JEEPS.map((r, i): Loan => ({ id: `jeep-${i}`, kind: 'jeep', x: (r[0] + r[2]) / 2, z: (r[1] + r[3]) / 2, yaw: Math.PI, ...JEEPS[i % JEEPS.length] })),
   ...TRUCK_BAYS.map(([x, z], i): Loan => ({ id: `truck-${i}`, kind: 'truck', x, z, yaw: -Math.PI / 2, paint: OLIVE })),
 ];
 
@@ -43,11 +49,11 @@ export const LOANS: Loan[] = [
 export const LOAN_DRIVE: Record<Exclude<LoanKind, 'atv'>, { stats: { speed: number; accel: number; grip: number }; size: { L: number; W: number; wheelbase: number }; feel: Feel; name: string }> = {
   tank: { name: 'Tank', stats: { speed: 0.22, accel: 0.3, grip: 0.95 }, size: { L: TANK.L, W: TANK.W, wheelbase: TANK.L * 0.6 }, feel: { mass: 3, loose: 0.05, rwd: false, steerRate: 1.6, lock: 0.7 } },
   truck: { name: 'Army truck', stats: { speed: 0.42, accel: 0.3, grip: 0.55 }, size: { L: 3.4, W: 1.06, wheelbase: 2.3 }, feel: { mass: 2.2, loose: 0.2, rwd: true, steerRate: 2.0, lock: 0.55 } },
-  jeep: { name: 'Jeep', stats: { speed: 0.62, accel: 0.62, grip: 0.72 }, size: { L: 2.3, W: 0.99, wheelbase: 1.5 }, feel: { mass: 1.6, loose: 0.15, rwd: false, steerRate: 2.6, lock: 0.64 } },
+  jeep: { name: 'Mud Buster', stats: { speed: 0.62, accel: 0.62, grip: 0.72 }, size: { L: 2.3, W: 0.99, wheelbase: 1.5 }, feel: { mass: 1.6, loose: 0.15, rwd: false, steerRate: 2.6, lock: 0.64 } },
 };
 /** Its footprint's length and width (the ATV's the bike's) */
 export const loanSize = (k: LoanKind) => (k === 'atv' ? { L: ATV.L, W: ATV.W } : LOAN_DRIVE[k].size);
-export const LOAN_NAME: Record<LoanKind, string> = { tank: 'tank', atv: 'ATV', jeep: 'jeep', truck: 'truck' };
+export const LOAN_NAME: Record<LoanKind, string> = { tank: 'tank', atv: 'ATV', jeep: 'Mud Buster', truck: 'truck' };
 
 /** The ones out on a joyride now (their spots stand empty), and who to tell when that changes (the drawing) */
 export const taken = new Set<string>();

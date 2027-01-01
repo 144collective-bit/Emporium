@@ -267,8 +267,30 @@ The owner's pick: "Build the traffic version", pictures before it goes live.
 **Checked:** the tests, the studio, and the city by day, by night and at a
 phone's size. Not on a real phone.
 
-## Phase 4: the other cars (only on the owner's word)
+## Phase 4: the Mud Buster, and the Midnight Exec to buy (built 2027-01-01, not live yet)
 
-The other sixteen cars, a few at a time, each from a mesh of the owner's:
+The owner uploaded an armoured truck's mesh and chose: "mud buster. spawns at the
+military base and can be taken", all three versions (army green, camouflage,
+midnight black), and its light bar, spotlight and aerials kept, the tangle of
+hooks on its tail left off.
+
+1. **Redrawn, not converted**: it's flat plates, so `scripts/mud-buster.mjs`
+   draws it from the mesh's measurements, its edges straight. The mesh
+   isn't in the repository, nor is its badge or its picture.
+2. **Your own**: 1 model with doors that open, a two-seat olive cabin and his
+   hands on its wheel. How it drives, its price and its level are as they were.
+3. **The parked and the far ones** from the same run: about 9,100 triangles
+   and under 2,000, the file 59 KB.
+4. **At the air base**: three parked behind the HQ (a third bay beside the
+   two), each yours to take and drive as the whole car; it goes back when you
+   get out. The jeep on its rounds is one too.
+5. **For every car**: the Camo livery, and two paints, Army green and Forest
+   green.
+6. **The Midnight Exec** can be bought: 48,000 Dorras at level 9. It still
+   looks as it did; its own mesh hasn't come yet.
+
+## Phase 5: the other cars (only on the owner's word)
+
+The other fifteen cars, a few at a time, each from a mesh of the owner's:
 the ones you can own first, then the traffic's. The
 traffic keeps its two draw calls a model.

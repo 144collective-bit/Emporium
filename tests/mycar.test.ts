@@ -1,5 +1,5 @@
 // Your car (mycar.ts): eight models with handling numbers and cargo (five free
-// starters and three the garage sells), twelve paints, and cars from the browser
+// starters and three the garage sells), fourteen paints, and cars from the browser
 // (or a server, later) made safe.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,8 +7,8 @@ import { CARGO, CAR_PAINTS, DEFAULT_CAR, DRIVE, PLAYER_CARS, STOCK_LOOK, cleanCa
 import { CAR_CATALOG, STARTER_CARS } from '../src/scripts/city3d/catalog';
 import { CARS } from '../src/scripts/city3d/carspec';
 
-test('eleven player cars, the bus left out, each with 0-1 handling, cargo and copy', () => {
-  assert.deepEqual([...PLAYER_CARS], ['hatch', 'sedan', 'coupe', 'pickup', 'van', 'muscle', 'suv', 'super', 'classic', 'offroad', 'ev']);
+test('twelve player cars, the bus left out, each with 0-1 handling, cargo and copy', () => {
+  assert.deepEqual([...PLAYER_CARS], ['hatch', 'sedan', 'coupe', 'pickup', 'van', 'muscle', 'suv', 'super', 'classic', 'offroad', 'ev', 'exec']);
   for (const id of PLAYER_CARS) {
     const d = DRIVE[id];
     for (const k of ['speed', 'accel', 'grip'] as const) assert.ok(d[k] >= 0 && d[k] <= 1, `${id} ${k}`);
@@ -19,7 +19,7 @@ test('eleven player cars, the bus left out, each with 0-1 handling, cargo and co
 
 test('the five starters are free and come first; the three for sale cost Dorras and need a level', () => {
   assert.deepEqual(STARTER_CARS, ['hatch', 'sedan', 'coupe', 'pickup', 'van']);
-  for (const id of ['muscle', 'suv', 'super', 'classic', 'offroad', 'ev'] as const) {
+  for (const id of ['muscle', 'suv', 'super', 'classic', 'offroad', 'ev', 'exec'] as const) {
     assert.ok(CAR_CATALOG[id].price > 0 && CAR_CATALOG[id].level > 1, id);
     assert.ok(CAR_CATALOG[id].pitch);
   }
@@ -36,6 +36,8 @@ test('the three more (vehicle plan Phase 6): the names, prices and levels the pl
       ['Glow Pod', 40000, 8],
     ]
   );
+  // (and the Midnight Exec, the owner's numbers: docs/car-models-plan.md Phase 4)
+  assert.deepEqual([CARS.exec.name, CAR_CATALOG.exec.price, CAR_CATALOG.exec.level, CARGO.exec], ['Midnight Exec', 48000, 9, 28]);
   assert.deepEqual(
     PLAYER_CARS.filter((id) => DRIVE[id].electric),
     ['ev']
@@ -46,10 +48,10 @@ test('the three more (vehicle plan Phase 6): the names, prices and levels the pl
   assert.equal(new Set(PLAYER_CARS.map((id) => CARS[id].name)).size, PLAYER_CARS.length);
 });
 
-test('twelve paints, each its own id and colour', () => {
-  assert.equal(CAR_PAINTS.length, 12);
-  assert.equal(new Set(CAR_PAINTS.map((p) => p.id)).size, 12);
-  assert.equal(new Set(CAR_PAINTS.map((p) => p.hex)).size, 12);
+test('fourteen paints, each its own id and colour', () => {
+  assert.equal(CAR_PAINTS.length, 14);
+  assert.equal(new Set(CAR_PAINTS.map((p) => p.id)).size, 14);
+  assert.equal(new Set(CAR_PAINTS.map((p) => p.hex)).size, 14);
   for (const p of CAR_PAINTS) assert.match(p.hex, /^#[0-9a-f]{6}$/);
   assert.equal(paintHex('red'), '#e23b3b');
 });

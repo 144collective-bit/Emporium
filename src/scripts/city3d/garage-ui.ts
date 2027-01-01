@@ -1,7 +1,7 @@
 /*
  * The garage menu, opened at the garage office's door in walk mode: the
- * dealership and tuning shop. Cards for the eight models (PLAYER_CARS): the
- * five starters are yours from the start, the other three are for sale for
+ * dealership and tuning shop. Cards for the twelve models (PLAYER_CARS): the
+ * five starters are yours from the start, the others are for sale for
  * Dorras (CAR_CATALOG in catalog.ts, with a level each; a card you can't buy
  * yet is dimmed with its level). Picking any card shows it on the showroom
  * turntable out front while the camera looks on, with its stat bars (the
@@ -88,7 +88,7 @@ import type { ShopFocus } from './home';
 const PART_FOCUS: Partial<Record<keyof CarLook, ShopFocus>> = { splitter: 'nose', skirts: 'side', diffuser: 'tail', spoiler: 'tail' };
 const MOD_FOCUS: Record<CarModId, ShopFocus> = { engine: 'nose', turbo: 'nose', tyres: 'wheels', rack: 'roof' };
 /** The colour a model comes in till you pick another (paint is free): the Street GT's white, under its red stripes */
-const STANDARD: Partial<Record<PlayerCar, MyCar['paint']>> = { coupe: 'white' };
+const STANDARD: Partial<Record<PlayerCar, MyCar['paint']>> = { coupe: 'white', offroad: 'olive' };
 const TAB_FOCUS: Record<string, ShopFocus> = { model: 'whole', paint: 'whole', wheels: 'wheels', kit: 'whole', livery: 'side', glow: 'low' };
 
 function saveCar(c: MyCar) {

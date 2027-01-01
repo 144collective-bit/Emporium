@@ -7,7 +7,7 @@ import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { MODELS, shapeOf, stripeOn, without } from '../src/scripts/city3d/carmesh';
 import { cockpit, whole } from '../src/scripts/city3d/carcockpit';
-import { engine, seats, sport, steering } from '../src/scripts/city3d/carseats';
+import { engine, field, seats, sport, steering } from '../src/scripts/city3d/carseats';
 import { DRAWN } from '../src/scripts/city3d/carspec';
 import { doorPanel, kitFit } from '../src/scripts/city3d/carlook';
 import { INTERIORS } from '../src/scripts/city3d/carinside';
@@ -298,4 +298,72 @@ test('its cabin is red and black, its dash inside its sides and under his view',
   assert.ok(list.every((g) => !holds(g, '#f1e4c8')), 'no cream');
   assert.ok(list.some((g) => holds(g, '#c4263a')), 'red');
   for (const g of cockpit(gn).parts) assert.ok(box(g).max.z < 0.425 && box(g).max.x < 0.41, 'inside its skin, behind its bulkhead');
+});
+
+/* ---------- The Mud Buster (scripts/mud-buster.mjs) ---------- */
+
+const MB = 'src/assets/models/mud-buster.glb';
+const ms = DRAWN.offroad;
+const mn = INTERIORS.offroad;
+const mbFile = readFileSync(MB);
+const mb = await shapeOf(mbFile.buffer.slice(mbFile.byteOffset, mbFile.byteOffset + mbFile.byteLength) as ArrayBuffer, { ...MODELS.offroad!, url: '' }, ms, mn);
+
+test('the Mud Buster is its numbers\' size, on round wheels, its two sides alike but for its spotlight and short aerial', () => {
+  const b = mb.body(plain);
+  const all = box(b.paint).union(box(b.detail));
+  near(all.max.x - all.min.x, ms.L, 0.08, 'length');
+  assert.ok(all.max.z - all.min.z < ms.W + 0.09 && all.max.z - all.min.z > ms.W - 0.05, `width ${all.max.z - all.min.z}`);
+  near(all.max.z, -all.min.z, 1e-3, 'its two sides');
+  near(box(b.paint).max.z, -box(b.paint).min.z, 1e-3, 'its paint');
+  assert.ok(all.min.y > 0.1 && all.max.y > 1.4 && all.max.y < 1.6, `lifted, its aerial up (${all.min.y}, ${all.max.y})`);
+  const w = box(mb.wheel('#ffffff'));
+  for (const v of [w.max.x, -w.min.x, w.max.y, -w.min.y]) near(v, MODELS.offroad!.r, 0.005, 'its wheels round');
+  // (the spotlight: over the roof on the driver's side only)
+  const p = b.detail.attributes.position;
+  const up = (side: number) => Array.from({ length: p.count }, (_, i) => i).filter((i) => p.getY(i) > 1.21 && p.getX(i) > -0.1 && p.getX(i) < 0.1 && p.getZ(i) * side > 0.1).length;
+  assert.ok(up(-1) > 100 && up(1) === 0);
+});
+
+test('its triangles face out, and it stays as light as the others', () => {
+  const [a, b, c, m, q] = Array.from({ length: 5 }, () => new THREE.Vector3());
+  for (const g of [mb.body(plain).paint, mb.body(plain).detail, ...mb.doors('').map((d) => d.paint), mb.glass, mb.wheel('#ffffff'), mb.head, mb.tail, ...mb.turn]) {
+    const { position: p, normal } = g.attributes;
+    let wrong = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i), b.fromBufferAttribute(p, i + 1), c.fromBufferAttribute(p, i + 2);
+      m.subVectors(b, a).cross(q.subVectors(c, a));
+      let dot = 0;
+      for (let k = 0; k < 3; k++) dot += m.dot(q.fromBufferAttribute(normal, i + k));
+      if (dot < 0) wrong++;
+    }
+    assert.ok(wrong / tris(g) < 0.03, `${wrong} of ${tris(g)} inside out`);
+  }
+  const { paint, detail } = mb.body(plain);
+  const total = [paint, detail, mb.glass, mb.head, mb.tail, ...mb.doors('').flatMap((d) => [d.paint, d.detail, d.glass])].reduce((t, g) => t + tris(g), 0) + 4 * tris(mb.wheel('#ffffff'));
+  assert.ok(total > 25000 && total < 80000, `${total} triangles`);
+  assert.ok(statSync(MB).size < 270 * 1024);
+});
+
+test('it has no wing to take off, and amber lamps of its own for its indicators', () => {
+  assert.equal(tris(mb.body({ wing: false, stripe: '' }).paint), tris(mb.body(plain).paint));
+  assert.ok(box(mb.turn[0]).max.z < 0 && box(mb.turn[1]).min.z > 0, 'the left first');
+  assert.ok(box(mb.turn[1]).max.x > 1 && box(mb.turn[1]).min.x < -1.2, 'at both ends');
+  assert.ok(box(mb.head).min.x > 0.2 && box(mb.tail).max.x < -1.2);
+});
+
+test('its doors hang from its own lines, his head is under its roof and its cabin is olive', () => {
+  const d = mn.door!;
+  for (const [i, door] of mb.doors('').entries()) {
+    const b = box(door.paint);
+    near(b.max.x, 0, 0.01, 'the front edge at the hinge');
+    near(b.min.x, d.back - d.hinge, 0.01, 'the back edge');
+    assert.ok((i ? 1 : -1) * (i ? b.min.z : b.max.z) < 0, 'the skin is inside the hinge');
+  }
+  const crown = mn.hip[1] + Math.cos(mn.recline) * 0.495;
+  assert.ok(crown < 1.14 - 0.03, `his crown at ${crown.toFixed(3)}`);
+  const list = [...field(seats(mn)), ...field(steering(mn.wheelR)), ...field(cockpit(mn, false).parts)];
+  assert.ok(list.every((g) => !holds(g, '#f1e4c8')), 'no cream');
+  assert.ok(list.some((g) => holds(g, '#5d6148')), 'olive');
+  // (its dash runs on a little under the bonnet, out of sight)
+  for (const g of cockpit(mn, false).parts) assert.ok(box(g).max.z < 0.47 && box(g).max.x < 0.51 && box(g).max.y < 0.84, `its dash inside its skin (${box(g).max.toArray()})`);
 });
