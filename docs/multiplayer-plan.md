@@ -14,10 +14,9 @@ in it since that day. Later, degenemporium.com runs multiplayer only, and the so
 city goes offline, back into production, while its story is made. Nothing of that is
 live yet: it waits for the owner's word on that step, and on whether the homes go too.
 
-**The launch** (the owner's picks, 2027-01-01): first the playtest and the load test. At launch,
-guests can play online and a wallet keeps your progress (not built: today online takes a wallet, and
-bans go by it, so how a guest is banned has to be settled first). The NFT homes don't launch with it: they stay
-switched off. None of this is the word to go live.
+**The launch** (the owner's picks, 2027-01-01): first the load test and the playtest
+([playtest](playtest.md)). **Playing online takes a wallet, at launch too** ("It's safer that way"): no guests, and
+bans go by wallet. The NFT homes don't launch with it: they stay switched off. None of this is the word to go live.
 
 ## The load test
 
