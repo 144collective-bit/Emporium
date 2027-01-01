@@ -242,6 +242,11 @@ engine kept but lower, white with red stripes.
 
 To do, on the owner's word: its traffic's version, as Phase 2.
 
+**On the homes' branch** (`emporium-estate`, live since 2027-01-01 on the
+owner's word): other players, and their parked cars, still show the code-built
+Street GT (`createCar()` in `remoteveh.ts`), so only its owner sees the
+sculpted one. Showing it to everyone is to do, on the owner's word.
+
 ## Phase 4: the other cars (only on the owner's word)
 
 The other sixteen cars, a few at a time, each from a mesh of the owner's:
