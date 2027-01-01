@@ -200,6 +200,9 @@ export function createPvpView(d: PvpDeps) {
       if (!myId) return;
       finishes.clear();
       myId = 0;
+      // (put out of his city as he lay dead: there's nobody to bring him back, so he's stood up where he fell)
+      const p = d.walk.position;
+      if (dead) d.walk.rise({ x: p.x, z: p.z, yaw: d.walk.facing - Math.PI, y: p.y - SLAB });
       setDead(false);
       el.hidden = true;
       ui.feed.replaceChildren();

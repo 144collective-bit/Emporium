@@ -147,13 +147,23 @@ test('reports: once a player, the most reported first, gone once judged or chang
   assert.deepEqual(await b.reported(), []);
 });
 
+test('what a deleted player reported still counts, from nobody', async () => {
+  const { ask, b, m } = book();
+  await ask(B, 'Rotten');
+  await b.report(B, 'Rotten', 'p1');
+  await b.report(B, 'Rotten', `key-${A}`);
+  await b.drop(A, `key-${A}`);
+  assert.deepEqual((await b.reported()).map((r) => [r.name, r.n]), [['Rotten', 2]]);
+  assert.ok(!JSON.stringify([...m]).includes(A));
+});
+
 test('a deleted profile leaves no address behind, and its names are held a while', async () => {
   const { ask, b, m, pass } = book();
   await ask(A, 'Trench');
   pass(NAME_WAIT);
   await ask(A, 'Harbour');
   await b.report(A, 'Harbour', 'p1');
-  await b.drop(A);
+  await b.drop(A, `key-${A}`);
   assert.ok(!JSON.stringify([...m]).replaceAll('key-0xaaaa', '').includes(A), 'no address');
   assert.deepEqual(await b.reported(), []);
   assert.ok(!(await ask(B, 'Harbour')).ok && !(await ask(B, 'Trench')).ok);

@@ -114,13 +114,14 @@ function officePrompt(p: { x: number; y: number; z: number }, camera: THREE.Came
   return { id: CARD_ID + h.n, x: p.x, z: p.z, label: `${h.door.no} ${h.door.street}` };
 }
 
-export function createNetParts(server: string, root: HTMLElement, wallet: { account: Account; hooks: AccountHooks; ui: AccountUI }) {
-  const online = createOnlineSwitch(root);
+/** `tell`: says why the server turned him away, for long enough to read it */
+export function createNetParts(server: string, root: HTMLElement, wallet: { account: Account; hooks: AccountHooks; ui: AccountUI }, tell: (why: string) => void) {
+  const online = createOnlineSwitch(root, wallet.account, () => wallet.ui.open(), tell);
   return {
     online,
     /** Once walk mode and the profile exist */
     plugIn({ scene, camera, low, sfx, walk, profile, walking, ...door }: NetPartsDeps) {
-      const mp = createMultiplayer({ root, scene, camera, low, sfx, walk, combat: walk.combat, profile, online, wallet, opened: () => walking() && walk.releaseMouse() });
+      const mp = createMultiplayer({ server, root, scene, camera, low, sfx, walk, combat: walk.combat, profile, online, wallet, opened: () => walking() && walk.releaseMouse() });
       const still = (from: { x: number; y: number; z: number }) => walking() && walk.onFoot && stayedPut(from, walk.position);
       const who = { online: () => online.on, login: () => wallet.account.token };
       const deeds = createDeeds({
@@ -129,7 +130,7 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         scene,
         camera,
         ...who,
-        loggedOut: () => wallet.account.expired(),
+        loggedOut: (token) => wallet.account.expired(token),
         at: () => walk.position,
         still,
         fighting: () => mp.fighting,

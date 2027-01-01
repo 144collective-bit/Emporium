@@ -73,8 +73,26 @@ test('the homes are asked about on PulseChain, over https with no key, and the h
   assert.equal(live.vars.DEEDS_NODES, undefined);
 });
 
-test("the owner's wallet, the private words, the homes' collection and the test deed are secrets on the Worker, given no value in any file here", () => {
+test("the owner's wallet, the private words, the homes' collection, the test deed and the records' key are secrets on the Worker, given no value in any file here", () => {
   // (docs/deeds-plan.md "Screen names"; server/src/index.ts names them)
   for (const f of ['server/wrangler.estate.jsonc', 'server/wrangler.jsonc', '.github/workflows/deploy-server.yml'])
-    assert.ok(!/(OWNER_WALLET|NAMES_BLOCKED|DEEDS_TEST|DEEDS_HOMES)["']?\s*[:=]/.test(readFileSync(f, 'utf8')), f);
+    assert.ok(!/(OWNER_WALLET|NAMES_BLOCKED|DEEDS_TEST|DEEDS_HOMES|RECORDS_KEY)["']?\s*[:=]/.test(readFileSync(f, 'utf8')), f);
+});
+
+test('the Desk on every Worker here: a new tag each, the old ones as they were, and its settings empty', () => {
+  assert.deepEqual(live.migrations, [
+    { tag: 'v1', new_sqlite_classes: ['Lobby', 'Room', 'Profile'] },
+    { tag: 'v2', new_sqlite_classes: ['Land'] },
+    { tag: 'v3', new_sqlite_classes: ['Accounts'] },
+    { tag: 'v4', deleted_classes: ['Land'] },
+    { tag: 'v5', new_sqlite_classes: ['Boards'] },
+    { tag: 'v6', new_sqlite_classes: ['Desk'] },
+  ]);
+  assert.deepEqual(estate.migrations.slice(2), [{ tag: 'v3', new_sqlite_classes: ['Boards'] }, { tag: 'v4', new_sqlite_classes: ['Desk'] }]);
+  // (the test copy takes the migrations from above)
+  assert.equal(live.env.test.migrations, undefined);
+  for (const w of [live, live.env.test, estate]) {
+    assert.ok(w.durable_objects.bindings.some((b: { name: string; class_name: string }) => b.name === 'DESK' && b.class_name === 'Desk'));
+    assert.deepEqual([w.vars.RECORDS_URL, w.vars.RECORDS_PUBLIC_KEY], ['', '']);
+  }
 });

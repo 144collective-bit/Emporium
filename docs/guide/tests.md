@@ -162,6 +162,11 @@ keep it up to date when what it describes changes.
   city is told.
 - `tests/joining.test.ts` (the same branch): Multiplayer's loading screen: its bar only goes forward and never past a step
   the server hasn't reached, what it says, and its code kept out of the page's.
+- `tests/desk.test.ts` (the same branch): the game's records: the Desk's rules, and its exchanges, bans, wipes, a city's way in
+  and its orders run on the server's own objects with stand-ins for Cloudflare's (`tests/serverkit.ts`): nobody in without a
+  good log-in, bans holding with the records down, put out in a fight, a deleted player's every trace, no wallet in any message.
+- `tests/online.test.ts` (the same branch): playing online takes a log-in: the log-in card, the switch, the connection and
+  what a player turned away reads, on a stand-in page.
 - `tests/names.test.ts` (the same branch): typed screen names: look-alikes as one, bad and staff names refused and
   ordinary ones not, the owner's private words, the book of who has which with everybody asking at once, the 30 days, a
   reset, reports and a deleted profile.

@@ -1188,7 +1188,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Without one (the live site, multiplayer paused) none of the net code is loaded or even bundled:
   // the flag is fixed at build time, so these imports fall out of the production bundle
   const server = import.meta.env.PUBLIC_GAME_SERVER as string | undefined;
-  const net = server && wallet ? (await import('./netparts')).createNetParts(server, root, wallet) : null;
+  const net = server && wallet ? (await import('./netparts')).createNetParts(server, root, wallet, (why) => game.toast(why, 9000)) : null;
   const onlineSwitch = net?.online;
   const canvas = renderer.domElement;
 

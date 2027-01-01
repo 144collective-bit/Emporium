@@ -52,13 +52,11 @@ export function createProfileUI(root: HTMLElement, d: { setLook(o: Outfit): void
     rankEl.dataset.rank = rank.id;
     // (a typed name is changed on the wallet's card: account-ui.ts)
     renameBtn.hidden = !online || !!online.typed;
-    note.textContent = online?.wallet
+    note.textContent = online
       ? 'Wallet profile · works in any browser'
-      : online
-        ? 'Guest profile · this browser only'
-        : import.meta.env.PUBLIC_GAME_SERVER && !SOLO
-          ? 'Your player name shows once you’re in a city'
-          : 'Go online for a player name';
+      : import.meta.env.PUBLIC_GAME_SERVER && !SOLO
+        ? 'Your player name shows once you’re in a city'
+        : 'Go online for a player name';
   }
 
   /** Apply a look: dress Degen, save it here, and tell the server when online */

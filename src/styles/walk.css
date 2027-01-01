@@ -1120,16 +1120,22 @@
 .mp-toast[hidden] {
   display: none;
 }
+/* (one that stays up, a ban's whole line too: clear of the door prompt, narrow enough to sit between the touch buttons, and over the keys card) */
+.mp-toast.is-staying {
+  z-index: 7;
+  background: #0b0a12;
+  bottom: 140px;
+  width: max-content;
+  max-width: min(88vw, 360px);
+  text-align: center;
+}
 @media (max-width: 640px) {
   .mp-toast {
     bottom: 176px;
   }
-  /* (one that stays up: over the touch buttons and the hotbar, not among them) */
+  /* (over the touch buttons and the hotbar, not among them) */
   .mp-toast.is-staying {
     bottom: 330px;
-    width: max-content;
-    max-width: 88vw;
-    text-align: center;
   }
 }
 /* Narrower screens (tablets, phones on their side): icons for the walk tabs, and only the

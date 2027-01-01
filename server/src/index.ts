@@ -1,7 +1,7 @@
 /*
  * Sector 7 game server (Cloudflare Worker).
  *
- * - GET /health: a quick "ok" (`?city`: the next player's city opened, and the version of the game it's on, "ok 11").
+ * - GET /health: a quick "ok" (`?city`: the next player's city opened, and the version of the game it's on, "ok 12").
  * - GET /play (WebSocket): the Lobby picks a city with room (16 players each,
  *   more cities open as they fill) and the connection is handed to that city's
  *   Room, which runs the game and talks to each player's Profile.
@@ -20,11 +20,12 @@ import type { DoorAnswer, HomesAnswer } from '../../src/scripts/net/door';
 import { Accounts, bearer } from './accounts';
 import { Boards } from './boards';
 import { Deeds } from './deeds';
+import { Desk } from './desk';
 import { Lobby } from './lobby';
 import { Profile } from './profile';
 import { Room } from './door';
 
-export { Accounts, Boards, Deeds, Lobby, Profile, Room };
+export { Accounts, Boards, Deeds, Desk, Lobby, Profile, Room };
 
 export interface Env {
   LOBBY: DurableObjectNamespace<Lobby>;
@@ -32,6 +33,7 @@ export interface Env {
   PROFILES: DurableObjectNamespace<Profile>;
   ACCOUNTS: DurableObjectNamespace<Accounts>;
   BOARDS: DurableObjectNamespace<Boards>;
+  DESK: DurableObjectNamespace<Desk>;
   /** The deeds experiment's Worker only */
   DEEDS?: DurableObjectNamespace<Deeds>;
   /** The built website (wrangler.jsonc "assets") */
@@ -39,6 +41,10 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   /** The network wallets log in on: 943 (PulseChain Testnet v4) or 369 (PulseChain) */
   AUTH_CHAIN_ID?: string;
+  /** The game's records (desk.ts): where they are, the key anyone may see, and the game server's own (a secret). Any one missing: none kept */
+  RECORDS_URL?: string;
+  RECORDS_PUBLIC_KEY?: string;
+  RECORDS_KEY?: string;
   /** Who holds which home, made up (`home=name`, comma between): every home but those linked to an NFT */
   DEEDS_PRETEND?: string;
   /** All sixteen homes' collection, its address alone (docs/homes-link-plan.md): a secret, so a deploy keeps it. Without it, `DEEDS_TEST`'s */

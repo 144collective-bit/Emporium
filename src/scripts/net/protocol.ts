@@ -13,7 +13,7 @@ import type { Look, PublicProfile, SkinId } from './profile-data';
 import type { EmoteId } from './chat';
 import type { Board, BoardId } from './boards';
 
-export const PROTOCOL = 11;
+export const PROTOCOL = 12;
 /** What the server tells a page with another `PROTOCOL` */
 export const OLD_PAGE = 'Reload the page to get the latest version.';
 export const ROOM_SIZE = 16;
@@ -158,8 +158,8 @@ export const v3 = (v: { x: number; y: number; z: number }): V3 => [r2(v.x), r2(v
 /* ---------- Browser to server ---------- */
 
 export type ClientMsg =
-  /** First message: the browser's secret guest token (only its hash is stored), and the wallet login's session token if logged in */
-  | { t: 'hello'; v: number; token: string; auth?: string; local?: { total: number; skin: SkinId } }
+  /** First message: the wallet log-in's session token (account.ts). Without a good one there's no getting in */
+  | { t: 'hello'; v: number; auth?: string }
   /**
    * Controls, ~20 a second: position, facing, camera pitch, speed, flags (with the mode), the shot ray, the drones'
    * clock (`pt`) and the server time the other players were drawn at (`rt`): the server takes shots at them there
@@ -197,7 +197,7 @@ export type ClientMsg =
   /** What you've left parked in the city: your car, bike and kart */
   | { t: 'parked'; v: Parked[] }
   | { t: 'skin'; skin: SkinId }
-  /** Pick a new guest name */
+  /** Pick a new made-up name */
   | { t: 'rename' }
   /** Show me a leaderboard (boards.ts) */
   | { t: 'board'; b: BoardId }
@@ -286,5 +286,7 @@ export type ServerMsg =
   | { t: 'fix'; p: V3 }
   | ({ t: 'board' } & Board)
   | { t: 'full' }
+  /** You can't play online until then (ms; null: with this wallet at all), and why (client.ts `bannedLine()`) */
+  | { t: 'banned'; until: number | null; why: string }
   | { t: 'error'; m: string }
   | { t: 'pong'; c: number };

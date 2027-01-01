@@ -33,11 +33,26 @@ keep it up to date when what it describes changes.
   foot. Gearing up works at either gun store's counter (the Armoury's
   `RACK`, Trench Arms' `ARMS.counter`), and `equip` / `swap` carry the
   mods on your guns (`cleanMods()`: the save is the browser's).
+- **Playing online takes a wallet log-in** (the owner's call, 2027-01): there are no guests online any more. Play on
+  the title screen opens the log-in card first (`account-ui.ts` `logIn()`) and carries on by itself once logged in;
+  closed without, it's back to the menu. The room refuses a `hello` without a good log-in (close code 4006, "Log in to
+  play online": the browser forgets that log-in), then asks the Desk whether the wallet may play. A banned one gets
+  `{ t: 'banned', until, why }` and close code 4007, when joining or when put out of a city, and reads `bannedLine()`
+  (`client.ts`: until when in their own time, and why if the reason is a known one): on the title screen as the reason
+  it couldn't get in, while walking as the toast that stays and in the Online tab. Both codes are in `client.ts`'s
+  `STOP`, so the browser doesn't come straight back; Rejoin tries again (with no log-in, it opens the card). Put out
+  while walking, they walk on alone, as after any lost connection. If the Desk doesn't answer, the
+  bans the room has heard of hold and everyone else plays on; each time the room tells the Desk who is in it, the
+  Desk answers with who of them is banned, and they're put out (`server/README.md`, "Records"). Put out in a fight is
+  leaving in one: held by the neck they're killed, holding somebody they let go, and their grenades go with them.
+  **No player is ever sent another's wallet**: `PlayerInfo` has none, no board, home or name says whose, and no error
+  or close reason names one (`tests/desk.test.ts` reads every message). A player's number in a room is never given
+  out again while the city is open.
 - **What others see** (the plan's "Testing on workers.dev" step 2): other
   players in their vehicles. What you're in goes to the room as a `veh`
   message (protocol.ts `Vehicle`: kind, model, paint; `cleanVehicle()` on
   the server, the ids from `vehicleids.ts`, DOM-free; `PlayerInfo.veh`;
-  `PROTOCOL` 5; 6 since PvP, 7 since grenades, 8 with the homes, 9 with the finishing move, 10 with parked vehicles), and in a vehicle the controls carry its place and heading
+  `PROTOCOL` 5; 6 since PvP, 7 since grenades, 8 with the homes, 9 with the finishing move, 10 with parked vehicles, 12 since online takes a log-in), and in a vehicle the controls carry its place and heading
   (`walk.netState()`, `vehFace()` / `faceYaw()`, an aircraft's height and
   `FLAG.gear`). `remoteveh.ts` draws it from their snapshots: the car
   steering and braking (a Hyper Comet or a Street GT, parked ones too, in the street's light cut of its model:
@@ -67,9 +82,23 @@ keep it up to date when what it describes changes.
   first version and the kill leaderboards are built.
 - The game server lives in `server/` (Cloudflare Worker + Durable Objects:
   Lobby, Room per city of 16, Profile per player, Accounts for wallet
-  logins, Boards for the kill leaderboards). See `server/README.md`.
+  logins, Boards for the kill leaderboards, the Desk for the records). See `server/README.md`.
   The server decides hits, scores and profiles; browsers only predict their
   own shots. New rules go in `combat-sim.ts` (shared), never only in the view.
+- **The Desk** (`server/src/desk.ts`, its rules in `desk-rules.ts`, DOM-free
+  and with no Cloudflare imports; `tests/desk.test.ts`, with the server's
+  objects run in Node by `tests/serverkit.ts`): one for the whole game. About
+  every 30 seconds while anybody is online it exchanges records with
+  a database: who is online and who left, for the bans in force and the
+  records to wipe. Off while any of `RECORDS_URL`, `RECORDS_PUBLIC_KEY` (both
+  empty in both Wrangler files for now) and the secret `RECORDS_KEY` is missing.
+  Play never depends on it: with the database down the last bans hold and the
+  rest waits. Never send or keep where a player walked, an IP address, a
+  device, a balance or past visits; never log a wallet, a name, the key or an
+  answer. Its word to a city goes through the door (`door.ts` `orders()`), which
+  never opens one for it. Anything new kept by wallet on the server goes in
+  `Accounts.erase()`, or a deleted record leaves it behind. What it sends,
+  keeps and for how long: `server/README.md`, "Records".
 - Shared code the server bundles must stay free of DOM and scene code:
   `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`. What a shot
   meets is `shotray.ts`, which `solids.ts` `rayBoxes()` runs.
@@ -147,15 +176,16 @@ keep it up to date when what it describes changes.
   (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
   `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also
   logs out everywhere and deletes the profile. Nothing else typed ever shows:
-- Nothing typed by players ever shows: guest names come from the word lists
+- Nothing typed by players ever shows: made-up names come from the word lists
   and emotes / phrases from the fixed lists in `chat.ts` (`src/scripts/net/`). Review any
   new words or phrases for the content rules below (no token details, no
   financial talk). The server re-checks every value players send.
 - Player profiles: player name (from the word lists, reroll), wardrobe look,
   rifle finish, lifetime score and rank, stored on the server against a hash
-  of the browser's guest token (`degen-city-player-v1`), or of the wallet
-  address once logged in (`server/src/keys.ts`). Offline, the Profile panel
-  keeps the look and finish in the browser.
+  of the wallet's address (`server/src/keys.ts`). Offline, the Profile panel
+  keeps the look and finish in the browser. (Guests had profiles too, against
+  a token in `degen-city-player-v1`, until online took a wallet: nothing reads
+  that key any more.)
 - **Log in with a wallet** (`account.ts`, `account-ui.ts`; server
   `server/src/accounts.ts`, the `Accounts` Durable Object, `/auth/*`): the
   wallet signs `signInMessage()` with a one-time nonce (personal_sign, no
@@ -163,18 +193,22 @@ keep it up to date when what it describes changes.
   account"); the server recovers the signer and issues a 30-day
   session token (only its hash is stored; the browser keeps it as
   `degen-city-account-v1`). One login covers everything: the room opens the
-  wallet's own profile (the token rides in `hello`). A wallet's first login starts a fresh profile (no guest score,
+  wallet's own profile (the token rides in `hello`). A wallet's first login starts a fresh profile (no score,
   name or look carried over), and its look never overwrites the browser's
-  own guest look. The **Connect wallet** button sits in the header's tools (`.nav-account`,
+  own. The **Connect wallet** button sits in the header's tools (`.nav-account`,
   rendered by `CityMap.astro` when there's a game server,
   "Connect" on phones) and in the hub's Profile tab (`[data-account-open]`);
   both open the profile card (`[data-account]`). The account and card are
   made with the page (`CityMap.astro`), not with the 3D city, so they work
   before 3D has loaded; `bootCity()` gets them and fills
   in their `hooks` (Online switch, rename). The card shows:
-  player name, rank, lifetime score, the wallet (short) and network, and the
-  with New name and Log out. Only the visitor sees their own address; other
-  players only see the player name. Logging in needs the city Online.
+  player name, rank, lifetime score, the wallet (short) and network, with
+  New name and Log out. Only the visitor sees their own address; other
+  players only see the player name. Logging in works with the city offline too
+  (it's the way online), and the log-in card says what is kept: "Your wallet
+  address and play record are kept to run the online city." Logged in but
+  offline (while `SOLO` is true), the card offers Go online, and says why if
+  the server turned them away.
 - The site only shows the hub's Online tab when
   built with `PUBLIC_GAME_SERVER` (set by the Worker's build). Only pages in
   `ALLOWED_ORIGINS`
@@ -183,10 +217,14 @@ keep it up to date when what it describes changes.
   brings it all back): Single player, the switch below and the Online tab's Leave are hidden, and an Offline remembered
   from before counts for nothing. With no switch to show it, a player who loses his city is told (`lostNote()`, a toast
   that stays till he's back): a dropped connection rejoins by itself, full cities are tried every 10 s, and what the
-  server closed on purpose (another tab) waits for the Online tab's Rejoin.
+  server closed on purpose (another tab, a ban, a log-in that has ended) waits for the Online tab's Rejoin.
 - **The Online / Offline switch**, while `SOLO` is true (`online.ts`, `[data-online-switch]` in the
   mode header, remembered as `degen-city-online-v1`, online by default) is
-  one choice for the whole city. Online: walking joins the shared city
+  one choice for the whole city, and being online takes that choice and a
+  wallet log-in (`onlineNow()`): without one the city is offline and says
+  nothing, and pressing Online opens the log-in card. Logging in or out never
+  changes the saved choice. Turned away by the server, the city goes offline
+  and says why (`refuse()`), until Online is pressed again, another log-in or the next visit. Online: walking joins the shared city
   (`multiplayer.ts` connects only while walking). Offline: solo walking, and
   nothing calls the game server. Go online / Leave in the Online pill flip the same switch. Its
   dot: grey off, cyan ready, yellow joining, green in a city, red full or
@@ -288,7 +326,8 @@ What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is 
   everyone (`rt` in the controls, at most half a second back), and only allows a
   hit somebody could see from where the shooter stands (`clearShot()`: the camera
   looks over walls). Fists are `swing()`. Events: `'w'` a wound, `'d'` a death,
-  `'b'` back; the `spawn` message stands you somewhere. The dead can only talk.
+  `'b'` back; the `spawn` message stands you somewhere. The dead can only talk. Put out of the city while dead
+  (a ban, a log-in that ended), he's stood up where he fell, on his own (`leave()` in `pvp-view.ts`).
 - **On screen** (`pvp-view.ts`): health, red edges and an arrow to whoever hit
   you, the kill feed, the death card; `walk.die()` / `rise()` take him out of
   whatever he's in and stand him up again, the camera on his body meanwhile

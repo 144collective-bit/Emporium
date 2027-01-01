@@ -36,7 +36,11 @@ await build({
   // (Degen's models, meshy-degen.ts: only their addresses, which no test asks for)
   loader: { '.glb': 'empty' },
   // WORLD_EXT=x0,x1: the world's edge somewhere else (layout.ts `EXT`)
-  define: process.env.WORLD_EXT ? { __WORLD_EXT__: JSON.stringify(process.env.WORLD_EXT.split(',').map(Number)) } : {},
+  define: {
+    // (Astro's settings, which wallet.ts reads as it loads: none here)
+    'import.meta.env.PUBLIC_WALLETCONNECT_PROJECT_ID': 'undefined',
+    ...(process.env.WORLD_EXT ? { __WORLD_EXT__: JSON.stringify(process.env.WORLD_EXT.split(',').map(Number)) } : {}),
+  },
 });
 // The city's baked data (scripts/bake.mjs: the traffic's routes, the verges, the rolls...) worked out once for the
 // whole run and handed to every test file as it starts (scripts/test-baked.mjs), in place of each file working it

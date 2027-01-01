@@ -12,7 +12,9 @@ export const SOLO: boolean = false;
 export const FULL_AGAIN = 10_000;
 
 /** What stays on screen while a player who was in a city isn't: with no switch in the header, nothing else says so */
-export function lostNote(state: NetState, detail?: string): string | null {
+export function lostNote(state: NetState, detail?: string, code?: number): string | null {
+  // (banned: until when and why is all there is to say, and Rejoin won't change it)
+  if (code === 4007 && detail) return detail;
   if (state === 'retrying') return 'Connection lost · rejoining…';
   if (state === 'full') return 'Every city is full · trying again…';
   if (state === 'error') return `${detail ?? 'Disconnected'} · Menu › Online to rejoin`;

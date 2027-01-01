@@ -1757,9 +1757,15 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
       if (entering) return;
       entering = true;
       if (multi) {
-        start.classList.add('is-joining');
         audio ??= new AudioContext();
         void audio.resume();
+        // (playing online takes a wallet: no log-in yet, its card first, then on from there; closed without, back to the menu)
+        const w = server && gl ? await wallet.catch(() => null) : null;
+        if (w && !(await w.ui.logIn())) {
+          entering = false;
+          return;
+        }
+        start.classList.add('is-joining');
       }
       status.textContent = gl ? (multi ? 'Loading the city…' : 'Entering…') : NO_3D;
       await booted;

@@ -104,8 +104,10 @@ The server was parked while the city grew. Getting it fit for today's city:
      the car still looks down over it, and over a bonnet or a boot you show.
    - The server's type check passes again (the vehicles' saves are read
      through `readSaved()`, typed without the DOM).
-3. **The owner's test** on workers.dev: two browsers (one private, since
-   each browser is its own guest), walk mode, Online on; see each other in
+3. **Online takes a wallet** *(built, 2027-01, the owner's call)*: the room lets in only a good log-in, and not a
+   banned one (`docs/guide/multiplayer.md`). Numbers in a room are never reused. `PROTOCOL` 12.
+4. **The owner's test** on workers.dev: two browsers, each logged in with a
+   wallet of its own, walk mode, Online on; see each other in
    a car, on a bike, in the kart, in an aircraft and the hire boat; see each other
    downtown and in The Trenches, emotes and phrases, the same dummies, and
    driving and fast travel with no snap-backs.
@@ -120,12 +122,12 @@ The server was parked while the city grew. Getting it fit for today's city:
 | Coming in | Multiplayer starts you on a street in The Trenches, in first person (you can switch), with no City view (the owner's picks, 2026-12-28); Lot 9 was the first idea, in the online plan of 2026-12-27 |
 | PvP rules | 100 health, back after 6 s without damage; any headshot kills (a shotgun's pellets count double there), guns weaken with distance; killed for good, with **full gore** (the owner's call, 2026-12-27: "no filters on violence"; it was a cartoon knock-out); back after 5 s with everything you had and 3 s of protection, which your first shot ends; a kill feed. 200 points a kill. **Two grenades a life** (the owner's call, 2026-12-28), your own can kill you; cars don't burn or blow up. **A neck snapped from behind** (the owner's call, 2026-12-28), whatever their health, from 1.3 tiles off, 1.5 s to do, and anyone can stop it. Players hear each other run up, not walk or crouch (the owner's picks, the same day). |
 | Room size | Up to 16 players per city; more cities ("City 1", "City 2"…) open automatically. |
-| Identity | Generated player names (vetted word lists, rerollable). Guests keep a profile per browser; logging in with a wallet (one signed message, no gas) gives a profile per wallet that follows the player to any browser. A wallet's first login starts fresh. |
+| Identity | Generated player names (vetted word lists, rerollable). Playing online takes logging in with a wallet (one signed message, no gas), which gives a profile per wallet that follows the player to any browser (the owner's call, 2027-01: guests had a profile per browser before). A wallet's first login starts fresh. |
 | Chat | Emote wheel and fixed phrases only. Nothing typed ever appears in public. Players can mute others. |
 | What others see | Outfit and colours, the gun they carry and its finish, name tag, rank badge. |
 | Saved | Server-side player profiles (name, outfit, finish, lifetime score, rank); daily, weekly and all-time kill leaderboards, reset at midnight UTC (no prizes). |
 | Builder | Real plot sales (20,000,000 PLS a plot, PulseChain Testnet first) through the visitor's wallet and the game server's `Land`; the demo with play money stays for offline visits and local builds. *Since retired with Build mode (the owner's call, docs/guide/retired.md).* |
-| Online / Offline | One switch in the mode header for the whole city: Online joins the shared city while walking and sells real plots; Offline is solo with the demo builder. Remembered per browser, online by default. |
+| Online / Offline | One switch in the mode header for the whole city: Online joins the shared city while walking and sells real plots; Offline is solo with the demo builder. Remembered per browser, online by default; without a wallet log-in the city is offline whatever was chosen. |
 | Fairness | The server decides hits (it runs `combat-sim.ts`), checks movement and fire rate, and rewinds drones to what the shooter saw. |
 | Server | Cloudflare Workers + Durable Objects (one per room, one per profile). The same Worker serves the static site at emporium.144collective.workers.dev. |
 | Account | The owner creates the Cloudflare account (guided); deploys run from GitHub Actions with a repo secret. |
@@ -158,8 +160,8 @@ Visitor's browser                         Cloudflare (server/)
   between two messages still fires; the server lets go of the trigger when
   controls stop arriving (hidden tab). After gearing up or swapping guns the
   browser keeps its own gun state until a snapshot agrees.
-- Guest identity is a random secret kept in the browser
-  (`degen-city-player-v1`); the server only stores its hash.
+- Identity is the wallet: the browser keeps a log-in's session token
+  (`degen-city-account-v1`), and the server only stores its hash.
 - The site build reads the server address from `PUBLIC_GAME_SERVER` (a
   GitHub repo variable). Without it, the Multiplayer button stays hidden.
 
@@ -168,7 +170,7 @@ Visitor's browser                         Cloudflare (server/)
 1. **Hangout and player profiles** *(built; goes live once the Cloudflare account is set up, see server/README.md)*
    - Cloudflare account, server deploy from GitHub Actions.
    - See other players walk, run and jump; rooms of 16 with auto-sharding.
-   - Player profiles on the server: guest name (reroll), outfit wardrobe
+   - Player profiles on the server: player name (reroll), outfit wardrobe
      (picked in Drop 001's fitting room),
      rifle finish, lifetime score and rank badge, following you across
      visits.
@@ -210,10 +212,9 @@ Visitor's browser                         Cloudflare (server/)
 
 - Nothing confidential: no token name, ticker or launch details in names,
   phrases, server code, logs or commit messages.
-- Guest names come only from vetted word lists; phrases are a fixed list.
+- Made-up names come only from vetted word lists; phrases are a fixed list.
 - Scores, ranks and finishes are cosmetic: no prizes or token tie-ins.
 
 ## Open questions (later)
 
 - Arena and junkyard look and layout.
-- When the wallet arrives: how a guest profile links to a wallet.

@@ -19,6 +19,9 @@
  *   happen, emotes and fixed phrases (rate-limited; nothing typed).
  * - Saves points to each player's Profile, and kills to the leaderboards
  *   (boards.ts), every few seconds.
+ * - Lets in only players logged in with a wallet, and not those the Desk
+ *   (desk.ts) says are banned; tells it who is here, and puts out whoever it
+ *   says to. Nobody is ever sent anybody else's wallet.
  *
  * Players who stop sending controls (not walking, tab hidden) drop out of the
  * snapshots after 3 s and come back wherever they reappear; after 90 s silent
@@ -77,7 +80,10 @@ import type { Env } from './index';
 import type { Profile } from './profile';
 import { linksOf, type Links } from '../../src/scripts/net/deeds';
 import { createHomePass } from './homepass';
-import { guestKey, walletKey } from './keys';
+import { deskLink, lookWords, type Orders, type Seat } from './desk-rules';
+import type { MayJoin } from './desk';
+import { walletKey } from './keys';
+import { within } from './within';
 
 const LOOP_HZ = 30;
 /** Silent this long: left out of snapshots, and free to reappear anywhere */
@@ -85,6 +91,12 @@ const AWAY = 3000;
 /** No controls for this long (hidden tab, rejected move): the trigger is let go */
 const INPUT_STALE = 250;
 const IDLE_KICK = 90_000;
+/** The Desk takes a room silent for 60 s as empty */
+const TELL_EVERY = 20_000;
+/** How long telling the Desk may take, before the next telling goes without it */
+const TELL_LIMIT = 10_000;
+/** How long a join waits for the Desk, which itself waits 2 seconds at most for the records */
+const ASK_LIMIT = 3000;
 /** Where a player may gear up: the gun stores' counters */
 const COUNTERS = [RACK, ARMS.counter];
 /** Fists: a punch or a kick of the fight's moves (not the dodge), and the shortest gap between two (ms: a jab's start-up and active frames) */
@@ -102,8 +114,10 @@ const MELEE_GAP = ((MOVES.jab.startup + MOVES.jab.active) * 1000) / 60;
 interface Player {
   id: number;
   ws: WebSocket;
-  /** Hash of the guest token */
+  /** Hash of the wallet: where their profile lives */
   key: string;
+  /** The wallet they're logged in with, never sent to anyone else */
+  wallet: string;
   profile: DurableObjectStub<Profile>;
   me: OwnProfile;
   pos: THREE.Vector3;
@@ -113,8 +127,9 @@ interface Player {
   flags: number;
   posAt: number;
   joinedAt: number;
-  /** Points earned but not saved yet */
+  /** Points earned but not saved yet, and those on their way to the profile */
   owed: number;
+  saving: number;
   next: Record<string, number>;
   /** The latest request that came in too soon, applied when its window ends */
   later: Record<string, () => void>;
@@ -163,6 +178,10 @@ export class City {
   }
   private name = 'City 1';
   private players = new Map<number, Player>();
+  /** The last number given out. They only go up, so that a number means one player for as long as the city is open */
+  private lastId = 0;
+  /** The bans this city has heard of, for when the Desk doesn't answer */
+  private banned = new Map<string, { until: number | null; reason: string }>();
   private sim = createSim({
     ground: GROUND,
     rayWorld: (from, dir, max) => rayBoxes(from, dir, max),
@@ -184,6 +203,12 @@ export class City {
   private last = 0;
   private frame = 0;
   private flushAt = 0;
+  /** When the Desk was last told who is here, and the telling itself (in order) */
+  private toldAt = 0;
+  private telling: Promise<unknown> = Promise.resolve();
+  /** Numbers the tellings, as one that was given up may still land after a newer one */
+  private run = crypto.randomUUID();
+  private tellings = 0;
   /** What the leaderboards haven't been told yet */
   private news: BoardEvent[] = [];
   /** Events from between two steps (fists), sent with the next */
@@ -227,35 +252,51 @@ export class City {
     return { id: p.id, name: p.me.name, ...(p.me.typed ? { typed: true as const } : {}), look: p.me.look, skin: p.me.skin, rank: p.me.rank, weapon, veh: p.veh, ...(p.parked.length ? { parked: p.parked } : {}), kd: this.kd(p) };
   }
 
+  /** Lets somebody in, or closes their connection and gives back the place the Lobby kept for them */
   private async join(ws: WebSocket, msg: Extract<ClientMsg, { t: 'hello' }>): Promise<Player | null> {
+    const p = await this.enter(ws, msg).catch(() => {
+      console.warn('room: a join failed');
+      ws.close(1011, 'Try again');
+      return null;
+    });
+    if (!p) this.report();
+    return p;
+  }
+
+  private async enter(ws: WebSocket, msg: Extract<ClientMsg, { t: 'hello' }>): Promise<Player | null> {
     if (msg.v !== PROTOCOL) {
       send(ws, { t: 'error', m: OLD_PAGE });
       ws.close(4000, 'Old version');
       return null;
     }
-    if (typeof msg.token !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(msg.token)) {
-      ws.close(4004, 'Bad token');
-      return null;
-    }
-    // Logged in with a wallet: that wallet's profile; otherwise this browser's guest profile
-    const wallet = msg.auth ? ((await this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName('main')).check(msg.auth)) as string | null) : null;
-    const key = wallet ? await walletKey(wallet) : await guestKey(msg.token);
-    if (!this.makeRoom(ws, key)) return null;
+    const accounts = this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName('main'));
+    const wallet = (await accounts.check(msg.auth)) as string | null;
+    if (!wallet) return this.loginOver(ws);
+    const may = await this.mayJoin(wallet);
+    if (!may.ok) return this.ban(ws, may.until, may.reason);
+    const key = await walletKey(wallet);
+    if (ws.readyState !== 1 || !this.makeRoom(ws, key)) return null;
     const profile = this.env.PROFILES.get(this.env.PROFILES.idFromName(key));
-    let me = (await (wallet ? profile.open(undefined, wallet) : profile.open(msg.local))) as OwnProfile;
+    let me = (await profile.open(wallet)) as OwnProfile;
     // Made-up names can come out the same: not twice in one city
     for (let i = 0; i < 5 && !me.typed && [...this.players.values()].some((o) => o.key !== key && o.me.name === me.name); i++) me = (await profile.rename()) as OwnProfile;
-    if (wallet) await profile.sit(this.name);
-    if (ws.readyState !== 1) return null;
-    // Checked again: someone (or this same person in another tab) may have joined while the profile loaded
-    if (!this.makeRoom(ws, key)) return null;
-    let id = 1;
-    while (this.players.has(id)) id++;
+    await profile.sit(this.name);
+    // The log-in may have ended while the profile loaded. Asked last of all, and their time here counted from before it:
+    // a record wiped since then is wiped again (the Desk's `seats()`)
     const now = Date.now();
+    if (!(await accounts.still(msg.auth, wallet))) return this.loginOver(ws);
+    if (ws.readyState !== 1) return null;
+    // A ban may have reached the city meanwhile (sent for their other tab)
+    const ban = this.heardBan(wallet);
+    if (ban) return this.ban(ws, ban.until, ban.reason);
+    // Checked again: someone (or this same person in another tab) may have joined meanwhile
+    if (!this.makeRoom(ws, key)) return null;
+    const id = ++this.lastId;
     const p: Player = {
       id,
       ws,
       key,
+      wallet,
       profile,
       me,
       pos: new THREE.Vector3(),
@@ -266,6 +307,7 @@ export class City {
       posAt: 0,
       joinedAt: now,
       owed: 0,
+      saving: 0,
       next: {},
       later: {},
       msgs: 0,
@@ -287,8 +329,43 @@ export class City {
     send(ws, { t: 'welcome', you: id, room: this.name, profile: me, players: [...this.players.values()].filter((o) => o !== p).map((o) => this.info(o)), pt: this.sim.poseNow });
     this.broadcast({ t: 'join', p: this.info(p) }, id);
     this.report();
+    this.tellDesk();
     this.start();
     return p;
+  }
+
+  /** No log-in, or one that has ended: they log in (again) first */
+  private loginOver(ws: WebSocket) {
+    ws.close(4006, 'Log in');
+    return null;
+  }
+  /** A banned player is told until when and why, and goes. Their browser doesn't come straight back (net/client.ts) */
+  private ban(ws: WebSocket, until: number | null, why: string) {
+    send(ws, { t: 'banned', until, why });
+    ws.close(4007, 'Banned');
+    return null;
+  }
+
+  /**
+   * Whether a wallet may play. If the Desk doesn't answer in time, or at all, the bans this city has heard of hold
+   * and everyone else plays on: one it hadn't heard of is put out as soon as the Desk answers a telling (`tellDesk()`).
+   */
+  private async mayJoin(wallet: string): Promise<MayJoin> {
+    if (!deskLink(this.env)) return { ok: true };
+    try {
+      const may = await within(ASK_LIMIT, this.env.DESK.get(this.env.DESK.idFromName('main')).mayJoin(wallet) as Promise<MayJoin>);
+      if (may.ok) this.banned.delete(wallet);
+      else this.banned.set(wallet, { until: may.until, reason: may.reason });
+      return may;
+    } catch {
+      const ban = this.heardBan(wallet);
+      return ban ? { ok: false, ...ban } : { ok: true };
+    }
+  }
+  /** The ban this city has heard of on a wallet, if it still holds */
+  private heardBan(wallet: string) {
+    const ban = this.banned.get(wallet);
+    return ban && (ban.until ?? Infinity) > Date.now() ? ban : null;
   }
 
   /** The same person joining again (a second tab, a reconnect): the old connection goes. False if the room is full. */
@@ -310,7 +387,7 @@ export class City {
       if (p.key !== key) continue;
       if (what === 'name') await this.changed(p, p.profile.now() as Promise<OwnProfile>);
       else {
-        p.ws.close(4006, 'Logged out');
+        this.loginOver(p.ws);
         this.leave(p);
       }
     }
@@ -318,10 +395,13 @@ export class City {
 
   private leave(p: Player) {
     if (this.players.get(p.id) !== p) return;
+    // Once more with them, for the score they leave with
+    this.tellDesk();
     // (gone while somebody had them by the neck: that's a kill all the same. Gone while they had somebody: let go)
     const held = this.holds.find((h) => h.to === p.id || h.by === p.id);
     if (held) this.broadcastRaw(JSON.stringify({ t: 'ev', e: held.to === p.id ? this.snap(held) : this.loose(p.id) }));
     this.players.delete(p.id);
+    this.tellDesk();
     this.sim.removePlayer(String(p.id));
     this.pvp.remove(String(p.id));
     // (gone with them: nobody's left to answer for it)
@@ -341,6 +421,43 @@ export class City {
     this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
       .report(this.name, this.players.size)
       .catch(() => {});
+  }
+
+  /** Tells the Desk who is here, and puts out those it says are banned. Nobody waits for it, and a telling that hangs holds up the next for 10 seconds at most */
+  private tellDesk() {
+    if (!deskLink(this.env)) return;
+    const seats = [...this.players.values()].map((p): Seat => ({
+      wallet: p.wallet,
+      name: p.me.name,
+      look: lookWords(p.me.look),
+      rank: p.me.rank,
+      score: Math.floor(p.me.total + p.owed + p.saving),
+      city: this.name,
+      since: new Date(p.joinedAt).toISOString(),
+    }));
+    this.toldAt = Date.now();
+    const telling = { run: this.run, n: ++this.tellings };
+    this.telling = this.telling
+      .then(() => within(TELL_LIMIT, this.env.DESK.get(this.env.DESK.idFromName('main')).seats(this.name, seats, telling) as Promise<Orders['out']>))
+      .then((out) => this.orders({ out }))
+      .catch(() => {});
+  }
+
+  /** From the Desk, after each exchange and each telling: these players' time in the city is over. With a reason it's a ban; with none their record was deleted, and their log-in with it */
+  async orders({ out }: Orders) {
+    for (const o of out) if (o.reason !== undefined) this.banned.set(o.wallet, { until: o.until ?? null, reason: o.reason });
+    for (const p of [...this.players.values()]) {
+      const o = out.find((x) => x.wallet === p.wallet);
+      if (!o) continue;
+      if (o.reason === undefined) this.loginOver(p.ws);
+      else {
+        // (it may have ended on its way here)
+        const ban = this.heardBan(p.wallet);
+        if (!ban) continue;
+        this.ban(p.ws, ban.until, ban.reason);
+      }
+      this.leave(p);
+    }
   }
 
   /* ---------- Player against player ---------- */
@@ -707,7 +824,10 @@ export class City {
     } catch {
       return;
     }
-    if (p.me.name !== was) this.news.push({ t: 'name', who: { key: p.key, name: p.me.name } });
+    if (p.me.name !== was) {
+      this.news.push({ t: 'name', who: { key: p.key, name: p.me.name } });
+      this.tellDesk();
+    }
     send(p.ws, { t: 'you', profile: p.me });
     this.broadcast({ t: 'info', p: this.info(p) }, p.id);
   }
@@ -844,6 +964,7 @@ export class City {
     }
     if (out.length) this.broadcastRaw(JSON.stringify({ t: 'ev', e: out }));
     if (++this.frame % (LOOP_HZ / SNAP_HZ) === 0) this.snapshot(now);
+    if (now - this.toldAt >= TELL_EVERY) this.tellDesk();
     if (now - this.flushAt > 5000) {
       this.flushAt = now;
       for (const p of this.players.values()) this.save(p);
@@ -931,14 +1052,19 @@ export class City {
     if (p.owed <= 0) return;
     const n = p.owed;
     p.owed = 0;
+    p.saving += n;
     (p.profile.addScore(n) as Promise<OwnProfile>)
       .then((me) => {
         const ranked = me.rank !== p.me.rank;
+        p.saving -= n;
         p.me = me;
         send(p.ws, { t: 'you', profile: me });
         if (ranked) this.broadcast({ t: 'info', p: this.info(p) }, p.id);
       })
-      .catch(() => (p.owed += n));
+      .catch(() => {
+        p.saving -= n;
+        p.owed += n;
+      });
   }
 
   private broadcast(msg: ServerMsg, except = 0) {

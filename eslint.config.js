@@ -296,6 +296,7 @@ const DOM_FREE = [
   'src/scripts/city3d/live.ts',
   'src/scripts/net/protocol.ts',
   'src/scripts/net/chat.ts',
+  'server/src/desk-rules.ts',
   'src/scripts/net/boards.ts',
   'src/scripts/net/door.ts',
   'src/scripts/net/joining.ts',
@@ -306,7 +307,7 @@ const DOM_FREE = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist/**', '.astro/**', '.test-build/**', 'node_modules/**', 'server/**', 'public/**', 'shots/**', '**/*.astro', '**/*.mjs', '**/*.d.ts'] },
+  { ignores: ['dist/**', '.astro/**', '.test-build/**', 'node_modules/**', 'server/*', '!server/src', 'server/src/*', '!server/src/desk-rules.ts', 'public/**', 'shots/**', '**/*.astro', '**/*.mjs', '**/*.d.ts'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

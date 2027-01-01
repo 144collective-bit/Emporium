@@ -27,6 +27,8 @@ export interface AccountHooks {
   /** The city's Online / Offline switch */
   online(): boolean;
   goOnline(): void;
+  /** Why the server turned this player away, until they try again, or '' */
+  refused(): string;
   /** A new player name (through the room while walking online, so everyone sees it) */
   rename(): Promise<void> | void;
   /** The card opened (walk mode frees the mouse) */
@@ -91,13 +93,6 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
     const head = (kicker: string, title: string) => `<p class="kicker"><span class="kicker-num">Profile</span> ${kicker}</p><h2 class="city-panel-title" id="account-title">${title}</h2>`;
     const err = error ? `<p class="account-error" role="alert">${esc(error)}</p>` : note ? `<p class="city-panel-fine" role="status">${esc(note)}</p>` : '';
 
-    if (!d.online()) {
-      body.innerHTML = `${head('Offline', 'Connect wallet')}
-        <p class="city-panel-text">Go online to connect your wallet</p>
-        <div class="city-panel-actions"><button type="button" class="mk-btn is-main" data-account-online>Go online</button>${account.address ? '<button type="button" class="chip-link" data-account-logout>Log out</button>' : ''}</div>`;
-      return;
-    }
-
     if (!account.address) {
       if (busy) {
         body.innerHTML = `${head('Wallet', 'Check your wallet')}
@@ -114,12 +109,20 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
            <p class="city-panel-text">Log in with your PulseChain wallet</p>
            <div class="wallet-picks">${list.map((w) => `<button type="button" class="wallet-pick" data-account-wallet="${esc(w.id)}">${w.icon ? `<img src="${esc(w.icon)}" alt="" width="24" height="24">` : ''}<span><b>${esc(w.name)}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}</span></button>`).join('')}</div>
            ${err}
+           <p class="city-panel-fine">Your wallet address and play record are kept to run the online city.</p>
            <p class="city-panel-fine">No transaction, no gas</p>
            <p class="city-panel-fine">First login starts a new profile</p>`
         : `${head('Wallet', 'No wallet found')}
            <p class="city-panel-text">Needs a PulseChain wallet</p>
            <p class="city-panel-fine">Phone: open this page in your wallet app</p>
            <p class="city-panel-fine">Computer: add a wallet extension, then reload</p>${err}`;
+      return;
+    }
+
+    if (!d.online()) {
+      body.innerHTML = `${head('Offline', 'Your profile')}
+        <p class="city-panel-text">${esc(d.refused()) || 'Go online to see it'}</p>${err}
+        <div class="city-panel-actions"><button type="button" class="mk-btn is-main" data-account-online>Go online</button><button type="button" class="chip-link" data-account-logout>Log out</button></div>`;
       return;
     }
 
@@ -177,6 +180,9 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
       </div>`;
   }
 
+  /** Told how `logIn()` came out */
+  let asked: ((loggedIn: boolean) => void) | null = null;
+
   function go(to: typeof page) {
     page = to;
     error = note = draft = sure = '';
@@ -194,6 +200,8 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
     if (card.hidden) return false;
     card.hidden = true;
     lastFocus?.focus?.({ preventScroll: true });
+    asked?.(!!account.token);
+    asked = null;
     return true;
   }
 
@@ -286,7 +294,10 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
       act(async () => d.rename());
     }
   });
-  account.subscribe(() => render());
+  account.subscribe(() => {
+    render();
+    if (asked && account.token) close();
+  });
   paintButtons();
   // Tapped before this script was ready (Nav.astro remembers it)
   if (navBtn?.dataset.wanted) {
@@ -300,6 +311,13 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
     },
     open,
     close,
+    /** Playing online takes a log-in: asks for one if there's none, and closes by itself once there is. False if it's closed without */
+    logIn(): Promise<boolean> {
+      if (account.token) return Promise.resolve(true);
+      open();
+      asked?.(false);
+      return new Promise((r) => (asked = r));
+    },
     /** The Online / Offline switch moved */
     refresh() {
       if (account.address && d.online()) account.refresh();

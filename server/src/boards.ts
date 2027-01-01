@@ -15,6 +15,10 @@ export class Boards extends DurableObject<Env> {
   async record(events: BoardEvent[]) {
     this.ctx.storage.transactionSync(() => this.db.record(events));
   }
+  /** From accounts.ts: this player's deleted */
+  async drop(key: string) {
+    this.ctx.storage.transactionSync(() => this.db.drop(key, Date.now()));
+  }
   async read(b: BoardId, key: string): Promise<Board> {
     return this.db.read(b, key, Date.now());
   }
