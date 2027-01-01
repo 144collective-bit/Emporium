@@ -736,9 +736,9 @@ export class City {
       return;
     }
     if (was && !is) this.pvp.cameOut(String(p.id));
-    // (and no guns out in there)
-    this.sim.stow(String(p.id), is);
     p.pos.set(x, y, z);
+    // (and no guns out in there, nor in anybody's home)
+    this.sim.stow(String(p.id), indoors(p.pos));
     p.posAt = now;
     p.face = m.f;
     p.pitch = clamp(m.k, -1.5, 1.5);

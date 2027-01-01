@@ -135,7 +135,7 @@ export interface SimPlayer {
   weapon: WeaponId;
   geared: boolean;
   armed: boolean;
-  /** Somewhere guns stay away (the homes' office): nothing's drawn till he's out of it */
+  /** Somewhere guns stay away (the homes' office, a home): nothing's drawn till he's out of it */
   stowed?: boolean;
   mag: number;
   reserve: number;
