@@ -27,6 +27,7 @@
     "film": "node scripts/film.mjs",
     "smoke": "node scripts/walk-smoke.mjs",
     "memcheck": "node scripts/memcheck.mjs",
+    "loadtest": "node scripts/loadtest.mjs",
     "kart-fit": "node scripts/kart-fit.mjs"
   },
   "dependencies": {

@@ -6,7 +6,7 @@
  *   name:<folded>    the name's holder; or held for a while after they left it; or blocked for good
  *   named:<address>  the name a wallet has
  *   wait:<key>       when a wallet may change again (its key is a hash, so it can outlive a deleted profile)
- *   report:<folded>  who reported a name (hashes), and whether the owner has let it be
+ *   report:<folded>  who reported a name (hashes; 'gone': since deleted), and whether the owner has let it be
  */
 import { NAME_WAIT, type Reported } from '../../src/scripts/net/names';
 import { foldName, nameAllowed } from './namerules';
@@ -91,14 +91,16 @@ export function createNameBook(store: Store, secret: readonly string[], now: () 
         await wait(await keyOf(address));
         return address;
       }),
-    /** A wallet's profile is being deleted: its name is held for a while with nobody's address on it */
-    drop: (address: string) =>
+    /** A wallet's profile is being deleted (`key`: its hash): its name is held for a while with nobody's address on it, and what it reported still counts, from nobody */
+    drop: (address: string, key: string) =>
       turn(async () => {
         const had = await of(address);
         const mine = [...(await store.list<Entry>({ prefix: 'name:' }))].filter(([, e]) => e.address === address);
         // (an older name still held for them too)
         for (const [k, e] of mine) await store.put(k, { until: e.until ?? now() + NAME_WAIT } satisfies Entry);
         await store.delete([`named:${address}`, ...(had ? [`report:${foldName(had)}`] : [])]);
+        const said = [...(await store.list<Report>({ prefix: 'report:' }))].filter(([, r]) => r.by.includes(key));
+        for (const [k, r] of said) await store.put(k, { ...r, by: r.by.map((b) => (b === key ? 'gone' : b)) } satisfies Report);
       }),
     /** Somebody (`by`: their hash) reports the name `address` has */
     report: (address: string, name: string, by: string) =>

@@ -66,6 +66,8 @@ interface Session {
 export class Accounts extends DurableObject<Env> {
   private hits = new Map<string, { n: number; t: number }>();
   private book = createNameBook(this.ctx.storage, privateList(this.env.NAMES_BLOCKED));
+  /** How often each wallet's player has been deleted since this object started, for a name being claimed meanwhile (`setName()`) */
+  private erased = new Map<string, number>();
   /** The owner's wallet, or null: then no names are typed here */
   private owner = isAddress(this.env.OWNER_WALLET?.trim()) ? this.env.OWNER_WALLET!.trim().toLowerCase() : null;
 
@@ -159,11 +161,12 @@ export class Accounts extends DurableObject<Env> {
     const address = await this.check(token);
     if (!address) return fail(401, 'Log in with your wallet');
     const p = await this.profile(address);
-    let profile = (await p.open(undefined, address)) as OwnProfile;
+    let profile = (await p.open(address)) as OwnProfile | null;
+    if (!(await this.still(token, address))) return fail(401, 'Log in with your wallet');
     // The book decides: a profile that missed a change (its object was out of reach) catches up here
     const name = await this.book.of(address);
-    if (name ? profile.name !== name : profile.typed) profile = (await p.setName(name)) as OwnProfile;
-    return json(await this.mine(address, profile));
+    if (name ? profile!.name !== name : profile!.typed) profile = (await p.setName(name)) as OwnProfile | null;
+    return profile ? json(await this.mine(address, profile)) : fail(401, 'Log in with your wallet');
   }
   private async mine(address: string, profile: OwnProfile): Promise<AccountMe> {
     const until = this.owner ? await this.book.waits(await walletKey(address)) : 0;
@@ -187,17 +190,21 @@ export class Accounts extends DurableObject<Env> {
     if (!nameShape(body.name)) return fail(400, `${NAME_MIN} to ${NAME_MAX} letters and numbers`);
     // (a wallet's tries, from however many places)
     if (this.often(`name:${address}`, 10)) return fail(429, 'Slow down');
+    const erased = this.erased.get(address);
     const got = await this.book.claim(address, await walletKey(address), body.name);
     // One answer to every no: which list a name is on, or whose it is, isn't told
     if (!got.ok) return got.why === 'wait' ? fail(409, 'One change every 30 days') : fail(409, "That name isn't available");
     if (Math.random() < 0.05) this.ctx.waitUntil(this.book.tidy());
-    return json(await this.mine(address, await this.renamed(address, got.name)));
+    await (await this.profile(address)).open(address);
+    // (logged out meanwhile, the name's still theirs: `me()` has it on their profile next time)
+    const profile = (await this.still(token, address)) ? await this.renamed(address, got.name) : null;
+    // Their player deleted as the name was written down: that goes too
+    if (this.erased.get(address) !== erased) await this.book.drop(address, await walletKey(address));
+    return profile ? json(await this.mine(address, profile)) : fail(401, 'Log in with your wallet');
   }
-  /** Tell a wallet's profile its name (null: a made-up one), and the city they're in */
+  /** Tell a wallet's profile its name (null: a made-up one), and the city they're in. Null if there's no profile any more */
   private async renamed(address: string, name: string | null) {
-    const p = await this.profile(address);
-    await p.open(undefined, address);
-    const profile = (await p.setName(name)) as OwnProfile;
+    const profile = (await (await this.profile(address)).setName(name)) as OwnProfile | null;
     await this.tellRoom(address, 'name');
     return profile;
   }
@@ -227,30 +234,71 @@ export class Accounts extends DurableObject<Env> {
 
   /* ---------- Leaving ---------- */
 
-  /** End every login of a wallet, and clear out the ones that ran out. Seldom asked, so it reads them all */
-  private async endSessions(address: string) {
+  /**
+   * Whether a login still holds, asked once the profile it was for is open (also by the rooms). The player may have been
+   * deleted since the login was checked, and opening made the profile again: that one goes, unless the wallet has logged
+   * in afresh, as the new login's it is.
+   */
+  async still(token: unknown, address: string): Promise<boolean> {
+    if ((await this.check(token)) === address) return true;
     const now = Date.now();
-    const all = await this.ctx.storage.list<Session>({ prefix: 'session:' });
-    const gone = [...all].filter(([, s]) => s.address === address || s.exp < now).map(([k]) => k);
-    for (let i = 0; i < gone.length; i += 128) await this.ctx.storage.delete(gone.slice(i, i + 128));
+    for await (const page of this.pages('session:')) if (page.some(([, s]) => s.address === address && s.exp > now)) return false;
+    await (await this.profile(address)).unmake();
+    return false;
+  }
+  /** End every login of a wallet and any it has begun, and clear out the ones that ran out. Seldom asked, so it reads them all. The Desk asks it first of a player whose record is deleted, then puts them out, then `erase()` */
+  async forget(address: string) {
+    const [who, now] = [address.toLowerCase(), Date.now()];
+    for (const prefix of ['session:', 'nonce:'])
+      for await (const page of this.pages(prefix)) {
+        const gone = page.filter(([, s]) => s.address === who || s.exp < now).map(([k]) => k);
+        if (gone.length) await this.ctx.storage.delete(gone);
+      }
+  }
+  /** Everybody's logins, or those begun: a page at a time (128: the most keys a delete takes) */
+  private async *pages(prefix: string) {
+    let after: { startAfter?: string } = {};
+    for (;;) {
+      const page = [...(await this.ctx.storage.list<Session>({ prefix, limit: 128, ...after }))];
+      yield page;
+      if (page.length < 128) return;
+      after = { startAfter: page[page.length - 1][0] };
+    }
+  }
+  /**
+   * All that's kept of a wallet's player goes, once its logins have ended and it's out of its city: its name (held for 30
+   * days, nobody's on it), its place on the boards, the homes' answers that name it, its look and score. For the player
+   * who asks (`remove()`) and the Desk alike. Only when it was last changed a name is left, on a hash (namebook.ts)
+   */
+  async erase(address: string) {
+    const who = address.toLowerCase();
+    const key = await walletKey(who);
+    this.erased.set(who, (this.erased.get(who) ?? 0) + 1);
+    await this.book.drop(who, key);
+    // (one of them out of reach doesn't keep the others: what's left goes when it's asked again)
+    const done = await Promise.allSettled([
+      this.env.BOARDS.get(this.env.BOARDS.idFromName('main')).drop(key),
+      this.env.DEEDS?.get(this.env.DEEDS.idFromName('main')).forget(who),
+      (await this.profile(who)).wipe(),
+    ]);
+    if (done.some((d) => d.status === 'rejected')) throw new Error('not all of a player went');
   }
   /** Log out everywhere: for a lost phone */
   private async everywhere(token: string | null) {
     const address = await this.check(token);
     if (!address) return fail(401, 'Log in with your wallet');
-    await this.endSessions(address);
+    await this.forget(address);
     await this.tellRoom(address, 'out');
     return json({ ok: true });
   }
-  /** Delete everything the server keeps of a wallet's player: its name (held for 30 days, nobody's on it), look and score */
+  /** Delete everything the server keeps of a wallet's player (`erase()`) */
   private async remove(token: string | null, body: Record<string, unknown>) {
     const address = await this.check(token);
     if (!address) return fail(401, 'Log in with your wallet');
     if (body.sure !== true) return fail(400, 'Not confirmed');
-    await this.endSessions(address);
+    await this.forget(address);
     await this.tellRoom(address, 'out');
-    await this.book.drop(address);
-    await (await this.profile(address)).wipe();
+    await this.erase(address);
     return json({ ok: true });
   }
 
@@ -258,7 +306,8 @@ export class Accounts extends DurableObject<Env> {
     const address = await this.check(token);
     if (!address) return fail(401, 'Log in with your wallet');
     const p = await this.profile(address);
-    await p.open(undefined, address);
+    await p.open(address);
+    if (!(await this.still(token, address))) return fail(401, 'Log in with your wallet');
     const profile = (await p.rename()) as OwnProfile;
     return json({ profile });
   }

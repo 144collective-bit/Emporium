@@ -1,10 +1,11 @@
 /*
  * Sector 7 game server (Cloudflare Worker).
  *
- * - GET /health: a quick "ok" (`?city`: the next player's city opened, and the version of the game it's on, "ok 11").
+ * - GET /health: a quick "ok" (`?city`: the next player's city opened, and the version of the game it's on, "ok 12").
  * - GET /play (WebSocket): the Lobby picks a city with room (16 players each,
  *   more cities open as they fill) and the connection is handed to that city's
- *   Room, which runs the game and talks to each player's Profile.
+ *   Room, which runs the game and talks to each player's Profile. `?city=3`, from a friend's link: that city, if
+ *   there's somebody in it and room.
  *
  * - /auth (HTTP, JSON): logging in with a wallet and its basic profile, see accounts.ts.
  * - GET /deeds/door (JSON): the deeds experiment (docs/deeds-plan.md): does a home's front door open for whoever asks?
@@ -17,14 +18,16 @@
  */
 import { doorAnswer, linksOf, pretendStands } from '../../src/scripts/net/deeds';
 import type { DoorAnswer, HomesAnswer } from '../../src/scripts/net/door';
+import { canTake, cityName, cityNumber } from '../../src/scripts/net/invite';
 import { Accounts, bearer } from './accounts';
 import { Boards } from './boards';
 import { Deeds } from './deeds';
+import { Desk } from './desk';
 import { Lobby } from './lobby';
 import { Profile } from './profile';
 import { Room } from './door';
 
-export { Accounts, Boards, Deeds, Lobby, Profile, Room };
+export { Accounts, Boards, Deeds, Desk, Lobby, Profile, Room };
 
 export interface Env {
   LOBBY: DurableObjectNamespace<Lobby>;
@@ -32,6 +35,7 @@ export interface Env {
   PROFILES: DurableObjectNamespace<Profile>;
   ACCOUNTS: DurableObjectNamespace<Accounts>;
   BOARDS: DurableObjectNamespace<Boards>;
+  DESK: DurableObjectNamespace<Desk>;
   /** The deeds experiment's Worker only */
   DEEDS?: DurableObjectNamespace<Deeds>;
   /** The built website (wrangler.jsonc "assets") */
@@ -39,6 +43,10 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   /** The network wallets log in on: 943 (PulseChain Testnet v4) or 369 (PulseChain) */
   AUTH_CHAIN_ID?: string;
+  /** The game's records (desk.ts): where they are, the key anyone may see, and the game server's own (a secret). Any one missing: none kept */
+  RECORDS_URL?: string;
+  RECORDS_PUBLIC_KEY?: string;
+  RECORDS_KEY?: string;
   /** Who holds which home, made up (`home=name`, comma between): every home but those linked to an NFT */
   DEEDS_PRETEND?: string;
   /** All sixteen homes' collection, its address alone (docs/homes-link-plan.md): a secret, so a deploy keeps it. Without it, `DEEDS_TEST`'s */
@@ -61,6 +69,22 @@ export interface Env {
 
 const allowed = (origin: string | null, env: Env) => !!origin && env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).includes(origin);
 
+/** The city a player goes to: the one a friend's link asks for if it'll have them (the city says so itself, the Lobby may have forgotten it), or the first with room */
+async function cityFor(env: Env, asked: number | null) {
+  const lobby = env.LOBBY.get(env.LOBBY.idFromName('main'));
+  if (asked) {
+    const name = cityName(asked);
+    const n = await env.ROOMS.get(env.ROOMS.idFromName(name))
+      .heads()
+      .catch(() => 0);
+    if (canTake(n)) {
+      await lobby.take(name, n);
+      return name;
+    }
+  }
+  return lobby.assign();
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
@@ -81,7 +105,7 @@ export default {
     if (url.pathname === '/play') {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
       if (!allowed(req.headers.get('Origin'), env)) return new Response('Forbidden', { status: 403 });
-      const room = await env.LOBBY.get(env.LOBBY.idFromName('main')).assign();
+      const room = await cityFor(env, cityNumber(url.searchParams.get('city')));
       const headers = new Headers(req.headers);
       headers.set('X-Room', room);
       return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(new Request(req, { headers }));

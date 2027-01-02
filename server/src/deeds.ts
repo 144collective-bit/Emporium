@@ -7,7 +7,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Deed } from '../../src/scripts/net/deeds';
 import type { DoorState, Stands } from '../../src/scripts/net/door';
-import { createReader } from './chain';
+import { createReader, type Holder } from './chain';
 import type { Env } from './index';
 import { createLinked } from './linked';
 
@@ -19,12 +19,15 @@ const KNOCKS = 40;
 
 export class Deeds extends DurableObject<Env> {
   private hits = new Map<string, { n: number; t: number }>();
-  private standing = createLinked({
-    store: this.ctx.storage,
-    read: createReader({ nodes: list(this.env.DEEDS_NODES), chain: Number(this.env.DEEDS_CHAIN_ID), fetch: (url, init) => fetch(url, init) }),
-    gateways: list(this.env.DEEDS_PAGES),
-    fetch: (url, init) => fetch(url, init),
-  });
+  private standing = this.linked();
+  private linked() {
+    return createLinked({
+      store: this.ctx.storage,
+      read: createReader({ nodes: list(this.env.DEEDS_NODES), chain: Number(this.env.DEEDS_CHAIN_ID), fetch: (url, init) => fetch(url, init) }),
+      gateways: list(this.env.DEEDS_PAGES),
+      fetch: (url, init) => fetch(url, init),
+    });
+  }
 
   /** What a deed's door says to the wallet logged in with `token`; 'slow': knocking too often; null: can't say */
   async door(deed: Deed, token: string | null, from: string): Promise<DoorState | 'slow' | null> {
@@ -45,6 +48,14 @@ export class Deeds extends DurableObject<Env> {
     const who = token ? await this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName('main')).check(token) : null;
     const got = await this.standing(deeds, who ?? '');
     return { homes: Object.fromEntries(deeds.flatMap((q, i) => (got[i] ? [[q.home, got[i]]] : []))), out: !!token && !who };
+  }
+
+  /** From accounts.ts: a player's deleted, and the answers kept here that name their wallet go. (Who holds an NFT is on the blockchain for anyone to read: it's asked there again when somebody next looks at that home) */
+  async forget(wallet: string) {
+    const kept = await this.ctx.storage.list<Holder>({ prefix: 'holder:' });
+    const theirs = [...kept].filter(([, h]) => h.holder === wallet.toLowerCase()).map(([k]) => k);
+    for (let i = 0; i < theirs.length; i += 128) await this.ctx.storage.delete(theirs.slice(i, i + 128));
+    this.standing = this.linked();
   }
 
   private often(from: string) {

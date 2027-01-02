@@ -3,8 +3,8 @@
  * wallet signs a short message (no transaction, no gas) and the server hands
  * back a session token, kept in this browser for 30 days
  * (degen-city-account-v1). While logged in:
- * - going online opens the wallet's own player profile instead of this
- *   browser's guest one (net/client.ts sends the token),
+ * - going online opens the wallet's own player profile (net/client.ts sends
+ *   the token): playing online takes a log-in,
  * - the profile card (account-ui.ts) shows the basic profile: name, rank,
  *   score and wallet.
  */
@@ -48,6 +48,14 @@ export function createAccount(server: string) {
     changed();
   }
 
+  /** This log-in has ended (logged out, or refused by the server): forgotten, here and in this browser, but not a newer one (another tab's may be the one kept) */
+  function forget(token: string | null) {
+    if (!saved || saved.token !== token) return;
+    if (load()?.token === token) return keep(null);
+    saved = me = null;
+    changed();
+  }
+
   async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(base + path, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
     const data = (await res.json().catch(() => ({}))) as T & { error?: string };
@@ -58,10 +66,11 @@ export function createAccount(server: string) {
   const expired = (e: unknown) => (e as { status?: number }).status === 401;
   /** Ask for something as the logged-in wallet (a login that ran out: logged out here too) */
   async function mine<T>(path: string, body: object = {}): Promise<T> {
+    const token = saved?.token ?? null;
     try {
       return await api<T>(path, { method: 'POST', body: JSON.stringify(body), headers: authed() });
     } catch (e) {
-      if (expired(e)) keep(null);
+      if (expired(e)) forget(token);
       throw e;
     }
   }
@@ -84,12 +93,13 @@ export function createAccount(server: string) {
   /** Load the basic profile (the server makes the wallet's profile on its first login) */
   async function refresh() {
     if (!saved) return null;
+    const { token } = saved;
     try {
       me = await api<AccountMe>('/auth/me', { headers: authed() });
       changed();
     } catch (e) {
       // Expired or logged out elsewhere: logged out here too
-      if (expired(e)) keep(null);
+      if (expired(e)) forget(token);
     }
     return me;
   }
@@ -121,25 +131,24 @@ export function createAccount(server: string) {
       }
       await loginWith(w, address);
     },
-    /** The server turned the token down: forget it */
-    expired() {
-      keep(null);
-    },
+    /** The server turned this token down */
+    expired: forget,
     async logout() {
-      const token = saved?.token;
-      keep(null);
+      const token = saved?.token ?? null;
+      forget(token);
       if (token) await api('/auth/logout', { method: 'POST', body: '{}', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
     },
     refresh,
     /** A new player name from the word lists */
     async rename() {
       if (!saved) return;
+      const { token } = saved;
       try {
         const { profile } = await api<{ profile: OwnProfile }>('/auth/rename', { method: 'POST', body: '{}', headers: authed() });
         if (me) me = { ...me, profile };
         changed();
       } catch (e) {
-        if (expired(e)) keep(null);
+        if (expired(e)) forget(token);
         else throw e;
       }
     },

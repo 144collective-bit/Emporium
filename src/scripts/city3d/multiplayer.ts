@@ -15,12 +15,20 @@
  *   Online you're connected whenever you walk (stop walking and you leave;
  *   walk again and you rejoin). Go online / Leave in the Online panel flip
  *   the same switch.
+ * - It takes a wallet log-in: the way in asks for one, and so does Rejoin.
+ *   Turned away (a ban, a log-in that has ended) while walking, you stay where
+ *   you are, alone, and it says why.
+ *
+ * - Invite friends (net/invite.ts): a link to the city you're in, shared or
+ *   copied. Opened with one, or a connection that drops: that city again, if
+ *   it has room.
  *
  * Only built when the site has a server address (PUBLIC_GAME_SERVER).
  */
 import * as THREE from 'three';
 import { joinScreen } from './joinscreen';
-import { createNetClient, type NetState } from '../net/client';
+import { createNetClient, LOG_IN, type NetState } from '../net/client';
+import { inviteLink, invitedTo, missedLine, numberOf } from '../net/invite';
 import type { Heard } from './finish';
 import { FULL_AGAIN, lostNote, SOLO } from '../net/solo';
 import { RANKS } from '../net/profile-data';
@@ -32,18 +40,18 @@ import { loadCar } from './mycar';
 import { loadPlane } from './myplane';
 import { parkedBy } from './remoteveh';
 import { CAR_PAINTS, type PaintId } from './vehicleids';
-import { FLAG, OLD_PAGE, INPUT_HZ, cm, modeBits, moveOk, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
+import { FLAG, OLD_PAGE, INPUT_HZ, ROOM_SIZE, cm, modeBits, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
 import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
-import { homeInside } from './deeddoors';
+import { homeInside, isJump } from './deeddoors';
 import { createBoardsUi } from './boards-ui';
 import { PVP } from './pvp-sim';
 import { createPvpView } from './pvp-view';
 import type { DeathCam } from './deathcam';
 import type { Pose } from './skeleton';
 import type { OnlineSwitch } from './online';
-import { startSpot } from './trenchstart';
+import { myStart } from './trenchstart';
 import type { Account } from './account';
 import type { AccountHooks, AccountUI } from './account-ui';
 
@@ -83,6 +91,8 @@ interface Walker {
 }
 
 export interface MultiplayerDeps {
+  /** The game server's address */
+  server: string;
   root: HTMLElement;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
@@ -110,13 +120,18 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const status = $('[data-mp-status]');
   const pingEl = $('[data-mp-ping]');
   const joinBtn = $<HTMLButtonElement>('[data-mp-join]');
+  const inviteBtn = $<HTMLButtonElement>('[data-mp-invite]');
   const list = $('[data-mp-list]');
   const emotes = $<HTMLDetailsElement>('[data-emotes]');
   const toastEl = $('[data-mp-toast]');
   panel.hidden = false;
 
-  const server = import.meta.env.PUBLIC_GAME_SERVER as string;
-  const net = createNetClient(server, () => account.token);
+  /** The city to ask for: a friend's link's till he's in one, then the one he was last in */
+  let city = invitedTo(window.location?.search ?? '');
+  let invited = city !== null;
+  /** What a friend's link couldn't do, said once he's out from behind the title screen */
+  let missed: string | null = null;
+  const net = createNetClient(d.server, () => account.token, () => city);
   const boards = createBoardsUi(list, (b) => net.send({ t: 'board', b }));
   const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion, (gain, from) => pvp.dead || d.sfx('step', gain, from));
   const pvp = createPvpView({
@@ -152,9 +167,11 @@ export function createMultiplayer(d: MultiplayerDeps) {
   let sendAcc = 0;
   /** The city's switch is on Online: connected whenever walking */
   let enabled = d.online.on;
+  /** The log-in the connection was opened with */
+  let token: string | null = null;
   const dir = new THREE.Vector3();
-  /** Where we were last sent from, and when (ms): a move further than the way we're going allows is a jump */
-  const sent = { x: 0, z: 0, at: 0 };
+  /** Where we were last sent from, and when (ms): a move further than the way we're going allows, or through a home's door, is a jump (deeddoors.ts) */
+  const sent = { x: 0, y: 0, z: 0, at: 0 };
   /** What we last told the room we're in (undefined: not told yet in this city) */
   /** Where one of our own stands, to the centimetre, as the room hears of it */
   const leftAt = (q: (typeof walk.own.left)[number]) => ({ k: q.kind, id: q.model, at: [q.state.x, q.y, q.state.z, q.state.yaw].map(cm) as Parked['at'] });
@@ -192,6 +209,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   /** Names already reported this visit */
   const reported = new Set<string>();
   let toastTimer = 0;
+  /** While the Invite button says what it did */
+  let inviteSaid = 0;
   /** `stay`: up until the next one */
   function toast(text: string, stay = false) {
     toastEl.textContent = text;
@@ -241,6 +260,9 @@ export function createMultiplayer(d: MultiplayerDeps) {
     );
     if (online()) {
       label.textContent = `${room} · ${people.length + 1}`;
+      const full = people.length + 1 >= ROOM_SIZE;
+      inviteBtn.disabled = full;
+      if (!inviteSaid) inviteBtn.textContent = full ? 'City full' : 'Invite friends';
       status.textContent = people.length ? `${room} · ${people.length} other ${people.length === 1 ? 'Degen' : 'Degens'}` : `${room} · nobody else yet`;
     }
     changed();
@@ -251,6 +273,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     root.classList.toggle('is-online', s === 'online');
     emotes.hidden = s !== 'online';
     boards.online(s === 'online');
+    inviteBtn.hidden = s !== 'online';
     if (s !== 'online') emotes.open = false;
     const out = s === 'off' || s === 'full' || s === 'error';
     joinBtn.textContent = !out ? 'Leave' : SOLO ? 'Go online' : 'Rejoin';
@@ -271,6 +294,20 @@ export function createMultiplayer(d: MultiplayerDeps) {
     changed();
   }
 
+  /** Into a city: the one to come back to. What's said if a friend's link asked for another */
+  function arrived(name: string) {
+    const other = invited && numberOf(name) !== city ? missedLine(name) : null;
+    // (the link has done its work: a reload later is a visit like any other)
+    if (invited) {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('city');
+      window.history.replaceState(window.history.state, '', u);
+    }
+    invited = false;
+    city = numberOf(name);
+    return other;
+  }
+
   function goOffline() {
     myId = 0;
     remotes.clear();
@@ -281,18 +318,21 @@ export function createMultiplayer(d: MultiplayerDeps) {
 
   /* ----- From the server ----- */
   let fullTimer = 0;
-  net.onState((s, detail) => {
+  net.onState((s, detail, code) => {
     if (s !== 'online') goOffline();
     // Out of his city while still walking: said till he's back in one, and full cities knocked on again
     window.clearTimeout(fullTimer);
-    const lost = !SOLO && walk.active ? lostNote(s, detail) : null;
+    const lost = !SOLO && walk.active ? lostNote(s, detail, code) : null;
     if (lost) toast(lost, true);
     if (lost && s === 'full') fullTimer = window.setTimeout(() => walk.active && net.state === 'full' && connect(), FULL_AGAIN);
     // (the page before an update, or after it while the server's still the old one: it reloads by itself, never once he's in the city)
     if (s === 'error' && detail === OLD_PAGE) (window as unknown as { __cityAgain?(): boolean }).__cityAgain?.();
-    // (logged out from another device: the card finds out too)
-    if (s === 'error' && account.token) account.refresh();
     paintState(s, detail);
+    // No good log-in (4006) or banned (4007): no trying again by itself (`refused`), and the log-in that ended is forgotten
+    if (code !== 4006 && code !== 4007) return;
+    if (SOLO) enabled = false;
+    d.online.refuse(detail!);
+    if (code === 4006) account.expired(token);
   });
   net.onMessage((m: ServerMsg) => {
     switch (m.t) {
@@ -312,6 +352,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         profile.setOnline(m.profile);
         account.profileChanged(m.profile);
         paintState('online');
+        missed = arrived(m.room);
         toast(`Welcome, ${m.profile.name}`);
         break;
       case 'join':
@@ -340,7 +381,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
       case 'snap':
         remotes.snapshot(m.pt, m.p.filter((r) => r[0] !== myId));
         combat.netSnap(m.pt, m.tg, m.me);
-        pvp.me(m.me[7], m.me[8], m.me[9]);
+        pvp.me(m.me[7], m.me[8], m.me[9], m.me[10]);
         break;
       case 'ev':
         combat.netEvents(m.e, myId, (id, out) => remotes.muzzle(id, out));
@@ -370,23 +411,65 @@ export function createMultiplayer(d: MultiplayerDeps) {
   profile.onRename(() => online() && net.send({ t: 'rename' }));
 
   /* ----- Buttons ----- */
-  const connect = () => net.connect({ total: Math.floor(combat.lifetime), skin: combat.skin });
-  const idle = () => net.state === 'off' || net.state === 'full' || net.state === 'error';
-  // Logged in or out while in a city: rejoin, so the right profile (wallet or guest) opens
-  let token = account.token;
-  account.subscribe(() => {
-    if (account.token === token) return;
+  const connect = () => {
     token = account.token;
-    if (idle()) return;
-    net.disconnect();
-    if (enabled && walk.active) connect();
+    net.connect();
+  };
+  const idle = () => net.state === 'off' || net.state === 'full' || net.state === 'error';
+  /** Connected only while walking, online and logged in, and not once turned away till he asks again */
+  const join = () => enabled && walk.active && idle() && account.token && !d.online.refused && connect();
+  // Another log-in: joined with it (again), so that wallet's profile opens. Logged out: out of the city
+  let known = account.token;
+  account.subscribe(() => {
+    if (account.token === known) return;
+    known = account.token;
+    const was = !idle();
+    if (was) net.disconnect();
+    join();
+    if (SOLO || known || !was || !walk.active) return;
+    paintState('error', LOG_IN);
+    toast(lostNote('error', LOG_IN)!, true);
   });
   joinBtn.addEventListener('click', () => {
-    if (!SOLO) return void (idle() && connect());
+    if (!SOLO) {
+      if (!idle()) return;
+      // (no log-in: this opens its card, and logging in joins)
+      d.online.set(true);
+      return void join();
+    }
     if (!idle()) d.online.set(false);
     else if (!enabled) d.online.set(true);
     // Already Online but the last try failed (a full city, an error): try again
-    else connect();
+    else join();
+  });
+  // Invite friends: a phone's own share sheet, or the link copied
+  const inviteSays = (text: string) => {
+    inviteBtn.textContent = text;
+    window.clearTimeout(inviteSaid);
+    inviteSaid = window.setTimeout(() => {
+      inviteSaid = 0;
+      paintList();
+    }, 2600);
+  };
+  inviteBtn.addEventListener('click', async () => {
+    const n = online() ? numberOf(room) : null;
+    if (!n) return;
+    const url = inviteLink(window.location, n);
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      try {
+        return await navigator.share({ title: 'The Trenches', text: 'Join me in The Trenches', url });
+      } catch (e) {
+        // (they closed it; anything else: copied instead)
+        if ((e as Error).name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      inviteSays('Link copied');
+    } catch {
+      // (no clipboard here: shown, to copy by hand)
+      window.prompt('Copy this link', url);
+    }
   });
   // Emotes and phrases
   const emoteGrid = $('[data-emote-grid]');
@@ -470,13 +553,16 @@ export function createMultiplayer(d: MultiplayerDeps) {
   Object.assign(hooks, {
     online: () => d.online.on,
     goOnline: () => d.online.set(true),
+    refused: () => d.online.refused,
     rename: () => (online() ? net.send({ t: 'rename' }) : account.rename()),
     opened: d.opened,
   } satisfies AccountHooks);
   d.online.onChange((on) => {
+    const was = enabled;
     enabled = on;
-    if (on && walk.active && idle()) connect();
-    else if (!on && net.state !== 'off') net.disconnect();
+    if (on) join();
+    // (turned away: it's disconnected already, and the panel says why)
+    else if (was && net.state !== 'off') net.disconnect();
     accountUI.refresh();
   });
 
@@ -503,17 +589,16 @@ export function createMultiplayer(d: MultiplayerDeps) {
     /** Multiplayer picked on the title screen: into a city before he's in the game, behind the loading screen
      * (joinscreen.ts). False if the visitor goes back; the switch is left as it was then */
     async join(start: HTMLElement) {
-      const joined = await joinScreen(start, server, net, connect);
+      const joined = await joinScreen(start, d.server, net, connect, () => accountUI.logIn());
       if (joined) d.online.set(true);
       return joined;
     },
     /** Where he starts, once he's joined: in The Trenches, clear of everybody (trenchstart.ts) */
-    // (asked before he's in, for what to build first: the first player's)
-    start: () => startSpot(myId || 1, remotes.spots()),
+    start: () => myStart(remotes.spots()),
     /** Walking started or stopped: connected only while walking with the switch on Online */
     walkChanged(walking: boolean) {
-      if (walking && enabled && idle()) connect();
-      else if (!walking && net.state !== 'off') net.disconnect();
+      if (walking) join();
+      else if (net.state !== 'off') net.disconnect();
     },
     update(dt: number, t: number) {
       remotes.update(dt, t, walk.active ? walk.position : undefined);
@@ -521,6 +606,10 @@ export function createMultiplayer(d: MultiplayerDeps) {
       if (!online()) return;
       if (net.ping) pingEl.textContent = `${net.ping} ms`;
       if (!walk.active) return;
+      if (missed && !root.classList.contains('has-start')) {
+        toast(missed);
+        missed = null;
+      }
       const pad = navigator.getGamepads?.().find((g) => g?.connected);
       const lb = !!pad?.buttons[4]?.pressed;
       if (lb && !padWas && combat.armed && !pad!.buttons[6]?.pressed) throwNade();
@@ -555,8 +644,9 @@ export function createMultiplayer(d: MultiplayerDeps) {
       // Fast travel, the end of a ride or a race, a reset: say it's a jump, or the server puts us back
       const now = performance.now();
       const mode = modeBits(s.mode);
-      const warp = sent.at > 0 && !moveOk(sent, s.pos, (now - sent.at) / 1000, mode);
+      const warp = sent.at > 0 && isJump(sent, s.pos, (now - sent.at) / 1000, mode);
       sent.x = s.pos.x;
+      sent.y = s.pos.y;
       sent.z = s.pos.z;
       sent.at = now;
       const fl =

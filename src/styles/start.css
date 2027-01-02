@@ -308,6 +308,10 @@
   transform-origin: left;
   transition: transform 0.4s var(--m-ease);
 }
+/* The log-in card Play asks for (account-ui.ts `logIn()`): above the title screen */
+.city.has-start .account-modal {
+  z-index: 13;
+}
 /* Multiplayer's loading screen (joinscreen.ts): the menu away, the line and the bar bigger; the city's loading fills the
    bar's first third (--p), the game server the rest (--j) */
 .city-start.is-joining .city-start-main {

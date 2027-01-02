@@ -25,7 +25,7 @@ export interface DeedDeps {
   /** The login's token, or null: who you are is what the server makes of it, never an address the page says */
   login(): string | null;
   /** The server no longer knows that login */
-  loggedOut(): void;
+  loggedOut(token: string): void;
   /** Why homes are shut for now (live settings), or null */
   shut(): string | null;
   toast(text: string, ms?: number): void;
@@ -98,7 +98,7 @@ export function createDeeds(d: DeedDeps) {
       const token = d.login();
       const res = await fetch(`${base}/deeds/${path}?${new URLSearchParams({ ...q, ...(who ? { as: who } : {}) })}`, { signal: AbortSignal.timeout(WAIT), ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) });
       const a = res.ok ? read(await res.json()) : null;
-      if (a !== null && out(a) && token && token === d.login()) d.loggedOut();
+      if (a !== null && out(a) && token && token === d.login()) d.loggedOut(token);
       return a;
     } catch {
       return null;

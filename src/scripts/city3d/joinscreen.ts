@@ -13,8 +13,8 @@ import type { NetClient } from '../net/client';
 const TICK = 250;
 const AGAIN = 2000;
 
-/** Resolves true once in a city, false if the visitor goes back */
-export function joinScreen(start: HTMLElement, server: string, net: NetClient, connect: () => void): Promise<boolean> {
+/** Resolves true once in a city, false if the visitor goes back. `logIn`: asks for a log-in if there's none any more (account-ui.ts) */
+export function joinScreen(start: HTMLElement, server: string, net: NetClient, connect: () => void, logIn: () => Promise<boolean>): Promise<boolean> {
   const health = `${server.replace(/\/$/, '').replace(/^ws/, 'http')}/health`;
   const status = start.querySelector<HTMLElement>('[data-start-status]')!;
   const bar = start.querySelector<HTMLElement>('[data-start-bar]')!;
@@ -107,13 +107,15 @@ export function joinScreen(start: HTMLElement, server: string, net: NetClient, c
       resolve(joined);
     }
     const esc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      // (the log-in card is up over this: Esc is its own)
+      if (e.key !== 'Escape' || !document.querySelector<HTMLElement>('[data-account]')!.hidden) return;
       e.stopPropagation();
       end(false);
     };
     window.addEventListener('keydown', esc, true);
     back.addEventListener('click', () => end(false));
-    retry.addEventListener('click', () => {
+    retry.addEventListener('click', async () => {
+      if (!(await logIn()) || over) return;
       begin();
       back.focus({ preventScroll: true });
     });

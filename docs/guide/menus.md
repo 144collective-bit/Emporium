@@ -46,7 +46,8 @@ keep it up to date when what it describes changes.
   walking, the fly-in runs again instead, `city.intro()`); every visit opens at Day and Clear (the owner's call: Live
   and Auto, or any other time or weather, are the visitor's to pick, for
   that visit only); Multiplayer says "Coming soon" without `PUBLIC_GAME_SERVER`
-  and, with one, turns the title screen into its **loading screen** (the
+  and, with one, asks for a wallet log-in if there's none yet (the log-in card over the title screen; closed without,
+  back to the menu) and turns the title screen into its **loading screen** (the
   owner's call, 2026-12-26: `.is-joining`, start.css; `joinscreen.ts`, in
   multiplayer's chunk): the menu away, a bigger line and bar, the city's
   loading the bar's first third and the game server the rest ("Starting the

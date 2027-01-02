@@ -30,6 +30,8 @@ test("the server's start never works the city out: a city loads as its room open
   assert.ok(files.size > 5, [...files].join());
   for (const f of ['solids', 'terrain', 'rolls', 'southground', 'golflift', 'golfground', 'landuse', 'streetplan', 'baked', 'pvp-sim', 'grenade', 'finish']) assert.ok(![...files].some((p) => p.endsWith(`/city3d/${f}.ts`)), f);
   assert.ok(![...files].some((p) => p.endsWith('server/src/room.ts')));
+  // (the Desk is there from the start, and light)
+  assert.ok([...files].some((p) => p.endsWith('server/src/desk.ts')));
   // (and the city is there to be loaded)
   assert.ok(Object.keys(metafile.inputs).some((p) => p.endsWith('/city3d/solids.ts')));
 });

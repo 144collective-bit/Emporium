@@ -27,6 +27,7 @@
       { "name": "PROFILES", "class_name": "Profile" },
       { "name": "ACCOUNTS", "class_name": "Accounts" },
       { "name": "BOARDS", "class_name": "Boards" },
+      { "name": "DESK", "class_name": "Desk" },
       // (this Worker's alone: who holds the homes' NFTs, docs/deeds-check-plan.md)
       { "name": "DEEDS", "class_name": "Deeds" }
     ]
@@ -35,13 +36,17 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Lobby", "Room", "Profile", "Accounts"] },
     { "tag": "v2", "new_sqlite_classes": ["Deeds"] },
-    { "tag": "v3", "new_sqlite_classes": ["Boards"] }
+    { "tag": "v3", "new_sqlite_classes": ["Boards"] },
+    { "tag": "v4", "new_sqlite_classes": ["Desk"] }
   ],
   "vars": {
     // Pages allowed to connect: its own, and a local preview. Never degenemporium.com
     "ALLOWED_ORIGINS": "https://emporium-estate.144collective.workers.dev,http://localhost:4321",
     // The network the login message names: PulseChain, where the NFTs are (a login proves the same address on any)
     "AUTH_CHAIN_ID": "369",
+    // The game's records, as in wrangler.jsonc: none while any of the three is empty
+    "RECORDS_URL": "",
+    "RECORDS_PUBLIC_KEY": "",
     // Phase 3: where the homes' NFTs are, and who's asked, in order: PulseChain's own public node, then PublicNode's.
     // Free, no key, reading only. Which collection the homes are is the DEEDS_HOMES secret, or DEEDS_TEST for one home
     // (server/README.md), never here

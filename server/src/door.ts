@@ -13,6 +13,7 @@ import { DurableObject } from 'cloudflare:workers';
 import type { Env } from './index';
 import { PROTOCOL } from '../../src/scripts/net/protocol';
 import { opening } from './opening';
+import type { Orders } from './desk-rules';
 import type { City } from './room';
 
 async function open(env: Env): Promise<City> {
@@ -34,8 +35,16 @@ export class Room extends DurableObject<Env> {
   version() {
     return PROTOCOL;
   }
+  /** How many are in it, for a friend's link (index.ts `/play?city`); none in one nobody has opened, which this doesn't open */
+  async heads() {
+    return (await this.city.now)?.heads ?? 0;
+  }
   /** From accounts.ts (room.ts `poke()`); a city nobody has opened has nobody in it to tell */
   async poke(key: string, what: 'name' | 'out') {
     await (await this.city.now)?.poke(key, what);
+  }
+  /** From the Desk (room.ts `orders()`); nor is one opened for it */
+  async orders(o: Orders) {
+    await (await this.city.now)?.orders(o);
   }
 }

@@ -95,6 +95,12 @@ keep it up to date when what it describes changes.
   after changing walk mode; `SMOKE_SHOTS=dir` keeps a picture a step (`SMOKE_CLEAN=1`: without the `?fps`
   readout over it). It
   takes a few minutes in the software renderer, so it isn't in the Action.
+- `npm run loadtest` (`scripts/loadtest.mjs`): 16 scripted players, each with a made-up wallet, fill a city on a
+  local copy of the game server, out on the streets and then in one fight. It fails if the city falls behind real
+  time, its snapshots come late, anybody is snapped back, cut off or missing, or nobody gets killed; a 17th player has to
+  get a city of their own, and friends' links have to get people into the right city. Run it after changing `server/src/room.ts`, `protocol.ts` or the combat sims. No build is
+  needed. About two minutes, most of one the city's baked data: `-- --baked` uses the last run's if nothing in the city
+  has changed. `--players`, `--street` and `--brawl` (seconds) change its size. It only talks to its own copy, never a real server.
 - `npm run memcheck` (after a build and the texture bake;
   `scripts/memcheck.mjs`): the whole city built on a headless phone, held
   to `MEMORY_CEILINGS` (`targets.ts`) and its benchmark's slowest CPU frame
@@ -162,6 +168,11 @@ keep it up to date when what it describes changes.
   city is told.
 - `tests/joining.test.ts` (the same branch): Multiplayer's loading screen: its bar only goes forward and never past a step
   the server hasn't reached, what it says, and its code kept out of the page's.
+- `tests/desk.test.ts` (the same branch): the game's records: the Desk's rules, and its exchanges, bans, wipes, a city's way in
+  and its orders run on the server's own objects with stand-ins for Cloudflare's (`tests/serverkit.ts`): nobody in without a
+  good log-in, bans holding with the records down, put out in a fight, a deleted player's every trace, no wallet in any message.
+- `tests/online.test.ts` (the same branch): playing online takes a log-in: the log-in card, the switch, the connection and
+  what a player turned away reads, on a stand-in page.
 - `tests/names.test.ts` (the same branch): typed screen names: look-alikes as one, bad and staff names refused and
   ordinary ones not, the owner's private words, the book of who has which with everybody asking at once, the 30 days, a
   reset, reports and a deleted profile.

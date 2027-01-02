@@ -213,7 +213,7 @@
 
 /* In a room under the ground (roomscreen.ts): the homes' office, the show home, a deed's home. Nobody can be hurt in one,
    so what's for fighting goes till he's back in the street, and the prompt and the messages keep clear of the view */
-.city.in-room[data-mode="walk"][data-view="3d"] :is(.hotbar, .pvp-hp, .pvp-nade.tc, .combat-hud, .combat-cross, .walk-fire, .walk-aim, .walk-reload, .walk-swap, .fight-btn.tc) {
+.city.in-room[data-mode="walk"][data-view="3d"] :is(.hotbar, .pvp-hp, .pvp-safe, .pvp-nade.tc, .combat-hud, .combat-cross, .walk-fire, .walk-aim, .walk-reload, .walk-swap, .fight-btn.tc) {
   display: none;
 }
 .city.in-room[data-mode="walk"]:not(.is-driving):not(.is-fighting) .walk-prompt {

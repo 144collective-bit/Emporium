@@ -65,11 +65,20 @@ export const BESIDE_O = EX2.deckHalf + EX2.gap + rampWidth(2) / 2;
  */
 export function crossingS(st: Pick<Street, 'id' | 'pts'>, near?: number): number {
   let best = { s: NaN, o: Infinity };
+  // (how far on the nearest point yet can't be beaten: a step along the street brings the ring no more than a step
+  // closer, so from far off it's asked again only once it could be. The same answer, a tenth of the asking)
+  let skip = 0;
+  let last: Pt = st.pts[0];
   for (let i = 1; i < st.pts.length; i++) {
     const [a, b] = [st.pts[i - 1], st.pts[i]];
     const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
     for (let k = 0; k <= n; k++) {
-      const r = ringS(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n);
+      const x = a[0] + ((b[0] - a[0]) * k) / n;
+      const z = a[1] + ((b[1] - a[1]) * k) / n;
+      if (Math.hypot(x - last[0], z - last[1]) < skip) continue;
+      const r = ringS(x, z);
+      last = [x, z];
+      skip = Math.abs(r.o) - Math.abs(best.o) - 0.01;
       if (near !== undefined && Math.abs(sGap(near, r.s)) > RING_LEN / 4) continue;
       if (Math.abs(r.o) < Math.abs(best.o)) best = r;
     }

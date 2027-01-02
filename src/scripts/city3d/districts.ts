@@ -193,6 +193,11 @@ export interface Districts {
   /** Load one district now, by its id (waking at home: the south's chunk, with his house, before the room shows) */
   load(id: string): Promise<void>;
   /**
+   * One wanted later: its code fetched and the worker told of it now, nothing in the city yet (`load()` puts it there).
+   * The worker's side of it is a thread of its own, so it's done while the page does the rest of the boot
+   */
+  ahead(id: string): void;
+  /**
    * Load every district one after another, in the list's order or the reverse (the texture bake: the textures a
    * district paints as it loads are counted in the order the districts arrive, so the bake's two runs load them in
    * opposite orders, and a key that depends on the order comes out different and isn't kept)
@@ -211,22 +216,31 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
   const state = new Map<string, 'loading' | 'done' | 'failed'>();
   /** Those on their way: asked for again, the same promise (waking up waits for the one the title screen began) */
   const coming = new Map<string, Promise<void>>();
+  /** Those asked for ahead */
+  const begun = new Map<string, Promise<Awaited<ReturnType<LazyDistrict['load']>>>>();
+  /** The worker told of a district, once (a few seconds at most) */
+  const told = new Map<string, Promise<unknown>>();
+  const tell = (id: string, self: string) => {
+    if (!told.has(id)) told.set(id, Promise.race([opts.worker!.load(self), new Promise((r) => setTimeout(r, 4000))]));
+    return told.get(id)!;
+  };
   let near = 0;
   function load(d: LazyDistrict): Promise<void> {
     if (state.has(d.id)) return coming.get(d.id) ?? Promise.resolve();
     state.set(d.id, 'loading');
-    const p = d
-      .load()
+    const p = (begun.get(d.id) ?? d.load())
       .then(async (m) => {
         m.register({ low: opts.low, scene: opts.scene, tick: opts.tick });
         // The worker registers the same sites before they're queued here, so it can take them (a few seconds at most)
-        if (opts.worker) await Promise.race([opts.worker.load(m.SELF), new Promise((r) => setTimeout(r, 4000))]);
+        if (opts.worker) await tell(d.id, m.SELF);
         opts.adopt();
         state.set(d.id, 'done');
       })
       .catch(() => {
         // (a chunk that wouldn't load: tried again when it comes into reach again)
         state.delete(d.id);
+        begun.delete(d.id);
+        told.delete(d.id);
       })
       .finally(() => coming.delete(d.id));
     coming.set(d.id, p);
@@ -248,6 +262,17 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
     load(id) {
       const d = list.find((q) => q.id === id);
       return d ? load(d) : Promise.resolve();
+    },
+    ahead(id) {
+      const d = list.find((q) => q.id === id);
+      if (!d || state.has(id) || begun.has(id)) return;
+      const p = d.load();
+      begun.set(id, p);
+      // (one that wouldn't come, or that the worker wouldn't take: asked for afresh when it's wanted)
+      p.then((m) => opts.worker && tell(id, m.SELF)).catch(() => {
+        begun.delete(id);
+        told.delete(id);
+      });
     },
     async inTurn(reverse) {
       for (const d of reverse ? [...list].reverse() : list) await load(d);

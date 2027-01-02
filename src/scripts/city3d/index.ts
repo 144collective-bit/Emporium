@@ -60,6 +60,7 @@ import { LARK_PLACE_IDS, LARK_SPAWNS, LARK_SPOTS, type LarkPlaceId } from './lar
 import { LOOK_FEED } from './garments';
 import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE, toggleHomeLights } from './home';
 import { SOLO } from '../net/solo';
+import { myStart } from './trenchstart';
 import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady, wakesAt } from './spawn';
 import { HARBOUR_MASTER, HM_SPAWN, MASTS as PORT_MASTS } from './docksport';
 import { RESORTS, SPHERE_LOT, resortOf } from './resorts';
@@ -636,6 +637,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   await waited(nextFrame());
   // (the horns and the bus doors play through the sound, made with the controls below; one before then is dropped)
   let lifeSfx: ((kind: LifeSfx, gain: number) => void) | null = null;
+  // (the crowd's recorded moves, if they're in by now, before its people are made: their frames worked out once, not twice)
+  applyCrowdPack();
   buildLife(scene, { cars: Q.cars, buses: Q.buses, trucks: Q.trucks, police: Q.police, bikes: Q.bikes, crest: Q.crest, sun: Q.sun, strip: Q.strip, reserve: Q.reserve, walkers: Q.walkers, still: reduced, light: tier === 'low', far: Q.far, sfx: (k, g) => lifeSfx?.(k, g) }, crowd, tick);
   // (the medium tier's smaller shadow maps a touch softer: shadows.ts)
   const sky = createSky(scene, { shadows: Q.shadows, shadowRadius: tier === 'medium' ? 1.6 : 1, rainDrops: Q.rain, clouds: Q.clouds, storms: !reduced });
@@ -765,6 +768,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   });
   // Districts loaded as you approach (performance phase 4, item 10): their drawing a chunk of its own each
   const districts = createDistricts({ scene, low: tier === 'low', worker: siteWorker, adopt: () => works.adopt(), tick });
+  // (Multiplayer's street, known from the start: what's round it got ready in the worker while the boot goes on)
+  if (import.meta.env.PUBLIC_GAME_SERVER && !SOLO && startUp() && !new URLSearchParams(location.search).has('spawn')) {
+    const at = myStart();
+    for (const id of dueDistricts(LAZY_DISTRICTS, [], [at.x, at.z], 40)) districts.ahead(id);
+  }
   const atBoot = works.boot([...new Set([...viewTiles(h0.pos, h0.target), ...viewTiles(introFrom(h0), h0.target)].map((t) => t.join()))].map((k) => k.split(',').map(Number) as [number, number]));
   TILE_SHADOWS.on = Q.shadows > 0;
   const tiled = tileBatch(scene, [scene, ...['airport', 'kartpark'].flatMap((n) => scene.getObjectByName(n) ?? []), ...atBoot]);
@@ -1188,7 +1196,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Without one (the live site, multiplayer paused) none of the net code is loaded or even bundled:
   // the flag is fixed at build time, so these imports fall out of the production bundle
   const server = import.meta.env.PUBLIC_GAME_SERVER as string | undefined;
-  const net = server && wallet ? (await import('./netparts')).createNetParts(server, root, wallet) : null;
+  const net = server && wallet ? (await import('./netparts')).createNetParts(server, root, wallet, (why) => game.toast(why, 9000)) : null;
   const onlineSwitch = net?.online;
   const canvas = renderer.domElement;
 
@@ -3079,6 +3087,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       // (looked at from there too: what's drawn behind the title screen is what he'll see, not the City view)
       camera.position.set(at.x, 2, at.z);
       controls.target.set(at.x, 2, at.z - Math.cos(at.yaw) * 9);
+      // (the fly-in over the city, begun just now, would take the camera straight back)
+      flight = null;
+      controls.enabled = true;
       await streetAt(at);
       streetFirst = false;
       return;

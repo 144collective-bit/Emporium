@@ -36,3 +36,35 @@ test("a chunk that won't load is tried again the next time it's asked for", asyn
   assert.deepEqual(d.loaded(), ['house']);
   assert.equal(fetched, 2);
 });
+
+test('asked for ahead: fetched and the worker told at once, in the city only when it is wanted, and nothing done twice', async () => {
+  let [fetched, registered, adopted] = [0, 0, 0];
+  const told: string[] = [];
+  const list = [{ id: 'house', rect: [0, 0, 1, 1], load: async () => (fetched++, { register: () => registered++, SELF: 'house.js' }) }] as unknown as LazyDistrict[];
+  const d = createDistricts({ scene: new THREE.Scene(), low: false, worker: { load: async (s: string) => void told.push(s) } as any, adopt: () => adopted++, list });
+  d.ahead('house');
+  d.ahead('house');
+  d.ahead('nowhere');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual([fetched, told, registered, adopted, d.loaded()], [1, ['house.js'], 0, 0, []]);
+  await d.load('house');
+  d.ahead('house');
+  assert.deepEqual([fetched, told, registered, adopted, d.loaded()], [1, ['house.js'], 1, 1, ['house']]);
+});
+
+test("one that wouldn't come ahead, or that the worker wouldn't take, is asked for afresh when it's wanted", async () => {
+  for (const bad of ['fetch', 'worker']) {
+    let [fetched, told] = [0, 0];
+    const load = async () => {
+      if (++fetched === 1 && bad === 'fetch') throw new Error('offline');
+      return { register() {}, SELF: 'house.js' };
+    };
+    const worker = { load: async () => { if (++told === 1 && bad === 'worker') throw new Error('no'); } };
+    const d = createDistricts({ scene: new THREE.Scene(), low: false, worker: worker as any, adopt() {}, list: [{ id: 'house', rect: [0, 0, 1, 1], load }] as unknown as LazyDistrict[] });
+    d.ahead('house');
+    await new Promise((r) => setTimeout(r, 5));
+    await d.load('house');
+    assert.deepEqual(d.loaded(), ['house'], bad);
+    assert.equal(fetched, 2, bad);
+  }
+});

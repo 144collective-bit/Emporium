@@ -33,11 +33,26 @@ keep it up to date when what it describes changes.
   foot. Gearing up works at either gun store's counter (the Armoury's
   `RACK`, Trench Arms' `ARMS.counter`), and `equip` / `swap` carry the
   mods on your guns (`cleanMods()`: the save is the browser's).
+- **Playing online takes a wallet log-in** (the owner's call, 2027-01): there are no guests online any more. Play on
+  the title screen opens the log-in card first (`account-ui.ts` `logIn()`) and carries on by itself once logged in;
+  closed without, it's back to the menu. The room refuses a `hello` without a good log-in (close code 4006, "Log in to
+  play online": the browser forgets that log-in), then asks the Desk whether the wallet may play. A banned one gets
+  `{ t: 'banned', until, why }` and close code 4007, when joining or when put out of a city, and reads `bannedLine()`
+  (`client.ts`: until when in their own time, and why if the reason is a known one): on the title screen as the reason
+  it couldn't get in, while walking as the toast that stays and in the Online tab. Both codes are in `client.ts`'s
+  `STOP`, so the browser doesn't come straight back; Rejoin tries again (with no log-in, it opens the card). Put out
+  while walking, they walk on alone, as after any lost connection. If the Desk doesn't answer, the
+  bans the room has heard of hold and everyone else plays on; each time the room tells the Desk who is in it, the
+  Desk answers with who of them is banned, and they're put out (`server/README.md`, "Records"). Put out in a fight is
+  leaving in one: held by the neck they're killed, holding somebody they let go, and their grenades go with them.
+  **No player is ever sent another's wallet**: `PlayerInfo` has none, no board, home or name says whose, and no error
+  or close reason names one (`tests/desk.test.ts` reads every message). A player's number in a room is never given
+  out again while the city is open.
 - **What others see** (the plan's "Testing on workers.dev" step 2): other
   players in their vehicles. What you're in goes to the room as a `veh`
   message (protocol.ts `Vehicle`: kind, model, paint; `cleanVehicle()` on
   the server, the ids from `vehicleids.ts`, DOM-free; `PlayerInfo.veh`;
-  `PROTOCOL` 5; 6 since PvP, 7 since grenades, 8 with the homes, 9 with the finishing move, 10 with parked vehicles), and in a vehicle the controls carry its place and heading
+  `PROTOCOL` 5; 6 since PvP, 7 since grenades, 8 with the homes, 9 with the finishing move, 10 with parked vehicles, 12 since online takes a log-in), and in a vehicle the controls carry its place and heading
   (`walk.netState()`, `vehFace()` / `faceYaw()`, an aircraft's height and
   `FLAG.gear`). `remoteveh.ts` draws it from their snapshots: the car
   steering and braking (a Hyper Comet or a Street GT, parked ones too, in the street's light cut of its model:
@@ -67,9 +82,23 @@ keep it up to date when what it describes changes.
   first version and the kill leaderboards are built.
 - The game server lives in `server/` (Cloudflare Worker + Durable Objects:
   Lobby, Room per city of 16, Profile per player, Accounts for wallet
-  logins, Boards for the kill leaderboards). See `server/README.md`.
+  logins, Boards for the kill leaderboards, the Desk for the records). See `server/README.md`.
   The server decides hits, scores and profiles; browsers only predict their
   own shots. New rules go in `combat-sim.ts` (shared), never only in the view.
+- **The Desk** (`server/src/desk.ts`, its rules in `desk-rules.ts`, DOM-free
+  and with no Cloudflare imports; `tests/desk.test.ts`, with the server's
+  objects run in Node by `tests/serverkit.ts`): one for the whole game. About
+  every 30 seconds while anybody is online it exchanges records with
+  a database: who is online and who left, for the bans in force and the
+  records to wipe. Off while any of `RECORDS_URL`, `RECORDS_PUBLIC_KEY` (both
+  filled in for the test copy alone, `env.test`) and the secret `RECORDS_KEY` is missing.
+  Play never depends on it: with the database down the last bans hold and the
+  rest waits. Never send or keep where a player walked, an IP address, a
+  device, a balance or past visits; never log a wallet, a name, the key or an
+  answer. Its word to a city goes through the door (`door.ts` `orders()`), which
+  never opens one for it. Anything new kept by wallet on the server goes in
+  `Accounts.erase()`, or a deleted record leaves it behind. What it sends,
+  keeps and for how long: `server/README.md`, "Records".
 - Shared code the server bundles must stay free of DOM and scene code:
   `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`. What a shot
   meets is `shotray.ts`, which `solids.ts` `rayBoxes()` runs.
@@ -111,6 +140,8 @@ keep it up to date when what it describes changes.
   lets none be drawn, on both sides (`indoors()` in `room.ts` as a player's place comes in, each frame in `netparts.ts`).
   Trying to draw says so; out in the street it's his to draw again, and nobody can hurt him for the first `PVP.safe` seconds unless he
   attacks first (`cameOut()`). All their doors are shut to somebody in a fight (`PVP.hideAfter`, `mayHide()`).
+  Through any of them the page always says it jumped (`isJump()`, deeddoors.ts): by distance alone a slow page took it
+  for a sprint, and the room now and then put its player back in the street.
 - **The office's inside** (the same plan's step 2c): `officerect.ts` where it is (all the server needs: `homeInside()` says
   `homes:office` in it), `officeroom.ts` its layout, what he's looking at (`lookedAt()`: a picture, or a house on the model) and Marnie's
   lines, `officeroom3d.ts` its drawing (a chunk loaded with the first visit; its pictures one sheet, `homes-room.webp`, half the size on
@@ -146,16 +177,18 @@ keep it up to date when what it describes changes.
 - **On the homes' Workers alone** (`emporium-estate`, `emporium-test`) a player logged in with a wallet may type a screen name, nobody else's
   (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
   `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also
-  logs out everywhere and deletes the profile. Nothing else typed ever shows:
-- Nothing typed by players ever shows: guest names come from the word lists
+  logs out everywhere and deletes the profile (from the game: its page says the play record kept with the wallet stays).
+  Nothing else typed ever shows:
+- Nothing typed by players ever shows: made-up names come from the word lists
   and emotes / phrases from the fixed lists in `chat.ts` (`src/scripts/net/`). Review any
   new words or phrases for the content rules below (no token details, no
   financial talk). The server re-checks every value players send.
 - Player profiles: player name (from the word lists, reroll), wardrobe look,
   rifle finish, lifetime score and rank, stored on the server against a hash
-  of the browser's guest token (`degen-city-player-v1`), or of the wallet
-  address once logged in (`server/src/keys.ts`). Offline, the Profile panel
-  keeps the look and finish in the browser.
+  of the wallet's address (`server/src/keys.ts`). Offline, the Profile panel
+  keeps the look and finish in the browser. (Guests had profiles too, against
+  a token in `degen-city-player-v1`, until online took a wallet: nothing reads
+  that key any more.)
 - **Log in with a wallet** (`account.ts`, `account-ui.ts`; server
   `server/src/accounts.ts`, the `Accounts` Durable Object, `/auth/*`): the
   wallet signs `signInMessage()` with a one-time nonce (personal_sign, no
@@ -163,18 +196,22 @@ keep it up to date when what it describes changes.
   account"); the server recovers the signer and issues a 30-day
   session token (only its hash is stored; the browser keeps it as
   `degen-city-account-v1`). One login covers everything: the room opens the
-  wallet's own profile (the token rides in `hello`). A wallet's first login starts a fresh profile (no guest score,
+  wallet's own profile (the token rides in `hello`). A wallet's first login starts a fresh profile (no score,
   name or look carried over), and its look never overwrites the browser's
-  own guest look. The **Connect wallet** button sits in the header's tools (`.nav-account`,
+  own. The **Connect wallet** button sits in the header's tools (`.nav-account`,
   rendered by `CityMap.astro` when there's a game server,
   "Connect" on phones) and in the hub's Profile tab (`[data-account-open]`);
   both open the profile card (`[data-account]`). The account and card are
   made with the page (`CityMap.astro`), not with the 3D city, so they work
   before 3D has loaded; `bootCity()` gets them and fills
   in their `hooks` (Online switch, rename). The card shows:
-  player name, rank, lifetime score, the wallet (short) and network, and the
-  with New name and Log out. Only the visitor sees their own address; other
-  players only see the player name. Logging in needs the city Online.
+  player name, rank, lifetime score, the wallet (short) and network, with
+  New name and Log out. Only the visitor sees their own address; other
+  players only see the player name. Logging in works with the city offline too
+  (it's the way online), and the log-in card says what is kept: "Your wallet
+  address and play record are kept to run the online city." Logged in but
+  offline (while `SOLO` is true), the card offers Go online, and says why if
+  the server turned them away.
 - The site only shows the hub's Online tab when
   built with `PUBLIC_GAME_SERVER` (set by the Worker's build). Only pages in
   `ALLOWED_ORIGINS`
@@ -183,16 +220,29 @@ keep it up to date when what it describes changes.
   brings it all back): Single player, the switch below and the Online tab's Leave are hidden, and an Offline remembered
   from before counts for nothing. With no switch to show it, a player who loses his city is told (`lostNote()`, a toast
   that stays till he's back): a dropped connection rejoins by itself, full cities are tried every 10 s, and what the
-  server closed on purpose (another tab) waits for the Online tab's Rejoin.
+  server closed on purpose (another tab, a ban, a log-in that has ended) waits for the Online tab's Rejoin.
 - **The Online / Offline switch**, while `SOLO` is true (`online.ts`, `[data-online-switch]` in the
   mode header, remembered as `degen-city-online-v1`, online by default) is
-  one choice for the whole city. Online: walking joins the shared city
+  one choice for the whole city, and being online takes that choice and a
+  wallet log-in (`onlineNow()`): without one the city is offline and says
+  nothing, and pressing Online opens the log-in card. Logging in or out never
+  changes the saved choice. Turned away by the server, the city goes offline
+  and says why (`refuse()`), until Online is pressed again, another log-in or the next visit. Online: walking joins the shared city
   (`multiplayer.ts` connects only while walking). Offline: solo walking, and
   nothing calls the game server. Go online / Leave in the Online pill flip the same switch. Its
   dot: grey off, cyan ready, yellow joining, green in a city, red full or
   unreachable. It reads "On / Off" up to 900px wide; up to 420px only the
   current side shows (a tap flips it) and City / Walk are icons, so
   the mode header keeps the title.
+- **Inviting friends** (the owner's ask, 2027-01-01; `net/invite.ts`, DOM-free, `tests/invite.test.ts`): **Invite friends** in
+  the hub's Online tab, while in a city, gives a link to it, `?city=3`: a phone's share sheet, or copied ("Link copied"); "City
+  full" when it is. Anybody with the link can use it, and it still takes a wallet log-in. The page asks `/play?city=3`, and the server (`cityFor()`, index.ts)
+  asks that city itself how many are in it: with somebody there and room, in they go; full or empty, the first city
+  with room as ever, and once he's on the street he's told ("Your friend's city is full or empty · you're in City 1"). The
+  number goes from the address once he's in. From then on he asks for the city he was last in, so a dropped
+  connection comes back to the same one if it has room. A city tells the Lobby its head count every 45 seconds as well as when
+  somebody joins or leaves: before, one where nobody had come or gone for two minutes was taken as empty, and the next
+  player was sent to a full city and had to try again.
 - **A quicker way in** (2026-12-30, about 14.5 s to 12 on a machine with no
   graphics card): the city's files are named in the page's head, so they come
   beside the page's script (`scripts/preload-city.mjs`); the page asks the
@@ -202,6 +252,25 @@ keep it up to date when what it describes changes.
   view, with every other district after it (`makeReady()`, index.ts). Leaving
   that hidden drawing out altogether was tried: the wait came back as a 2.5 s
   freeze just after he's in.
+- **The city up sooner** (2027-01-01, on a machine with no graphics card: it
+  asks the server 0.8 s sooner, 1.5 s with a real connection's delay): the sums
+  the city does as it loads, done quicker with the very same results (the kart
+  track's line, the exits' crossings, the south's and the hills' heights, the
+  tower blocks' lobbies), the boathouse's place baked, the crowd's moves worked
+  out once, not twice. And what Multiplayer wants once the city's up, its own
+  code and the streets round most starts, is named in the page's head too, with
+  a low priority (`JOIN_FILES`, `scripts/preload-city.mjs`; a test holds the
+  streets to `TRENCH_STARTS`).
+- **The street he starts on, ready sooner** (2027-01-02; on such a machine, with a real connection's delay, in the
+  city 15.0 s after opening the page, not 17.0 s, and moving smoothly 1.9 s sooner: the averages of 5 joins each):
+  each page picks its own start as it loads (`myStart()`, `trenchstart.ts`). By the number the server gives, which
+  isn't known till he's in, the street made ready was the wrong one fifteen times in sixteen. What's round it is asked for as the
+  boot starts (`districts.ahead()`): the code fetched and the site worker told, a thread of its own, so it's done while the
+  page does the rest; nothing's in the city till `load()` puts it there. And the first picture behind the loading screen is
+  drawn from that street, as meant: the fly-in used to take the camera back over the city. Tried and left out, no quicker:
+  the first picture smaller (it's each material's first use that takes the time, not the pixels), one drawn unseen
+  earlier in the boot (1 s slower), the server asked before the first picture, and skipping it (in sooner, then the
+  same time as stutter).
 - **A part missing in an update** (2026-12-30): for some seconds after a
   deploy a file can answer 404 (24 s on the test server, old and new page
   taking turns). While the city loads, the page reloads to pick it up
@@ -252,9 +321,9 @@ What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is 
 `wake(true)` sets `multi` (and `.is-multi` on the root) for the visit:
 
 - **On a street in The Trenches**, one of the sixteen pavement spots in `trenchstart.ts` (DOM-free,
-  `tests/trenchstart.test.ts`: clear all round, open street ahead, 20 tiles apart). The browser picks its own by the
-  id the server gave it (`startSpot()`), past any with somebody by it; the districts within 40 tiles are loaded behind
-  the loading screen. `?spawn=` still wins. The server brings the dead back to them too when they fall near
+  `tests/trenchstart.test.ts`: clear all round, open street ahead, 20 tiles apart). The browser picks its own at
+  random as the page loads (`myStart()`), past any with somebody by it once he's in; the districts within 40 tiles are
+  loaded behind the loading screen. `?spawn=` still wins. The server brings the dead back to them too when they fall near
   (`SPAWNS`), and the 3 s of protection counts from the first move heard, not from the loading screen.
 - **First person to start with** (`startWalking()`), every visit; V, R3, the wheel and the View button switch as ever.
 - **No City view**: `stopWalking()` does nothing, the header's City / Walk buttons and "Back to City view" are put away
@@ -288,12 +357,15 @@ What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is 
   everyone (`rt` in the controls, at most half a second back), and only allows a
   hit somebody could see from where the shooter stands (`clearShot()`: the camera
   looks over walls). Fists are `swing()`. Events: `'w'` a wound, `'d'` a death,
-  `'b'` back; the `spawn` message stands you somewhere. The dead can only talk.
+  `'b'` back; the `spawn` message stands you somewhere. The dead can only talk. Put out of the city while dead
+  (a ban, a log-in that ended), he's stood up where he fell, on his own (`leave()` in `pvp-view.ts`).
 - **On screen** (`pvp-view.ts`): health, red edges and an arrow to whoever hit
   you, the kill feed, the death card; `walk.die()` / `rise()` take him out of
   whatever he's in and stand him up again, the camera on his body meanwhile
   `deathcam.ts`'s (in this chunk, not the boot's). The wallet card's hooks and the
   online switch are wired in `multiplayer.ts` for the same reason. Tags go yellow while protected.
+  His own safe seconds (out of a home's or the office's door, back from the dead, just joined) count down in a yellow box over him (`.pvp-safe`): the
+  server's count, the last number in `me`, and never a moment more (`safeLeft()`). Hidden in a home or the office, where he's safe anyway.
   On an upright phone the health sits on the left under the readouts, and drops a row (`pvp.css`) while a way is marked, or
   flying on one under 360 wide, where the flight readout has the row under Get out; the controls' card goes under it.
 - **Grenades** (the owner's call, 2026-12-28: two each life, refilled when you

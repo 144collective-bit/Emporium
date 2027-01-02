@@ -3,7 +3,7 @@
 import { ROW_Y } from '../src/scripts/city3d/tallowrow';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FLAG, MODES, SPEEDS, VEH_KINDS, cleanMods, cleanParked, cleanVehicle, faceYaw, inWorld, jumped, modeBits, modeOf, moveOk, sameVehicle, vehFace } from '../src/scripts/net/protocol';
+import { FLAG, MODES, PROTOCOL, SPEEDS, VEH_KINDS, cleanMods, cleanParked, cleanVehicle, faceYaw, inWorld, jumped, modeBits, modeOf, moveOk, sameVehicle, vehFace } from '../src/scripts/net/protocol';
 import { CEILING } from '../src/scripts/city3d/flight-sim';
 import { CAR_PAINTS, PLAYER_AIRCRAFT, PLAYER_BIKES, PLAYER_CARS, PLAYER_KARTS } from '../src/scripts/city3d/vehicleids';
 import { EXT, WORLD_BOUNDS } from '../src/scripts/city3d/layout';
@@ -13,6 +13,10 @@ import { KART_SPAWN } from '../src/scripts/city3d/kartpark';
 import { AIR_SPAWN } from '../src/scripts/city3d/airfield';
 import { WALK_SPAWN } from '../src/scripts/city3d/solids';
 import { MOD_LEVELS } from '../src/scripts/city3d/catalog';
+
+test('the version goes up with the log-in and the bans: an older tab is told to reload', () => {
+  assert.equal(PROTOCOL, 12);
+});
 
 test('the world is the one you can walk and drive, edge to edge', () => {
   const [x0, z0, x1, z1] = WORLD_BOUNDS;

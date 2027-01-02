@@ -40,6 +40,12 @@ export const PVP = {
   rewind: 0.5,
 } as const;
 
+/**
+ * The safe seconds on his own screen: what they say now, `told` by the server. Down with it at once (a shot ended them, or a
+ * message came late), up only when they've started again: never a moment more than he has, nor back for a blink at the end.
+ */
+export const safeLeft = (now: number, told: number) => (told < now || told > now + 0.5 ? told : now);
+
 /* ---------- What a shot hit ---------- */
 
 export type Zone = 0 | 1 | 2 | 3 | 4 | 5;
