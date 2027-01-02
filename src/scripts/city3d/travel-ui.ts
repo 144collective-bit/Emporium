@@ -2,7 +2,9 @@
  * Getting about (docs/growth-plan.md Phase 8), the city's side of it: the
  * world map (worldmap.ts, a chunk of its own loaded the first time it
  * opens) and its keys (M opens and closes it, Esc closes it), your waypoint (a magenta beam, beacons.ts, and the compass in the walk
- * HUD: which way, how far, its name; cleared when you get there), the places
+ * HUD: which way, how far, its name; cleared when you get there; with none set, the
+ * compass shows the way to Getting started's step instead, edged in cyan, with a taxi
+ * there (its button, or Y) when it's far: guide.ts `guideWay()`), the places
  * you've walked to (`seen()` in places.ts, kept in the save's `visited`, a
  * toast the first time), fast travel to them (a quick fade, then you're
  * standing there), Walk here from the City view, and handing taxis and the
@@ -11,6 +13,7 @@
 import * as THREE from 'three';
 import { PLACES, placeName, seen, type Place } from './places';
 import { visit } from './tycoon';
+import { guideWay } from './guide';
 import type { WorldMap, WorldMapDeps } from './worldmap';
 import type { createWalk } from './walk';
 import type { GameDeps } from './ui';
@@ -54,14 +57,25 @@ export function createTravelUI(d: TravelDeps) {
   const arrow = compass.querySelector<HTMLElement>('[data-compass-arrow]')!;
   const dist = compass.querySelector<HTMLElement>('[data-compass-dist]')!;
   const label = compass.querySelector<HTMLElement>('[data-compass-name]')!;
+  const clearBtn = compass.querySelector<HTMLElement>('[data-compass-clear]')!;
+  const taxiBtn = compass.querySelector<HTMLElement>('[data-compass-taxi]')!;
+  const taxiBar = root.querySelector<HTMLElement>('[data-taxi]');
   function setWaypoint(at: { x: number; z: number } | null, name = 'Waypoint') {
     waypoint = at ? { x: at.x, z: at.z, name } : null;
     d.beam(waypoint);
-    label.textContent = waypoint?.name ?? '';
-    compass.hidden = !waypoint;
     shown = '';
+    compass.hidden = !waypoint;
   }
-  compass.querySelector('[data-compass-clear]')?.addEventListener('click', () => setWaypoint(null));
+  /** The place the guide's step is at, while its taxi's on offer: far off, on foot, none called already */
+  let guideTaxi: string | null = null;
+  function callGuideTaxi() {
+    const p = guideTaxi && PLACES.find((o) => o.id === guideTaxi);
+    if (!p) return false;
+    mapDeps.taxi(p);
+    return true;
+  }
+  taxiBtn.addEventListener('click', callGuideTaxi);
+  clearBtn.addEventListener('click', () => setWaypoint(null));
 
   const state = () => (!d.walking() ? 'city' : walk.onFoot && !d.riding() ? 'foot' : 'busy');
   const visited = () => game.save().visited;
@@ -160,25 +174,33 @@ export function createTravelUI(d: TravelDeps) {
         }
       }
     }
-    if (!waypoint) return;
-    const dx = waypoint.x - p.x;
-    const dz = waypoint.z - p.z;
-    const far = Math.hypot(dx, dz);
-    if (far < ARRIVE) {
+    if (waypoint && Math.hypot(waypoint.x - p.x, waypoint.z - p.z) < ARRIVE) {
       game.toast(`Arrived · ${waypoint.name}`);
       setWaypoint(null);
-      return;
     }
+    // Your own waypoint first; with none, the way to Getting started's step
+    const step = waypoint ? null : guideWay(game.save(), p);
+    guideTaxi = step?.taxi && state() === 'foot' && taxiBar?.hidden !== false && !live.closed('taxi') ? step.taxi : null;
+    const to = waypoint ?? step;
+    if (compass.hidden === !!to) compass.hidden = !to;
+    if (!to) return;
+    const dx = to.x - p.x;
+    const dz = to.z - p.z;
+    const far = Math.hypot(dx, dz);
     // The arrow turns from straight up (the way the camera looks) towards the waypoint, clockwise
     const want = Math.atan2(-dx, -dz);
     const turn = Math.round(((heading() - want) * 180) / Math.PI);
     const m = far * METRES;
     const text = m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
-    const key = `${turn}|${text}`;
+    const key = `${turn}|${text}|${to.name}|${!!step}|${guideTaxi}`;
     if (key === shown) return;
     shown = key;
     arrow.style.transform = `rotate(${turn}deg)`;
     dist.textContent = text;
+    label.textContent = to.name;
+    compass.classList.toggle('is-guide', !!step);
+    clearBtn.hidden = !!step;
+    taxiBtn.hidden = !guideTaxi;
   }
 
   return {
@@ -194,7 +216,7 @@ export function createTravelUI(d: TravelDeps) {
     get isOpen() {
       return !!map?.isOpen;
     },
-    /** Keys: M opens and closes the map (walking with no panel open, or the City view), Esc closes it; true if handled */
+    /** Keys: M opens and closes the map (walking with no panel open, or the City view), Esc closes it, Y calls the guide's taxi; true if handled */
     key(e: KeyboardEvent, free: boolean) {
       if ((e.target as HTMLElement).matches?.('input, select, textarea')) return false;
       if (map?.isOpen) {
@@ -204,6 +226,10 @@ export function createTravelUI(d: TravelDeps) {
       }
       if (e.type === 'keydown' && e.code === 'KeyM' && !e.repeat && free && !e.ctrlKey && !e.metaKey && !e.altKey) {
         show();
+        e.preventDefault();
+        return true;
+      }
+      if (e.type === 'keydown' && e.code === 'KeyY' && !e.repeat && free && d.walking() && !e.ctrlKey && !e.metaKey && !e.altKey && callGuideTaxi()) {
         e.preventDefault();
         return true;
       }

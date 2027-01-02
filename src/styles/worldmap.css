@@ -272,7 +272,54 @@
   width: 11px;
   height: 11px;
 }
-/* Racing or fighting: their own HUD has the top */
+/* With no waypoint set: the way to Getting started's step (guide.ts), its edge cyan as its beam is, and a taxi there when it's far */
+.wm-compass.is-guide {
+  min-height: 40px;
+  padding-right: 10px;
+  background:
+    linear-gradient(#0b0a12e0, #0b0a12e0) padding-box,
+    linear-gradient(90deg, #00eaff, #8000ff) border-box;
+}
+.wm-compass.is-guide .wm-compass-arrow {
+  background: #00eaff;
+}
+.wm-compass.is-guide .wm-compass-text small {
+  max-width: 116px;
+}
+.wm-compass-clear[hidden],
+.wm-compass-taxi[hidden] {
+  display: none;
+}
+.wm-compass-taxi {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  margin-right: -6px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--m-coin);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #0b0a12;
+  cursor: pointer;
+}
+.wm-compass-taxi kbd {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font: inherit;
+}
+@media (pointer: coarse) {
+  .wm-compass-taxi kbd {
+    display: none;
+  }
+}
+/* Racing, fighting or a round of golf: their own HUD has the top */
+.city.is-golfing .wm-compass,
 .city.is-karting .wm-compass,
 .city.is-fighting .wm-compass {
   display: none;

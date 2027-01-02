@@ -13,7 +13,7 @@
 
 /** A job: what a key does. The same job is the same key everywhere */
 export type Job =
-  | 'move' | 'look' | 'sprint' | 'walk' | 'jump' | 'crouch' | 'interact' | 'camera' | 'hotbar' | 'inventory' | 'map' | 'menu'
+  | 'move' | 'look' | 'sprint' | 'walk' | 'jump' | 'crouch' | 'interact' | 'camera' | 'hotbar' | 'inventory' | 'map' | 'taxi' | 'menu'
   | 'emotes' | 'punch' | 'kick' | 'block' | 'guard' | 'dodge' | 'fire' | 'aim' | 'reload' | 'peek' | 'holster' | 'steer' | 'gas'
   | 'brake' | 'handbrake' | 'horn' | 'climb' | 'faster' | 'slower' | 'drift' | 'item' | 'snack' | 'nitro' | 'quit' | 'skip'
   | 'club' | 'swing' | 'scorecard' | 'preview' | 'recentre' | 'shape' | 'spin';
@@ -71,6 +71,8 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
       { job: 'hotbar', label: 'Weapons', keys: ['1–7', 'X', 'Wheel'], pad: ['RB', 'D-pad ← →'], touch: 'Hotbar' },
       { job: 'inventory', label: 'Inventory', keys: ['Tab'], pad: ['View'], touch: '☰ › Bag' },
       map(false),
+      // (on offer while Getting started's step is a long way off: travel-ui.ts, the compass's button)
+      { job: 'taxi', label: 'Taxi to the guide', keys: ['Y'], pad: [], touch: 'Taxi' },
       menu(),
       { job: 'emotes', label: 'Emotes', keys: ['T'], pad: [], touch: '☰ › Online' },
     ],

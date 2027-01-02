@@ -35,6 +35,8 @@ export interface GuideStep {
   hint: string;
   /** Where the beam stands */
   at: At;
+  /** The place (places.ts) a taxi takes you to for it */
+  place: string;
   /** From the City view: open a building's panel, or start walking there */
   go: { open: string } | { walk: GuideWalk };
   /** Done when the save shows it */
@@ -52,9 +54,10 @@ export const GUIDE: GuideStep[] = [
   {
     id: 'out',
     name: 'Head out',
-    hint: 'Walk out of your front door',
+    hint: 'Up the steps from the den, out of your front door',
     // (the beam over the yard, outside the front door; from the City view, into the room to walk out)
     at: HOME_SPAWN,
+    place: 'home',
     go: { walk: HOME_WAKE },
     met: (s) => s.counters.leftHome >= 1,
     reward: 100,
@@ -65,6 +68,7 @@ export const GUIDE: GuideStep[] = [
     name: 'Stock your stall',
     hint: "Buy goods at the Emporium's market hall",
     at: door('emporium'),
+    place: 'emporium',
     go: { open: 'emporium' },
     met: (s) => (s.ledger.totals.bought ?? 0) > 0 || s.counters.sold > 0,
     reward: 200,
@@ -75,6 +79,7 @@ export const GUIDE: GuideStep[] = [
     name: 'Make some sales',
     hint: 'Sell 5 things at your stall',
     at: STALL_SPOT,
+    place: 'market',
     go: { walk: facing(STALL_SPOT, { x: STALL_SPOT.x, z: STALL_SPOT.z - 1 }) },
     met: (s) => s.counters.sold >= 5,
     reward: 200,
@@ -85,6 +90,7 @@ export const GUIDE: GuideStep[] = [
     name: 'Take your car out',
     hint: 'Drive 100 tiles. Your car is at the garage',
     at: GARAGE_SITE.turntable,
+    place: 'garage',
     go: { walk: facing(GARAGE_SITE.door, GARAGE_SITE.turntable) },
     met: (s) => s.counters.driven >= 100,
     reward: 250,
@@ -95,6 +101,7 @@ export const GUIDE: GuideStep[] = [
     name: 'Deliver a contract',
     hint: 'Take a contract at the Signal tower',
     at: door('signal'),
+    place: 'signal',
     go: { open: 'signal' },
     met: (s) => s.counters.contracts >= 1,
     reward: 300,
@@ -105,6 +112,7 @@ export const GUIDE: GuideStep[] = [
     name: 'Target practice',
     hint: 'Knock down 3 dummies or drones',
     at: RACK,
+    place: 'plan',
     go: { walk: facing(RACK, COUNTER) },
     met: (s) => s.counters.dummies + s.counters.drones >= 3,
     reward: 250,
@@ -115,6 +123,7 @@ export const GUIDE: GuideStep[] = [
     name: 'Race at Riverside Raceway',
     hint: 'Finish a race from the clubhouse',
     at: KART2_PLACE.door,
+    place: 'karts',
     go: { walk: facing({ x: KART2_PLACE.door.x, z: KART2_PLACE.door.z - 1.5 }, KART2_PLACE.door) },
     met: (s) => s.counters.kartRaces >= 1,
     reward: 400,
@@ -125,6 +134,7 @@ export const GUIDE: GuideStep[] = [
     name: 'Back up your save',
     hint: 'Download a backup at the Vault',
     at: door('vault'),
+    place: 'vault',
     go: { open: 'vault' },
     met: (s) => s.backup > 0,
     reward: 300,
@@ -139,6 +149,18 @@ export const guideDone = (s: TycoonSave) => s.guide.step >= GUIDE_STEPS;
 export function guideAt(s: TycoonSave): At | null {
   const g = guideStep(s);
   return g && !s.guide.hidden ? { x: g.at.x, z: g.at.z } : null;
+}
+/** Closer than this (tiles) and you're at the step; further than that, and it's a taxi ride rather than a walk */
+export const GUIDE_NEAR = 2.5;
+export const GUIDE_TAXI = 60;
+/** The way to the step from where you are, for the compass: where, its name, and the place a taxi goes to when it's far (null: done, hidden or there) */
+export function guideWay(s: TycoonSave, you: At): { x: number; z: number; name: string; taxi: string | null } | null {
+  const at = guideAt(s);
+  if (!at) return null;
+  const far = Math.hypot(at.x - you.x, at.z - you.z);
+  if (far < GUIDE_NEAR) return null;
+  const g = guideStep(s)!;
+  return { ...at, name: g.name, taxi: far > GUIDE_TAXI ? g.place : null };
 }
 /** Finish every step the save already shows, in order: their rewards and XP. Returns the steps just done */
 export function advanceGuide(s: TycoonSave): GuideStep[] {

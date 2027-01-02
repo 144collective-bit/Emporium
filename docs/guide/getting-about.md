@@ -30,6 +30,8 @@ keep it up to date when what it describes changes.
   - **Waypoints** (`travel-ui.ts`, which wires the map in): a magenta beam
     (`beacons.waypoint()`) and the compass in the walk HUD (`[data-compass]`,
     top right: an arrow, metres, the name, an ×), cleared when you're there.
+    With none set the compass shows Getting started's step instead
+    (`docs/guide/economy.md`).
     **Fast travel** fades out, stands you at the place (`walk.placeAt()`)
     and fades in. **Bring my car** (`walk.bringCar()`, `drive.bring()`):
     the nearest lane spot round you, clear of traffic.

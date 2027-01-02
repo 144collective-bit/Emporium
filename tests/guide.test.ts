@@ -3,11 +3,14 @@
 // place to stand, and a backup round-trips while anything that isn't one is turned away.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GUIDE, advanceGuide, guideAt, guideDone, guideStep, hideGuide } from '../src/scripts/city3d/guide';
+import { GUIDE, GUIDE_NEAR, GUIDE_TAXI, advanceGuide, guideAt, guideDone, guideStep, guideWay, hideGuide } from '../src/scripts/city3d/guide';
 import { BACKUP_KEYS, BACKUP_MAX, TYCOON_KEY, backupName, packBackup, readBackup } from '../src/scripts/city3d/backup';
 import { GUIDE_STEPS, addXp, cleanSave, level, newSave } from '../src/scripts/city3d/tycoon';
 import { DOORS, SOLIDS as BOOT_SOLIDS } from '../src/scripts/city3d/solids';
 import { ALLOTMENT_SOLIDS, COUNCIL_SOLIDS } from '../src/scripts/city3d/council';
+import { PLACES } from '../src/scripts/city3d/places';
+import { pathBetween } from '../src/scripts/city3d/routes';
+import { HOME_SPAWN } from '../src/scripts/city3d/home';
 import { pointIn, pointOnSlab } from './world';
 /** What's solid, the council rows' and the allotments' too (they join with the estate's chunk: council3d.ts) */
 const SOLIDS = [...BOOT_SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS];
@@ -110,6 +113,37 @@ test('every way in on foot is a free spot on the ground, facing the right way', 
   }
   const stall = GUIDE.find((g) => g.id === 'sell')!;
   assert.ok(pointOnSlab(stall.at.x, stall.at.z), 'the stall spot is on the market square');
+});
+
+test('the compass shows the way to the step: how far, a taxi when it is a long way off, nothing once you are there', () => {
+  const s = newSave(NOW);
+  s.counters.leftHome = 1;
+  advanceGuide(s);
+  const stock = guideStep(s)!;
+  assert.equal(stock.id, 'stock');
+  // Out of his front door the market hall is right across the city: the way, and a taxi there
+  const way = guideWay(s, HOME_SPAWN)!;
+  assert.equal(way.name, stock.name);
+  assert.deepEqual([way.x, way.z], [stock.at.x, stock.at.z]);
+  assert.equal(way.taxi, 'emporium');
+  const off = (d: number) => guideWay(s, { x: stock.at.x + d, z: stock.at.z });
+  assert.equal(off(GUIDE_TAXI + 1)!.taxi, 'emporium');
+  assert.equal(off(GUIDE_TAXI - 1)!.taxi, null, 'near enough to walk');
+  assert.equal(off(GUIDE_NEAR - 0.1), null, 'there');
+  hideGuide(s, true);
+  assert.equal(guideWay(s, HOME_SPAWN), null, 'hidden: no way shown');
+  hideGuide(s, false);
+  s.guide.step = GUIDE_STEPS;
+  assert.equal(guideWay(s, HOME_SPAWN), null, 'done: no way shown');
+});
+
+test("every step's taxi goes to a place by its beam, and can get there from his house", () => {
+  for (const g of GUIDE) {
+    const p = PLACES.find((o) => o.id === g.place);
+    assert.ok(p, `${g.id}: ${g.place} is a place`);
+    assert.ok(Math.hypot(p.at.x - g.at.x, p.at.z - g.at.z) < 35, `${g.id}: ${g.place} is by the beam`);
+    if (g.id !== 'out') assert.ok(pathBetween([HOME_SPAWN.x, HOME_SPAWN.z], [p.at.x, p.at.z]), `${g.id}: a road there`);
+  }
 });
 
 /* ---------- Backups ---------- */
