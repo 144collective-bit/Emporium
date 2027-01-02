@@ -576,9 +576,25 @@
   .city[data-mode="walk"]:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding)) .wm-compass {
     top: calc(var(--head-h) + 62px);
   }
+  /* (Getting started's way gives up its place while the controls, the loading line or the open tracker have it) */
+  .city:is(:has([data-ctrlcard]:not([hidden])), :has([data-street]:not([hidden])), :has(.mission-tracker.is-open)) .wm-compass.is-guide {
+    visibility: hidden;
+  }
   .city.is-karting .drive-view,
   .city.is-fighting .drive-view {
     display: grid;
+  }
+}
+
+/* A phone on its side: up where touchlayout.ts HUD.compass has it, off his head */
+@media (pointer: coarse) and (max-height: 500px) {
+  .city[data-mode="walk"]:not(:is(.is-driving, .is-fighting, .is-karting, .is-riding)) .wm-compass {
+    top: calc(var(--head-h) + 12px);
+    right: auto;
+  }
+  /* (the toasts come up there: Getting started's way waits for them) */
+  .city:has(.econ-toast.is-on) .wm-compass.is-guide {
+    visibility: hidden;
   }
 }
 

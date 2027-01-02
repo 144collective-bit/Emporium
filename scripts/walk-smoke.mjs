@@ -285,6 +285,23 @@ await scene('home', '-232.1,382.45,3.14', async (t) => {
   await t.step('out by the front door');
 });
 
+// Getting started's second step from his yard (guide.ts `guideWay()`): the compass points the way to it with no waypoint
+// set, and Y calls a taxi there; the offer goes while one's on its way, and comes back when it's cancelled
+await scene('guidetaxi', '-232.1,381,0', async (t) => {
+  const offered = () => !document.querySelector('[data-compass]').hidden && !document.querySelector('[data-compass-taxi]').hidden;
+  await t.until('the way to the step, and a taxi', offered);
+  const says = await t.page.evaluate(() => document.querySelector('[data-compass-dist]').textContent + ' ' + document.querySelector('[data-compass-name]').textContent);
+  if (!/^\d+ m Stock your stall$/.test(says)) throw new Error(`the compass says "${says}"`);
+  await t.step(`the compass: ${says}`);
+  await t.page.keyboard.press('y');
+  await t.until('the taxi called', () => /taxi/i.test(document.querySelector('[data-taxi]:not([hidden])')?.textContent ?? ''));
+  await t.until('the offer to go', () => document.querySelector('[data-compass-taxi]').hidden);
+  await t.step('Y called the taxi');
+  await t.click('[data-taxi-cancel]');
+  await t.until('the offer back', offered);
+  await t.step('cancelled, and on offer again');
+}, () => localStorage.setItem('degen-city-tycoon-v1', JSON.stringify({ v: 1, dorras: 600, counters: { leftHome: 1 }, guide: { step: 1, hidden: false, steps: 8 } })));
+
 // His garage's menu: in the yard by the pier between its two doors, the garage menu open and closed
 await scene('homegarage', '-238.35,380', async (t) => {
   await t.prompt('Garage');

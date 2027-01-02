@@ -600,10 +600,11 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     </div>
     {/* Waking at home: the street outside still loading (streetline.ts, docs/spawn-plan.md Phase 4) */}
     <p class="street-line mk-skin" data-street hidden role="status"><b></b><i aria-hidden="true"></i></p>
-    {/* The waypoint's compass (worldmap.ts, index.ts): which way and how far, and its name */}
+    {/* The waypoint's compass (travel-ui.ts): which way and how far, and its name; with none set, Getting started's step and a taxi there */}
     <div class="wm-compass mk-skin" data-compass hidden aria-live="off">
       <span class="wm-compass-arrow" data-compass-arrow aria-hidden="true"></span>
       <span class="wm-compass-text"><b data-compass-dist></b><small data-compass-name></small></span>
+      <button type="button" class="wm-compass-taxi" data-compass-taxi hidden aria-label="Call a taxi there"><kbd>Y</kbd>Taxi</button>
       <button type="button" class="wm-compass-clear" data-compass-clear aria-label="Clear the waypoint">
         <svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg>
       </button>

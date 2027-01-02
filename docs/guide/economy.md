@@ -174,7 +174,11 @@ keep it up to date when what it describes changes.
   under the welcome tip (`[data-guide]` in `.city-hud`, 3D only, with the
   way in and an ×; in `chrome`), the top row of the walk tracker (with its
   own ×), the steps at the top of the Signal tower's board (Show / Hide the
-  guide) and a cyan beam (`beacons.guide()`). Hiding only hides it; the
+  guide), a cyan beam (`beacons.guide()`) and, while walking with no waypoint
+  set, the compass, edged in cyan: the way to the step and how far (`guideWay()`,
+  drawn by `travel-ui.ts`), with a **Taxi** button (Y) when it's over
+  `GUIDE_TAXI` (60 tiles) off, to the step's `place` (the second step is
+  some 430 tiles from his door: over three minutes' run, under one by taxi). Hiding only hides it; the
   steps still count.
 - **Your save as a file:** everything the city keeps in this browser goes
   in one backup (`backup.ts`, DOM-free, tested: `BACKUP_KEYS`,

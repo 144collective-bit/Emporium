@@ -274,8 +274,8 @@ test("keymap.ts's table and the handler agree: every key a mode lists is walk mo
     // (the round's keys are golfgame.ts's: it takes what keymap.ts lists for golf)
     golf: () => ({ golf: { active: true, key: (c: string) => ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyV', 'KeyC', 'KeyP', 'KeyR', 'KeyQ', 'KeyE'].includes(c) } }),
   };
-  // (jobs the keyboard does elsewhere, or with the mouse only)
-  const NOT_KEYS: Job[] = ['look', 'map', 'menu', 'quit', 'skip', 'emotes', 'fire', 'aim', 'punch', 'block', 'guard'];
+  // (jobs the keyboard does elsewhere, or with the mouse only; the map's and the guide's taxi's are travel-ui.ts's)
+  const NOT_KEYS: Job[] = ['look', 'map', 'taxi', 'menu', 'quit', 'skip', 'emotes', 'fire', 'aim', 'punch', 'block', 'guard'];
   let checked = 0;
   for (const [id, mode] of Object.entries(KEYMAP) as [ModeId, (typeof KEYMAP)[ModeId]][]) {
     for (const b of mode.binds) {
