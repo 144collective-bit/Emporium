@@ -7,6 +7,7 @@
 .pvp {
   position: absolute;
   inset: 0;
+  --safe-top: max(27%, calc(var(--head-h) + 136px));
   z-index: 3;
   pointer-events: none;
 }
@@ -79,7 +80,8 @@
 }
 .pvp-safe {
   position: absolute;
-  top: 27%;
+  /* (never over the step-done, badge and level-up banner, missions.css `.mission-pops`: under it on a short window) */
+  top: var(--safe-top);
   left: 50%;
   display: grid;
   justify-items: center;
@@ -91,6 +93,15 @@
   font-family: var(--font-mono);
   color: #fff;
   transform: translateX(-50%);
+}
+/* (a short window, or a phone on its side: under it would be by the sights, so beside it) */
+@media (max-height: 620px) and (min-width: 640px) {
+  .pvp {
+    --safe-top: 27%;
+  }
+  .pvp-safe {
+    left: calc(50% + 226px);
+  }
 }
 .pvp-safe b {
   font-size: 17px;
@@ -334,7 +345,7 @@
   }
   /* (under the safe seconds while they're up) */
   .pvp-safe:not([hidden]) ~ .pvp-warn {
-    top: calc(27% + 72px);
+    top: calc(var(--safe-top) + 72px);
   }
   .pvp-snap {
     min-height: 48px;
