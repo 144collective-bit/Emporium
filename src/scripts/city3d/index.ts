@@ -91,7 +91,7 @@ import { loadCar } from './mycar';
 import { loadBike } from './mybike';
 import { createProfileUI } from './profile-ui';
 import { createSky, type TimeMode, type WeatherMode } from './sky';
-import { createStillTicks } from './stillticks';
+import { createStillTicks, runTicks } from './stillticks';
 import { createSound } from './soundlazy';
 import type { Account } from './account';
 import type { AccountHooks, AccountUI } from './account-ui';
@@ -2824,8 +2824,6 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     part('tiles');
     updateLods(CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, Q.far);
     part('lods');
-    // (a still city's ticks run on the first frame, and again once the sky settles somewhere new: its time held at
-    // 0, nothing moves, but what follows the sky catches up, the murk and the night lights; stillticks.ts)
     // (the arcade's game, open over the city: every frame, reduced motion or not, it's the game: arcade-ui.ts)
     if (arcadeUI?.active) {
       arcadeUI.frame();
@@ -2836,11 +2834,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (snapWant) dirty = true;
     // (a free-run on: its checkpoints, the drop and the clock, freerun-ui.ts)
     if (runUI?.playing) runUI.frame(dt);
-    if (!reduced) for (const f of ticks) f(env);
-    else if (stillTicks.due(env) || frames === 0) {
-      for (const f of ticks) f(env);
-      dirty = true;
-    }
+    // (a still city's ticks run on the first frame, and again once the sky settles somewhere new or the camera's moved
+    // on, a district's own as its chunk comes in: its time held at 0, nothing moves, but what follows the sky catches
+    // up, and what's placed or shown by the tick is; stillticks.ts)
+    if (runTicks(ticks, env, reduced ? stillTicks.due(env, ticks.length, CROWD_VIEW.eye.x, CROWD_VIEW.eye.z) : 0)) dirty = true;
     if (reduced) crowdLook?.();
     part('ticks');
     updateLights(s.night, env.t);

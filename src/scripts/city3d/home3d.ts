@@ -1281,12 +1281,15 @@ export function addCurtains(scene: THREE.Scene, tick: (f: Tick) => void) {
   };
   place();
   scene.add(mesh);
-  tick(({ dt }) => {
+  const follow: Tick = ({ dt }) => {
     const want = curtains.open ? 1 : 0;
     if (k === want) return;
     k = reduced ? want : want > k ? Math.min(want, k + dt / DRAW_BACK) : Math.max(want, k - dt / DRAW_BACK);
     place();
-  });
+  };
+  // (a still city's too: they open once the street's ready, him standing where he woke; stillticks.ts)
+  follow.always = true;
+  tick(follow);
 }
 
 export function registerHome(low: boolean) {
@@ -5068,10 +5071,11 @@ export function homeWardrobe(scene: THREE.Scene, tick: ((f: Tick) => void) | und
     b.build(group, { cast: false, receive: false });
   });
   const [hx0, hz0, hx1, hz1] = HOME.house;
-  const show = () => {
+  const show: Tick = () => {
     const e = CROWD_VIEW.eye;
     group.visible = e.y > S + UP_Y - 0.2 && e.y < S + UP_CEIL + 0.5 && e.x > hx0 && e.x < hx1 && e.z > hz0 && e.z < hz1;
   };
-  show();
+  // (a still city's too, or they'd stay hidden up the stairs: stillticks.ts)
+  show.always = true;
   tick?.(show);
 }
