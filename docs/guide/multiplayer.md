@@ -260,9 +260,17 @@ keep it up to date when what it describes changes.
   out once, not twice. And what Multiplayer wants once the city's up, its own
   code and the streets round most starts, is named in the page's head too, with
   a low priority (`JOIN_FILES`, `scripts/preload-city.mjs`; a test holds the
-  streets to `TRENCH_STARTS`). The first drawing behind the loading screen is
-  the longest single wait left on such a machine (about 3.5 s). Skipping it was
-  tried again: in 3 s sooner, then the same 3 s as stutter.
+  streets to `TRENCH_STARTS`).
+- **The street he starts on, ready sooner** (2027-01-02; on such a machine, with a real connection's delay, in the
+  city 15.0 s after opening the page, not 17.0 s, and moving smoothly 1.9 s sooner: the averages of 5 joins each):
+  each page picks its own start as it loads (`myStart()`, `trenchstart.ts`). By the number the server gives, which
+  isn't known till he's in, the street made ready was the wrong one fifteen times in sixteen. What's round it is asked for as the
+  boot starts (`districts.ahead()`): the code fetched and the site worker told, a thread of its own, so it's done while the
+  page does the rest; nothing's in the city till `load()` puts it there. And the first picture behind the loading screen is
+  drawn from that street, as meant: the fly-in used to take the camera back over the city. Tried and left out, no quicker:
+  the first picture smaller (it's each material's first use that takes the time, not the pixels), one drawn unseen
+  earlier in the boot (1 s slower), the server asked before the first picture, and skipping it (in sooner, then the
+  same time as stutter).
 - **A part missing in an update** (2026-12-30): for some seconds after a
   deploy a file can answer 404 (24 s on the test server, old and new page
   taking turns). While the city loads, the page reloads to pick it up
@@ -313,9 +321,9 @@ What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is 
 `wake(true)` sets `multi` (and `.is-multi` on the root) for the visit:
 
 - **On a street in The Trenches**, one of the sixteen pavement spots in `trenchstart.ts` (DOM-free,
-  `tests/trenchstart.test.ts`: clear all round, open street ahead, 20 tiles apart). The browser picks its own by the
-  id the server gave it (`startSpot()`), past any with somebody by it; the districts within 40 tiles are loaded behind
-  the loading screen. `?spawn=` still wins. The server brings the dead back to them too when they fall near
+  `tests/trenchstart.test.ts`: clear all round, open street ahead, 20 tiles apart). The browser picks its own at
+  random as the page loads (`myStart()`), past any with somebody by it once he's in; the districts within 40 tiles are
+  loaded behind the loading screen. `?spawn=` still wins. The server brings the dead back to them too when they fall near
   (`SPAWNS`), and the 3 s of protection counts from the first move heard, not from the loading screen.
 - **First person to start with** (`startWalking()`), every visit; V, R3, the wheel and the View button switch as ever.
 - **No City view**: `stopWalking()` does nothing, the header's City / Walk buttons and "Back to City view" are put away

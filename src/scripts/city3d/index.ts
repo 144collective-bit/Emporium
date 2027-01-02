@@ -60,6 +60,7 @@ import { LARK_PLACE_IDS, LARK_SPAWNS, LARK_SPOTS, type LarkPlaceId } from './lar
 import { LOOK_FEED } from './garments';
 import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE, toggleHomeLights } from './home';
 import { SOLO } from '../net/solo';
+import { myStart } from './trenchstart';
 import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady, wakesAt } from './spawn';
 import { HARBOUR_MASTER, HM_SPAWN, MASTS as PORT_MASTS } from './docksport';
 import { RESORTS, SPHERE_LOT, resortOf } from './resorts';
@@ -767,6 +768,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   });
   // Districts loaded as you approach (performance phase 4, item 10): their drawing a chunk of its own each
   const districts = createDistricts({ scene, low: tier === 'low', worker: siteWorker, adopt: () => works.adopt(), tick });
+  // (Multiplayer's street, known from the start: what's round it got ready in the worker while the boot goes on)
+  if (import.meta.env.PUBLIC_GAME_SERVER && !SOLO && startUp() && !new URLSearchParams(location.search).has('spawn')) {
+    const at = myStart();
+    for (const id of dueDistricts(LAZY_DISTRICTS, [], [at.x, at.z], 40)) districts.ahead(id);
+  }
   const atBoot = works.boot([...new Set([...viewTiles(h0.pos, h0.target), ...viewTiles(introFrom(h0), h0.target)].map((t) => t.join()))].map((k) => k.split(',').map(Number) as [number, number]));
   TILE_SHADOWS.on = Q.shadows > 0;
   const tiled = tileBatch(scene, [scene, ...['airport', 'kartpark'].flatMap((n) => scene.getObjectByName(n) ?? []), ...atBoot]);
@@ -3081,6 +3087,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       // (looked at from there too: what's drawn behind the title screen is what he'll see, not the City view)
       camera.position.set(at.x, 2, at.z);
       controls.target.set(at.x, 2, at.z - Math.cos(at.yaw) * 9);
+      // (the fly-in over the city, begun just now, would take the camera straight back)
+      flight = null;
+      controls.enabled = true;
       await streetAt(at);
       streetFirst = false;
       return;

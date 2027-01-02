@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SOLIDS } from '../src/scripts/city3d/solids';
-import { TRENCH_STARTS, startSpot } from '../src/scripts/city3d/trenchstart';
+import { TRENCH_STARTS, myStart, startSpot } from '../src/scripts/city3d/trenchstart';
 import { AVENUE_HALF, AVENUE_Z, BOTTOM_Z, EW_Z, STREET_HALF, TRENCH_STREETS, inTrenches } from '../src/scripts/city3d/trenches';
 
 const near = SOLIDS.filter((b) => inTrenches((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 6));
@@ -30,7 +30,15 @@ test('clear all round, and open street ahead', () => {
   TRENCH_STARTS.forEach((a, i) => TRENCH_STARTS.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 20, `${a.x}, ${a.z} and ${b.x}, ${b.z}`)));
 });
 
-test('each player to join gets the next one, and never one with somebody by it', () => {
+test("a page keeps the start it picked, so the street it got ready is the one he's on, unless somebody's there", () => {
+  const s = myStart();
+  assert.ok(TRENCH_STARTS.includes(s));
+  for (let i = 0; i < 20; i++) assert.equal(myStart(), s);
+  assert.notEqual(myStart([s]), s);
+  assert.equal(myStart(), s);
+});
+
+test('each number has a start of its own, and never one with somebody by it', () => {
   assert.equal(new Set(Array.from({ length: 16 }, (_, i) => startSpot(i + 5, []))).size, 16);
   const s = startSpot(3, []);
   const t = startSpot(3, [{ x: s.x + 3, z: s.z }]);
