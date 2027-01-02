@@ -18,7 +18,9 @@ import type { City } from './room';
 
 async function open(env: Env): Promise<City> {
   (globalThis as { __cityTestBaked?: unknown }).__cityTestBaked = (await import('./baked.gen.json')).default;
-  return new (await import('./room')).City(env);
+  const { City } = await import('./room');
+  (await import('./walls')).layWalls();
+  return new City(env);
 }
 
 export class Room extends DurableObject<Env> {

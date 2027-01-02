@@ -315,6 +315,12 @@ keep it up to date when what it describes changes.
   `scripts/bake-server.mjs` in the server's build; not in the repo). Never import
   `room.ts`, or anything that loads `solids.ts`, from `index.ts`, the lobby, the
   profiles or the accounts.
+- **The server's walls are the site's** (`server/src/walls.ts`, run by `door.ts` as a
+  city opens): what `index.ts` and `walk.ts` do to the walls and the ground for everyone
+  (the raceway's land, venue and masts, the sparring partners), done once for all the
+  cities. A new step there goes in both: `tests/bootwalls.ts` reads the site's own code,
+  and `tests/serverstart.test.ts` fails if the server lacks one. Walls a district adds as
+  it's drawn still aren't known to the server.
 
 - **Trying a branch**: `emporium-test` (`env.test` in `server/wrangler.jsonc`,
   `server/README.md` "A test copy") is a Worker of its own, so a test never

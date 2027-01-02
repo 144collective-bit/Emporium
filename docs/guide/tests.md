@@ -163,7 +163,8 @@ keep it up to date when what it describes changes.
   game room's pass: nobody's in a linked home but on the server's word.
 - `tests/login.test.ts` (the same branch, docs/homes-link-plan.md): the login message to the letter of the standard, and the card that says what to look for in it.
 - `tests/serverstart.test.ts` (the same branch): the city's walls, ground and baked data, and the rooms, kept out of what
-  the game server loads as it starts.
+  the game server loads as it starts; and a city opened the real way has the site's walls and ground, shot for shot, with
+  the site's own steps read from its code (`tests/bootwalls.ts`).
 - `tests/solo.test.ts` (the same branch): nobody plays alone with a game server: what's hidden, and what a player out of his
   city is told.
 - `tests/joining.test.ts` (the same branch): Multiplayer's loading screen: its bar only goes forward and never past a step
