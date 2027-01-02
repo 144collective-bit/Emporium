@@ -73,7 +73,7 @@ import {
 import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, heightOf, hitBody, landed, pickSpawn, VEH_BODY, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
 import { BLAST, NADE, blastDamage, blastDir, blastGore, exposed, flyGrenade, grenadeWorld, newGrenade, toss, type Grenade } from '../../src/scripts/city3d/grenade';
 import { FINISH, behind, graspAt, roomFor } from '../../src/scripts/city3d/finish';
-import { TRENCH_STARTS } from '../../src/scripts/city3d/trenchstart';
+import { TRENCH_STARTS, startIndex } from '../../src/scripts/city3d/trenchstart';
 import { PLACES } from '../../src/scripts/city3d/places';
 import type { BoardEvent } from './boarddb';
 import type { Env } from './index';
@@ -129,6 +129,8 @@ interface Player {
   flags: number;
   posAt: number;
   joinedAt: number;
+  /** The start kept for them till they've moved (trenchstart.ts), or null */
+  start: number | null;
   /** Points earned but not saved yet, and those on their way to the profile */
   owed: number;
   saving: number;
@@ -310,6 +312,7 @@ export class City {
       flags: 0,
       posAt: 0,
       joinedAt: now,
+      start: this.startFor(msg.s),
       owed: 0,
       saving: 0,
       next: {},
@@ -330,12 +333,18 @@ export class City {
     // They carry the gun they picked last time once they gear up again
     this.sim.addPlayer(String(id)).weapon = me.weapon;
     this.pvp.add(String(id));
-    send(ws, { t: 'welcome', you: id, room: this.name, profile: me, players: [...this.players.values()].filter((o) => o !== p).map((o) => this.info(o)), pt: this.sim.poseNow });
+    send(ws, { t: 'welcome', you: id, room: this.name, profile: me, players: [...this.players.values()].filter((o) => o !== p).map((o) => this.info(o)), pt: this.sim.poseNow, ...(p.start === null ? {} : { s: p.start }) });
     this.broadcast({ t: 'join', p: this.info(p) }, id);
     this.report();
     this.tellDesk();
     this.start();
     return p;
+  }
+
+  /** Where somebody coming in stands: the start their page has ready, or the next with nobody there or about to be. Null if they didn't say */
+  private startFor(s: unknown): number | null {
+    if (!Number.isInteger(s) || (s as number) < 0 || (s as number) >= TRENCH_STARTS.length) return null;
+    return startIndex(s as number, [...this.players.values()].flatMap((o): { x: number; z: number }[] => (o.posAt ? [o.pos] : o.start === null ? [] : [TRENCH_STARTS[o.start]])));
   }
 
   /** No log-in, or one that has ended: they log in (again) first */

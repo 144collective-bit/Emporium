@@ -158,8 +158,11 @@ export const v3 = (v: { x: number; y: number; z: number }): V3 => [r2(v.x), r2(v
 /* ---------- Browser to server ---------- */
 
 export type ClientMsg =
-  /** First message: the wallet log-in's session token (account.ts). Without a good one there's no getting in */
-  | { t: 'hello'; v: number; auth?: string }
+  /**
+   * First message: the wallet log-in's session token (account.ts). Without a good one there's no getting in. `s`: the
+   * start his page has ready (trenchstart.ts), from somebody just coming in
+   */
+  | { t: 'hello'; v: number; auth?: string; s?: number }
   /**
    * Controls, ~20 a second: position, facing, camera pitch, speed, flags (with the mode), the shot ray, the drones'
    * clock (`pt`) and the server time the other players were drawn at (`rt`): the server takes shots at them there
@@ -268,7 +271,8 @@ export type NetEvent =
   | ['u', number, number];
 
 export type ServerMsg =
-  | { t: 'welcome'; you: number; room: string; profile: OwnProfile; players: PlayerInfo[]; pt: number }
+  /** `s`: the start to stand on, his own unless somebody's there or about to be (only for a hello with one) */
+  | { t: 'welcome'; you: number; room: string; profile: OwnProfile; players: PlayerInfo[]; pt: number; s?: number }
   | { t: 'join'; p: PlayerInfo }
   | { t: 'leave'; id: number }
   /** A player's name, look, finish or rank changed */

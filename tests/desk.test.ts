@@ -10,6 +10,7 @@ import {
 import { DEFAULT_LOOK } from '../src/scripts/net/profile-data';
 import { PROTOCOL } from '../src/scripts/net/protocol';
 import { Storage, context, namespace, serverModule } from './serverkit';
+import { TRENCH_STARTS } from '../src/scripts/city3d/trenchstart';
 
 const T0 = Date.parse('2027-01-01T12:00:00Z');
 const wallet = (c: string) => `0x${c.repeat(40)}`;
@@ -1392,4 +1393,27 @@ test('orders for a city nobody has opened don’t open it', async () => {
   const door = new Room(context(new Storage()), ON);
   await door.orders({ out: [{ wallet: A }] });
   assert.equal(door.city.now, null);
+});
+
+test('two coming in at once never get the same start: it is kept till they have moved, then it is where they are that counts', async () => {
+  const { login, hello, room } = city();
+  const at = async (n: number, more: object) => {
+    const { ws, player } = await hello(login(`0x${String(n).padStart(40, '0')}`), more);
+    return { s: ws.sent.find((m) => m.t === 'welcome').s, player };
+  };
+  const a = await at(1, { s: 15 });
+  const b = await at(2, { s: 15 });
+  const c = await at(3, { s: 15 });
+  // (his own, then the next ones round)
+  assert.deepEqual([a.s, b.s, c.s], [15, 0, 1]);
+  // Gone off his start: free again. Stood on another: that one isn't
+  Object.assign(a.player, { posAt: 1 });
+  a.player.pos.set(TRENCH_STARTS[5].x + 2, 0, TRENCH_STARTS[5].z);
+  assert.equal((await at(4, { s: 15 })).s, 15);
+  assert.equal((await at(5, { s: 5 })).s, 6);
+  // Left before he moved: free
+  room.leave(b.player);
+  assert.equal((await at(6, { s: 0 })).s, 0);
+  // Nothing said (already walking, or an old page), or nonsense: none kept, none given
+  for (const [i, s] of [undefined, -1, 16, 1.5, '3', null].entries()) assert.equal((await at(20 + i, { s })).s, undefined);
 });

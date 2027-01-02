@@ -51,7 +51,7 @@ import { createPvpView } from './pvp-view';
 import type { DeathCam } from './deathcam';
 import type { Pose } from './skeleton';
 import type { OnlineSwitch } from './online';
-import { myStart } from './trenchstart';
+import { myNumber, myStart } from './trenchstart';
 import type { Account } from './account';
 import type { AccountHooks, AccountUI } from './account-ui';
 
@@ -131,7 +131,9 @@ export function createMultiplayer(d: MultiplayerDeps) {
   let invited = city !== null;
   /** What a friend's link couldn't do, said once he's out from behind the title screen */
   let missed: string | null = null;
-  const net = createNetClient(d.server, () => account.token, () => city);
+  const net = createNetClient(d.server, () => account.token, () => city, () => (d.walk.active ? undefined : myNumber()));
+  /** The start the server gave him, if it did */
+  let given: number | undefined;
   const boards = createBoardsUi(list, (b) => net.send({ t: 'board', b }));
   const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion, (gain, from) => pvp.dead || d.sfx('step', gain, from));
   const pvp = createPvpView({
@@ -338,6 +340,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     switch (m.t) {
       case 'welcome':
         myId = m.you;
+        given = m.s;
         sentVeh = undefined;
         sentParked = '[]';
         room = m.room;
@@ -594,7 +597,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
       return joined;
     },
     /** Where he starts, once he's joined: in The Trenches, clear of everybody (trenchstart.ts) */
-    start: () => myStart(remotes.spots()),
+    start: () => myStart(remotes.spots(), given),
     /** Walking started or stopped: connected only while walking with the switch on Online */
     walkChanged(walking: boolean) {
       if (walking) join();

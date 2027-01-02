@@ -322,7 +322,8 @@ What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is 
 
 - **On a street in The Trenches**, one of the sixteen pavement spots in `trenchstart.ts` (DOM-free,
   `tests/trenchstart.test.ts`: clear all round, open street ahead, 20 tiles apart). The browser picks its own at
-  random as the page loads (`myStart()`), past any with somebody by it once he's in; the districts within 40 tiles are
+  random as the page loads (`myNumber()`) and says it in the hello; the server gives him that one, or the next round with nobody
+  there or about to be (`startFor()`, `welcome`'s `s`: one's kept for him till he moves, so two in at once never share); the districts within 40 tiles are
   loaded behind the loading screen. `?spawn=` still wins. The server brings the dead back to them too when they fall near
   (`SPAWNS`), and the 3 s of protection counts from the first move heard, not from the loading screen.
 - **First person to start with** (`startWalking()`), every visit; V, R3, the wheel and the View button switch as ever.

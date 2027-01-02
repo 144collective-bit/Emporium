@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SOLIDS } from '../src/scripts/city3d/solids';
-import { TRENCH_STARTS, myStart, startSpot } from '../src/scripts/city3d/trenchstart';
+import { TRENCH_STARTS, myNumber, myStart, startSpot } from '../src/scripts/city3d/trenchstart';
 import { AVENUE_HALF, AVENUE_Z, BOTTOM_Z, EW_Z, STREET_HALF, TRENCH_STREETS, inTrenches } from '../src/scripts/city3d/trenches';
 
 const near = SOLIDS.filter((b) => inTrenches((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 6));
@@ -36,6 +36,9 @@ test("a page keeps the start it picked, so the street it got ready is the one he
   for (let i = 0; i < 20; i++) assert.equal(myStart(), s);
   assert.notEqual(myStart([s]), s);
   assert.equal(myStart(), s);
+  assert.equal(TRENCH_STARTS[myNumber()], s);
+  // (the server gave him another: that one)
+  assert.equal(myStart([], 7), TRENCH_STARTS[7]);
 });
 
 test('each number has a start of its own, and never one with somebody by it', () => {

@@ -34,20 +34,28 @@ export const TRENCH_STARTS: readonly Start[] = (
 
 /** Nobody starts closer to somebody than this, if there's a spot left */
 const APART = 12;
-/** The `id`th spot, or the next one round with nobody by it. Each page has its own number (`myStart()`) */
-export function startSpot(id: number, others: readonly { x: number; z: number }[]): Start {
+type At = { x: number; z: number };
+/** The number of the `id`th spot, or of the next one round with nobody by it */
+export function startIndex(id: number, others: readonly At[]): number {
   const n = TRENCH_STARTS.length;
-  const round = TRENCH_STARTS.map((_, i) => TRENCH_STARTS[(id + i) % n]);
-  return round.find((s) => others.every((o) => Math.hypot(o.x - s.x, o.z - s.z) >= APART)) ?? round[0];
+  for (let i = 0; i < n; i++) {
+    const s = TRENCH_STARTS[(id + i) % n];
+    if (others.every((o) => Math.hypot(o.x - s.x, o.z - s.z) >= APART)) return (id + i) % n;
+  }
+  return id % n;
 }
+/** That spot itself */
+export const startSpot = (id: number, others: readonly At[]): Start => TRENCH_STARTS[startIndex(id, others)];
 
 let mine = -1;
 /**
- * Where this page's player starts, past anybody by it: picked at random once, as the page first asks, so the street made
- * ready behind the title screen is the one he starts on (by the number the server gives him, it was another fifteen times
- * in sixteen). Only ever asked in the browser
+ * The number of this page's start: picked at random once, as the page first asks, so the street made ready behind the title
+ * screen is the one he starts on (by the number the server gives him, it was another fifteen times in sixteen). The server
+ * hears it in the hello and may say another (room.ts `startFor()`). Only ever asked in the browser
  */
-export function myStart(others: readonly { x: number; z: number }[] = []): Start {
+export function myNumber(): number {
   if (mine < 0) mine = Math.floor(Math.random() * TRENCH_STARTS.length);
-  return startSpot(mine, others);
+  return mine;
 }
+/** Where this page's player starts, past anybody by it; `told`: the number the server gave */
+export const myStart = (others: readonly At[] = [], told = myNumber()): Start => startSpot(told, others);

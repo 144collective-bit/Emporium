@@ -256,6 +256,19 @@ test('the browser says hello with its log-in alone', () => {
   assert.deepEqual(socks[0].sent, [{ t: 'hello', v: PROTOCOL, auth: TOKEN }]);
 });
 
+test('somebody coming in says which start his page has ready; once he walks, no more', () => {
+  const socks = sockets();
+  let start: number | undefined = 4;
+  createNetClient('https://game.test', () => TOKEN, () => null, () => start).connect();
+  socks[0].onopen();
+  assert.equal(socks[0].sent[0].s, 4);
+  start = undefined;
+  socks[0].onclose({ code: 1006 });
+  mock.timers.tick(1000);
+  socks[1].onopen();
+  assert.ok(!('s' in socks[1].sent[0]));
+});
+
 test('a friend’s link asks for its city, and a dropped connection for the one he was in', () => {
   const socks = sockets();
   let city: number | null = null;
