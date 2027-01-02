@@ -30,7 +30,7 @@ class El {
   title = '';
   hidden = true;
   parts: Record<string, El[]> = {};
-  style = { setProperty() {} } as Record<string, unknown>;
+  style = { setProperty() {}, getPropertyValue: () => '' } as Record<string, unknown>;
   children: El[] = [];
   prepend() {}
   querySelector(s: string) {
@@ -468,6 +468,55 @@ test('put out of the city as he lies dead, he is stood up where he fell, once', 
   view.leave();
   view.leave();
   assert.deepEqual([view.dead, ups.map((u) => [u.x, u.z, u.yaw])], [false, [[3, 4, 0]]]);
+});
+
+test("the safe seconds show as he arrives, before the server's first word, and go by the clock until it agrees", () => {
+  whole = true;
+  document.createElement = (() => Object.assign(new El(), { children: [new El(), new El(), new El()] })) as any;
+  let now = 50_000;
+  const clock = mock.method(performance, 'now', () => now);
+  const walk = { position: new THREE.Vector3(3, 0, 4), facing: 0, die() {}, rise() {}, layer: () => false };
+  const view = createPvpView({ root: new El(), scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), low: true, sfx() {}, walk, combat: {}, near: () => null, other: () => null, fell() {}, back() {}, hold() {}, parked: () => [], groundAt: () => 0, rayWorld: () => null } as any);
+  const me = (told: number) => view.me(100, 0, 2, told);
+  const frame = (ms: number) => ((now += ms), view.update(Math.min(0.1, ms / 1000)));
+  try {
+    view.join(1, null as any);
+    frame(16);
+    assert.equal(view.safe, 0, 'not in the street yet');
+    // There: at once, with no frame between; a frame of 1.2 s, which the game counts as 0.1, takes 1.2 off
+    view.arrived();
+    assert.equal(view.safe, 3);
+    frame(1200);
+    assert.equal(view.safe, 2);
+    // Late messages from before the server knew where he was, then from the start: neither moves it
+    me(0.4);
+    frame(1);
+    assert.equal(view.safe, 2);
+    me(2.97);
+    me(2.1);
+    frame(1);
+    assert.equal(view.safe, 2);
+    // A shot ended them
+    me(0);
+    frame(16);
+    assert.equal(view.safe, 0);
+
+    // With no word at all they end by themselves, and a late one doesn't bring them back for a blink
+    view.join(1, null as any);
+    view.arrived();
+    frame(3100);
+    assert.equal(view.safe, 0);
+    me(0.9);
+    frame(16);
+    assert.equal(view.safe, 0);
+    me(0);
+    // Later, out of a door: the server's, from the top
+    me(3);
+    frame(16);
+    assert.equal(view.safe, 3);
+  } finally {
+    clock.mock.restore();
+  }
 });
 
 test('a ban is said as it is, with nothing after it', () => {

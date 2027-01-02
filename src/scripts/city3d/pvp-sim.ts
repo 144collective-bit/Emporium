@@ -46,6 +46,26 @@ export const PVP = {
  */
 export const safeLeft = (now: number, told: number) => (told < now || told > now + 0.5 ? told : now);
 
+/**
+ * The same just after joining, when a slow machine reads the server's first messages seconds late. The room counts the safe
+ * seconds from the first place it hears he's at (room.ts), so his own clock has them from sending it: shown from that moment,
+ * and never more than it says, whatever a late message does. What the server says counts once it has agreed with the clock
+ * (before that it's from before it knew where he was), so a shot ends them as ever
+ */
+export function createArrival(now: number) {
+  let agreed = false;
+  const left = (t: number) => PVP.safe - (t - now) / 1000;
+  return {
+    left: (t: number) => Math.max(0, left(t)),
+    told(t: number, told: number) {
+      agreed ||= told >= left(t) - 0.3;
+      return agreed ? Math.min(this.left(t), told) : this.left(t);
+    },
+    /** The server's word alone from here: the seconds are up and it says so too, or ought to by now */
+    over: (t: number, told: number) => left(t) <= 0 && (told <= 0.5 || left(t) < -2),
+  };
+}
+
 /* ---------- What a shot hit ---------- */
 
 export type Zone = 0 | 1 | 2 | 3 | 4 | 5;

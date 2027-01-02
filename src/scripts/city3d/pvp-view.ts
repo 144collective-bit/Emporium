@@ -19,7 +19,7 @@ import { FINISH, behind, graspAt, heardAt, type Heard } from './finish';
 import { createFinishCam, createFinishView } from './finishview';
 import { createGore, type GoreDeps } from './gore';
 import { THROW_TIME, createNadeView, throwArm } from './nadeview';
-import { GORE, PVP, ZONE, safeLeft, type Stood, type Zone } from './pvp-sim';
+import { GORE, PVP, ZONE, createArrival, safeLeft, type Stood, type Zone } from './pvp-sim';
 import { WEAPONS, WEAPON_IDS } from './weapons';
 import { SLAB } from './groundheight';
 import type { Left } from './cover';
@@ -157,6 +157,7 @@ export function createPvpView(d: PvpDeps) {
   let wait = 0;
   /** Seconds nobody can hurt us, as the server counts them */
   let safe = 0;
+  let arrival: ReturnType<typeof createArrival> | null = null;
   let dead = false;
   /** The red at the edges: a flash as you're hit, on top of how hurt you are */
   let flash = 0;
@@ -185,6 +186,16 @@ export function createPvpView(d: PvpDeps) {
     d.root.classList.toggle('is-dead', on);
   }
 
+  function showSafe() {
+    const left = dead ? 0 : Math.ceil(safe);
+    if (left !== shown.safe) {
+      ui.safe.hidden = !left;
+      if (left) ui.safeNum.textContent = `Safe ${left}`;
+      shown.safe = left;
+    }
+    if (left) ui.safeBar.style.transform = `scaleX(${Math.min(1, safe / PVP.safe).toFixed(3)})`;
+  }
+
   return {
     /** Into a city: who we are there, and everyone's tally so far */
     join(id: number, look: Look) {
@@ -192,12 +203,20 @@ export function createPvpView(d: PvpDeps) {
       mine = look;
       hp = PVP.hp;
       flash = fromT = safe = 0;
+      arrival = null;
       score.clear();
       setDead(false);
       el.hidden = false;
     },
     look(look: Look) {
       mine = look;
+    },
+    /** He's just told the server where he is, the first time in this city: his safe seconds start (pvp-sim.ts `createArrival()`) */
+    arrived() {
+      const now = performance.now();
+      arrival = createArrival(now);
+      safe = arrival.left(now);
+      showSafe();
     },
     leave() {
       if (!myId) return;
@@ -230,7 +249,9 @@ export function createPvpView(d: PvpDeps) {
     me(health: number, back: number, grenades: number, unhurt = 0) {
       hp = health;
       wait = back;
-      safe = safeLeft(safe, unhurt);
+      const now = performance.now();
+      if (arrival?.over(now, unhurt)) arrival = null;
+      safe = arrival ? arrival.told(now, unhurt) : safeLeft(safe, unhurt);
       // (just thrown: the count's already down here, and the snapshot may not know it yet)
       if (performance.now() - lastThrow > 500) nadesLeft = grenades;
     },
@@ -399,13 +420,8 @@ export function createPvpView(d: PvpDeps) {
       fromT = Math.max(0, fromT - dt);
       wait = Math.max(0, wait - dt);
       safe = Math.max(0, safe - dt);
-      const left = dead ? 0 : Math.ceil(safe);
-      if (left !== shown.safe) {
-        ui.safe.hidden = !left;
-        if (left) ui.safeNum.textContent = `Safe ${left}`;
-        shown.safe = left;
-      }
-      if (left) ui.safeBar.style.transform = `scaleX(${Math.min(1, safe / PVP.safe).toFixed(3)})`;
+      if (arrival) safe = Math.min(safe, arrival.left(performance.now()));
+      showSafe();
       if (hp !== shown.hp) {
         ui.num.textContent = String(hp);
         ui.bar.style.width = `${hp}%`;

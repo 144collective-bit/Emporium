@@ -372,7 +372,9 @@ What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is 
   `deathcam.ts`'s (in this chunk, not the boot's). The wallet card's hooks and the
   online switch are wired in `multiplayer.ts` for the same reason. Tags go yellow while protected.
   His own safe seconds (out of a home's or the office's door, back from the dead, just joined) count down in a yellow box over him (`.pvp-safe`, clear of the step-done and badge banner: under it, or beside it in a window under 620px high): the
-  server's count, the last number in `me`, and never a moment more (`safeLeft()`). Hidden in a home or the office, where he's safe anyway.
+  server's count, the last number in `me`, and never a moment more (`safeLeft()`). Just joined, a slow machine reads
+  the server's first messages 1-2 s late, so they're counted by his own clock from sending where he is the first time, which is when
+  the room starts them (`pvp.arrived()`, `createArrival()`), and never said to be more than that. Hidden in a home or the office, where he's safe anyway.
   On an upright phone the health sits on the left under the readouts, and drops a row (`pvp.css`) while a way is marked, or
   flying on one under 360 wide, where the flight readout has the row under Get out; the controls' card goes under it.
 - **Grenades** (the owner's call, 2026-12-28: two each life, refilled when you

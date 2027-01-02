@@ -167,6 +167,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   let fought = -1e9;
   let room = '';
   let sendAcc = 0;
+  // Whether this city has been told where he is yet
+  let placed = false;
   /** The city's switch is on Online: connected whenever walking */
   let enabled = d.online.on;
   /** The log-in the connection was opened with */
@@ -343,6 +345,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         given = m.s;
         sentVeh = undefined;
         sentParked = '[]';
+        placed = false;
         room = m.room;
         remotes.clear();
         pvp.join(m.you, m.profile.look);
@@ -678,6 +681,10 @@ export function createMultiplayer(d: MultiplayerDeps) {
         pt: Math.round(combat.poseNow * 1000) / 1000,
         ...(remotes.drawnAt === undefined ? {} : { rt: Math.round(remotes.drawnAt * 1000) / 1000 }),
       });
+      if (!placed) {
+        placed = true;
+        pvp.arrived();
+      }
     },
   };
 }
