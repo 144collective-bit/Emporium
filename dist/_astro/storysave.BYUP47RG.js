@@ -1,0 +1,1 @@
+import{d as e,l as t}from"./lot9story.BvOBirmx.js";function n(){try{return e(JSON.parse(localStorage.getItem(`degen-city-story-v1`)??`null`))}catch{return e(null)}}function r(e){try{localStorage.setItem(t,JSON.stringify(e))}catch{}}export{n,r as t};

@@ -1,0 +1,1 @@
+import{a as e}from"./character.DZlbLVSu.js";var t=null,n=e=>void(t=e),r=e=>!e.character&&!e.fists&&e.kind!==`soldier`,i=(n,i)=>t&&r(n)?t(n,i):e(n,i),a=()=>!!t;export{a as n,n as r,i as t};

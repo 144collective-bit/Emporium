@@ -1,0 +1,8 @@
+{
+  "name": "degenemporium-site",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "grep -q city-tex dist/index.html"
+  }
+}

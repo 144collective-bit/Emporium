@@ -1,0 +1,1 @@
+import{t as e}from"./tallowrow3d.BFdFaHKx.js";export{e as tallowRow};
