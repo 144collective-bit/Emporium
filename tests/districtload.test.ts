@@ -68,3 +68,24 @@ test("one that wouldn't come ahead, or that the worker wouldn't take, is asked f
     assert.equal(fetched, 2, bad);
   }
 });
+
+test("a street somebody's about to stand in doesn't wait for the worker, even when it was waiting already", async () => {
+  for (const first of [true, false]) {
+    let adopted = 0;
+    const told: string[] = [];
+    // (a worker that's still starting: it hears, and never answers)
+    const worker = { load: (s: string) => (told.push(s), new Promise(() => {})) };
+    const d = createDistricts({ scene: new THREE.Scene(), low: false, worker: worker as any, adopt: () => adopted++, list: [{ id: 'house', rect: [0, 0, 1, 1], load: async () => ({ register() {}, SELF: 'house.js' }) }] as unknown as LazyDistrict[] });
+    d.ahead('house');
+    await new Promise((r) => setTimeout(r, 5));
+    if (first) {
+      void d.load('house');
+      await new Promise((r) => setTimeout(r, 5));
+      assert.equal(adopted, 0, 'others wait for it');
+    }
+    const t0 = performance.now();
+    await d.loadNow('house');
+    assert.ok(performance.now() - t0 < 1000, `waited ${performance.now() - t0} ms`);
+    assert.deepEqual([adopted, told, d.loaded()], [1, ['house.js'], ['house']]);
+  }
+});

@@ -3070,7 +3070,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     return wakesAt({ explore: root.dataset.mode === 'explore', walkShut: !!live.closed('walk'), spawn: query.has('spawn'), flat: !!tycoon && wakeAt(tycoon.save) === 'flat', homeShut: !!home && !home.open });
   };
   /** The districts round where Multiplayer starts him, waited for 10 s at most */
-  const streetAt = (at: { x: number; z: number }) => Promise.race([Promise.all(dueDistricts(LAZY_DISTRICTS, districts.loaded(), [at.x, at.z], 40).map((id) => districts.load(id))), new Promise((r) => setTimeout(r, 10000))]);
+  const streetAt = (at: { x: number; z: number }) => Promise.race([Promise.all(dueDistricts(LAZY_DISTRICTS, districts.loaded(), [at.x, at.z], 40).map((id) => districts.loadNow(id))), new Promise((r) => setTimeout(r, 10000))]);
   /**
    * What the press of Single player waits for, made ready while the title screen's still up (docs/spawn-plan.md 3b1):
    * his house's chunk (or his flat's block), the waking scene's parts, and the building pointed at his street, not at

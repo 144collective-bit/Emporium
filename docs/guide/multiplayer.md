@@ -271,6 +271,12 @@ keep it up to date when what it describes changes.
   the first picture smaller (it's each material's first use that takes the time, not the pixels), one drawn unseen
   earlier in the boot (1 s slower), the server asked before the first picture, and skipping it (in sooner, then the
   same time as stutter).
+- **The street doesn't wait for the site worker** (2027-01-02; on such a machine, in the city 10.4 s after opening the
+  page, not 13.4 s, and smooth about 1.4 s sooner: 4 joins each from the same starts). `districts.load()` waits till the
+  worker has a district's sites too, 4 s at most, and on a slow machine the worker was still starting: every join sat
+  those 4 s out, then built what's round him on the main thread in 0.15 s anyway (`works.want()`). The streets round a
+  start now come in with `districts.loadNow()`, which doesn't wait, and lets go a wait already begun; the worker takes the
+  rest when it's ready. Everything else still uses `load()`.
 - **A part missing in an update** (2026-12-30): for some seconds after a
   deploy a file can answer 404 (24 s on the test server, old and new page
   taking turns). While the city loads, the page reloads to pick it up

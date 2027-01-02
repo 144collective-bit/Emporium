@@ -193,6 +193,12 @@ export interface Districts {
   /** Load one district now, by its id (waking at home: the south's chunk, with his house, before the room shows) */
   load(id: string): Promise<void>;
   /**
+   * The same, for a street somebody's about to stand in: in the city as soon as its code is here, not once the worker
+   * has taken it too (which, still starting, kept the press of Multiplayer up to 4 s: what's round him is built on the
+   * main thread at once whoever could build it, and the worker takes the rest when it's ready)
+   */
+  loadNow(id: string): Promise<void>;
+  /**
    * One wanted later: its code fetched and the worker told of it now, nothing in the city yet (`load()` puts it there).
    * The worker's side of it is a thread of its own, so it's done while the page does the rest of the boot
    */
@@ -224,6 +230,9 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
     if (!told.has(id)) told.set(id, Promise.race([opts.worker!.load(self), new Promise((r) => setTimeout(r, 4000))]));
     return told.get(id)!;
   };
+  /** Those that don't wait for the worker (`loadNow()`), and how to let go of one that's waiting already */
+  const now = new Set<string>();
+  const letGo = new Map<string, () => void>();
   let near = 0;
   function load(d: LazyDistrict): Promise<void> {
     if (state.has(d.id)) return coming.get(d.id) ?? Promise.resolve();
@@ -232,7 +241,11 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
       .then(async (m) => {
         m.register({ low: opts.low, scene: opts.scene, tick: opts.tick });
         // The worker registers the same sites before they're queued here, so it can take them (a few seconds at most)
-        if (opts.worker) await tell(d.id, m.SELF);
+        if (opts.worker) {
+          const taken = tell(d.id, m.SELF);
+          if (now.has(d.id)) taken.catch(() => {});
+          else await Promise.race([taken, new Promise<void>((r) => letGo.set(d.id, r))]);
+        }
         opts.adopt();
         state.set(d.id, 'done');
       })
@@ -242,7 +255,10 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
         begun.delete(d.id);
         told.delete(d.id);
       })
-      .finally(() => coming.delete(d.id));
+      .finally(() => {
+        coming.delete(d.id);
+        letGo.delete(d.id);
+      });
     coming.set(d.id, p);
     return p;
   }
@@ -262,6 +278,13 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
     load(id) {
       const d = list.find((q) => q.id === id);
       return d ? load(d) : Promise.resolve();
+    },
+    loadNow(id) {
+      const d = list.find((q) => q.id === id);
+      if (!d) return Promise.resolve();
+      now.add(id);
+      letGo.get(id)?.();
+      return load(d);
     },
     ahead(id) {
       const d = list.find((q) => q.id === id);
