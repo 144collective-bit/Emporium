@@ -1524,7 +1524,7 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
     last = env;
     place(env);
   });
-  // (under reduced motion the ticks run on the first frame only: a chunk's people, added after it, are placed here)
+  // (under reduced motion this tick hardly runs after the first frame, stillticks.ts: a chunk's people, added later, are placed here)
   repaint = () => last && place({ ...last, dt: 0 });
   crowdLook = people3d.look;
 }

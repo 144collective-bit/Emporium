@@ -1548,7 +1548,10 @@ export function registerResorts({ low, scene, tick }: { low: boolean; scene: THR
       car.rotateY(-Math.PI / 2);
     });
   };
-  const now = () => Date.now() / 1000;
+  // (a still city's ticks run again as you go, stillticks.ts: under reduced motion it all stands where it was at the start)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const t0 = Date.now() / 1000;
+  const now = () => (reduced ? t0 : Date.now() / 1000);
   place(now());
   // The chase and everything else that moves, on the city's tick
   const ON = new THREE.Color('#ffe9a8');

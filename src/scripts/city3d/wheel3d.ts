@@ -171,7 +171,10 @@ export function registerWheel(scene: THREE.Scene | null, tick?: (f: Tick) => voi
   const caps = capsules();
   scene.add(wheel, ...caps.meshes);
   // Placed from the clock (the same for everyone), now and on every tick
-  const now = () => Date.now() / 1000;
+  // (a still city's ticks run again as you go, stillticks.ts: under reduced motion it stands where it was at the start)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const t0 = Date.now() / 1000;
+  const now = () => (reduced ? t0 : Date.now() / 1000);
   const set = (t: number) => {
     wheel.rotation.z = wheelAngle(t);
     caps.place(t);
