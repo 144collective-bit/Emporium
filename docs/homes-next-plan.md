@@ -14,6 +14,17 @@
 | 7 | The review: security, speed, wording ([buyers-notes](buyers-notes.md), drafted), proper advice on selling (step 5) | Both | 5 and 6 |
 | 8 | The owner's switch: Buy on | Owner | 7 |
 
+## Where it stands (2027-01-02, this chat closed: start here)
+
+Linking, the login message, the phone fixes and `main`'s new cars are live on `emporium-estate` and on `multiplayer`. **No home is linked, no price is
+real and Buy is off.** Nothing below is started; each waits for the owner's yes.
+
+- [ ] **The owner logs in with a real wallet, on a phone.** The message should start with `emporium-estate.144collective.workers.dev`. It matters more
+  now that playing online takes a wallet ([multiplayer-plan](multiplayer-plan.md)).
+- [ ] **The test NFT:** the owner makes it on Mintra and pastes the collection's address; then it's linked and the door tried ([test-nft-plan](test-nft-plan.md)).
+- [ ] **Tanks and army trucks seen by other players** (suggested, not agreed): nobody sees you in one taken from the air base ([car-models-plan](car-models-plan.md)).
+- [ ] **The buyers' notes:** approved as a draft; the owner's questions at the end of it are open ([buyers-notes](buyers-notes.md)).
+
 ## Round 2: the menu tells the truth
 
 **Why:** a locked door gives the server's real answer; the menu's owners are made up (`homesale.ts` `PREVIEW`). At one home the two can disagree.
