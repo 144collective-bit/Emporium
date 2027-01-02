@@ -14,6 +14,8 @@
     "budget": "node scripts/budget.mjs",
     "bake:textures": "node scripts/bake-textures.mjs",
     "mocap": "node scripts/mocap.mjs",
+    "shotworld": "node scripts/shotworld.mjs",
+    "smoke:server": "node scripts/server-smoke.mjs",
     "seams": "node scripts/seams.mjs",
     "golfmap": "node scripts/golfmap.mjs",
     "airbasemap": "node scripts/airbasemap.mjs",

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
-    "check": "tsc --noEmit"
+    "check": "node ../scripts/shotworld.mjs && tsc --noEmit"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261018.1",

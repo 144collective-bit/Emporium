@@ -15,6 +15,9 @@ scratch/
 # Built site zips (download from the "Build site" Action instead)
 *.zip
 .test-build/
+
+# What shots stop on, made for the game server (npm run shotworld)
+server/gen/
 .claude/worktrees/
 
 # The blending plan's review shots at full size (npm run shots; the contact sheets go in docs/blend-shots/)

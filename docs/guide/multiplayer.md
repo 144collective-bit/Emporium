@@ -57,8 +57,28 @@ keep it up to date when what it describes changes.
   The server decides hits, scores and profiles; browsers only predict their
   own shots. New rules go in `combat-sim.ts` (shared), never only in the view.
 - Shared code the server bundles must stay free of DOM and scene code:
-  `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`, `solids.ts`.
-  The server's type check (`npm run check --prefix server`, in the "Deploy
+  `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`.
+- **The server never loads the city's layout** (`solids.ts` and the hundred
+  modules it brings: 13 s of work as the Worker loads, where Cloudflare
+  allows 1). What shots stop on is plain data: `scripts/shotworld.mjs`
+  reads every solid box, the ground's height (every 2 tiles) and the gun
+  stores' counters off the city (`shotworlddata.ts`) into
+  `server/gen/shotworld.json` (not in git; the server's check and deploy make
+  it), and `net/shotworld.ts` looks them up. Its rays go as far as
+  `rayBoxes()` does (`tests/shotworld.test.ts`; both use boxgrid.ts
+  `stopOnBoxes()`).
+- **`npm run smoke:server`** (after `npm ci --prefix server`;
+  `scripts/server-smoke.mjs`) holds that load to 400 ms, then starts the
+  server in Cloudflare's runtime on this machine and joins it: two players,
+  one leaving and coming back, a full city and the second one opening. The
+  "Check game server" Action runs it on pull requests and on `main`, apart
+  from "Build site": it deploys nothing and never holds up the live site.
+- **Full cities** (`net/cities.ts`, the Lobby's rules): a city reports its head
+  count every half minute, or the Lobby would take it for empty after two
+  minutes with nobody coming or going. One that turns a player away tells
+  the Lobby first, and the browser asks again (`client.ts`, five times) before
+  it says every city is full.
+- The server's type check (`npm run check --prefix server`, in the "Deploy
   game server" Action) follows type-only imports too: a rules file names a
   type from a drawing file's neighbour, never the drawing file (a crowd's
   `Idle` is `idle.ts`'s; `landmarks.ts` re-exports it), and

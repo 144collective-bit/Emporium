@@ -1,0 +1,37 @@
+# The multiplayer game server still works with today's city: its type check, then it's really started (in Cloudflare's own
+# runtime, on the runner) and two players join it (scripts/server-smoke.mjs). Nothing is deployed. Apart from "Build
+# site", so a broken game server shows red here without holding up the live site, which has no multiplayer.
+name: Check game server
+
+on:
+  push:
+    branches: [main]
+    paths: [server/**, src/scripts/**, src/lib/**, src/data/**, scripts/shotworld.mjs, scripts/server-smoke.mjs, package.json, package-lock.json, .github/workflows/check-server.yml]
+  pull_request:
+    paths: [server/**, src/scripts/**, src/lib/**, src/data/**, scripts/shotworld.mjs, scripts/server-smoke.mjs, package.json, package-lock.json, .github/workflows/check-server.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix server
+      - run: npm run check --prefix server
+      - run: npm run smoke:server
