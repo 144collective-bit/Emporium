@@ -18,10 +18,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import * as THREE from 'three';
 import { POINTS, WEAPON_IDS, createSim, weaponUnlocked, type SimEvent, type WeaponId } from '../../src/scripts/city3d/combat-sim';
-import { RACK, rayBoxes } from '../../src/scripts/city3d/solids';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
-import { ARMS } from '../../src/scripts/city3d/avenue';
 import { EMOTES, PHRASES } from '../../src/scripts/net/chat';
+import { REPORT_EVERY } from '../../src/scripts/net/cities';
+import { createShotWorld } from '../../src/scripts/net/shotworld';
 import {
   FLAG,
   GROUND,
@@ -53,6 +53,7 @@ import {
 import type { Env } from './index';
 import type { Profile } from './profile';
 import { guestKey, walletKey } from './keys';
+import shotWorld from '../gen/shotworld.json';
 
 const LOOP_HZ = 30;
 /** Silent this long: left out of snapshots, and free to reappear anywhere */
@@ -60,8 +61,9 @@ const AWAY = 3000;
 /** No controls for this long (hidden tab, rejected move): the trigger is let go */
 const INPUT_STALE = 250;
 const IDLE_KICK = 90_000;
-/** Where a player may gear up: the gun stores' counters */
-const COUNTERS = [RACK, ARMS.counter];
+/** What shots stop on, and where a player may gear up (the gun stores' counters): plain data, so the server starts at once */
+const WORLD = createShotWorld(shotWorld);
+const COUNTERS = WORLD.counters;
 /** Fists: a punch or a kick of the fight's moves (not the dodge), and the shortest gap between two (ms: a jab's start-up and active frames) */
 const isStrike = (m: unknown): m is MoveId => typeof m === 'string' && m in MOVES && MOVES[m as MoveId].kind !== 'dodge';
 const MELEE_GAP = ((MOVES.jab.startup + MOVES.jab.active) * 1000) / 60;
@@ -110,11 +112,12 @@ const triple = (v: unknown): v is [number, number, number] => Array.isArray(v) &
 export class Room extends DurableObject<Env> {
   private name = 'City 1';
   private players = new Map<number, Player>();
-  private sim = createSim({ ground: GROUND, rayWorld: (from, dir, max) => rayBoxes(from, dir, max) });
+  private sim = createSim({ ground: GROUND, rayWorld: WORLD.ray });
   private loop: ReturnType<typeof setInterval> | null = null;
   private last = 0;
   private frame = 0;
   private flushAt = 0;
+  private reportAt = 0;
   private origin = new THREE.Vector3();
   private dir = new THREE.Vector3();
 
@@ -167,12 +170,12 @@ export class Room extends DurableObject<Env> {
     // Logged in with a wallet: that wallet's profile; otherwise this browser's guest profile
     const wallet = msg.auth ? ((await this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName('main')).check(msg.auth)) as string | null) : null;
     const key = wallet ? await walletKey(wallet) : await guestKey(msg.token);
-    if (!this.makeRoom(ws, key)) return null;
+    if (!this.makeRoom(key)) return this.turnAway(ws);
     const profile = this.env.PROFILES.get(this.env.PROFILES.idFromName(key));
     const me = (await (wallet ? profile.open(undefined, wallet) : profile.open(msg.local))) as OwnProfile;
     if (ws.readyState !== 1) return null;
     // Checked again: someone (or this same person in another tab) may have joined while the profile loaded
-    if (!this.makeRoom(ws, key)) return null;
+    if (!this.makeRoom(key)) return this.turnAway(ws);
     let id = 1;
     while (this.players.has(id)) id++;
     const now = Date.now();
@@ -209,16 +212,21 @@ export class Room extends DurableObject<Env> {
   }
 
   /** The same person joining again (a second tab, a reconnect): the old connection goes. False if the room is full. */
-  private makeRoom(ws: WebSocket, key: string) {
+  private makeRoom(key: string) {
     for (const p of this.players.values()) {
       if (p.key !== key) continue;
       p.ws.close(4001, 'Joined again');
       this.leave(p);
     }
-    if (this.players.size < ROOM_SIZE) return true;
+    return this.players.size < ROOM_SIZE;
+  }
+
+  /** Full after all: the Lobby hears so first, so the browser's next try (net/client.ts) is sent to another city */
+  private async turnAway(ws: WebSocket) {
+    await this.report();
     send(ws, { t: 'full' });
     ws.close(4005, 'Full');
-    return false;
+    return null;
   }
 
   private leave(p: Player) {
@@ -235,7 +243,8 @@ export class Room extends DurableObject<Env> {
   }
 
   private report() {
-    this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
+    this.reportAt = Date.now();
+    return this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
       .report(this.name, this.players.size)
       .catch(() => {});
   }
@@ -455,6 +464,8 @@ export class Room extends DurableObject<Env> {
       this.flushAt = now;
       for (const p of this.players.values()) this.save(p);
     }
+    // The Lobby forgets a city it hasn't heard from, and would send players to a full one
+    if (now - this.reportAt > REPORT_EVERY) this.report();
     for (const p of this.players.values()) {
       if (now - Math.max(p.posAt, p.joinedAt) > IDLE_KICK) {
         p.ws.close(4003, 'Idle');

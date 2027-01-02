@@ -66,6 +66,9 @@ The server was parked while the city grew. Getting it fit for today's city:
      livery, glow) on theirs (they're seen in its model and paint).
    - The server's type check passes again (the vehicles' saves are read
      through `readSaved()`, typed without the DOM).
+   *(2027-01: the server had stopped starting as the city grew, and would have been over Cloudflare's second to load.
+   It reads plain data now, `scripts/shotworld.mjs`, and the "Check game server" Action starts it on every change:
+   `docs/guide/multiplayer.md`.)*
 3. **The owner's test** on workers.dev: two browsers (one private, since
    each browser is its own guest), walk mode, Online on; see each other in
    a car, on a bike, in the kart, in an aircraft and the hire boat; see each other

@@ -34,6 +34,10 @@ const STOP: Record<number, string> = {
   4004: 'Guest pass failed · reload to retry',
 };
 
+/** A full city sends us on (the server's lobby then picks another): this many times before we say every city is full */
+const FULL_TRIES = 5;
+const FULL_WAIT = 300;
+
 export type NetState = 'off' | 'connecting' | 'online' | 'retrying' | 'full' | 'error';
 
 export interface NetClient {
@@ -55,6 +59,7 @@ export function createNetClient(base: string, auth?: () => string | null): NetCl
   let state: NetState = 'off';
   let want = false;
   let tries = 0;
+  let fulls = 0;
   let retry = 0;
   let pinger = 0;
   let ping = 0;
@@ -87,12 +92,18 @@ export function createNetClient(base: string, auth?: () => string | null): NetCl
         return;
       }
       if (m.t === 'welcome') {
-        tries = 0;
+        tries = fulls = 0;
         set('online');
         window.clearInterval(pinger);
         pinger = window.setInterval(() => sock.readyState === 1 && sock.send(JSON.stringify({ t: 'ping', c: performance.now() })), 5000);
       } else if (m.t === 'pong') ping = Math.round(performance.now() - m.c);
       else if (m.t === 'full') {
+        if (want && ++fulls < FULL_TRIES) {
+          ws = null;
+          sock.close();
+          retry = window.setTimeout(open, FULL_WAIT);
+          return;
+        }
         want = false;
         set('full');
       } else if (m.t === 'error') {
@@ -132,7 +143,7 @@ export function createNetClient(base: string, auth?: () => string | null): NetCl
       local = l;
       if (want) return;
       want = true;
-      tries = 0;
+      tries = fulls = 0;
       open();
     },
     disconnect() {

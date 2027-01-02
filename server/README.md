@@ -8,14 +8,20 @@ bought with Dorras in the city's own game, in the browser.) The same Worker also
 | File | What it does |
 | --- | --- |
 | `src/index.ts` | The Worker: `/health`, and `/play` (WebSocket) which asks the Lobby for a city and hands the connection to it. Only pages in `ALLOWED_ORIGINS` (wrangler.jsonc) can connect. |
-| `src/lobby.ts` | One for the whole game: picks a city with a free spot (16 players each; "City 2" opens when "City 1" is full). |
+| `src/lobby.ts` | One for the whole game: picks a city with a free spot (16 players each; "City 2" opens when "City 1" is full). Cities report their head count every half minute; the rules are `src/scripts/net/cities.ts`. |
 | `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. |
 | `src/profile.ts` | One per player: player name, wardrobe look, rifle finish, lifetime score (rank comes from the score). Addressed by a hash of the browser's secret guest token, or of the wallet address once logged in (`src/keys.ts`). |
 | `src/accounts.ts` | One for the game: logging in with a wallet (`/auth/nonce`, `/auth/session`, `/auth/me`, `/auth/rename`, `/auth/logout`). The wallet signs a one-time message (no gas); the session token (30 days, only its hash stored) opens the wallet's profile in the rooms. |
 
 Shared with the site (bundled in): `src/scripts/net/` (protocol, names, ranks,
-wardrobe, emotes, phrases, the sign-in message), `src/scripts/city3d/combat-sim.ts`
-and `src/scripts/city3d/solids.ts`. Keep those free of DOM and scene code.
+wardrobe, emotes, phrases, the sign-in message) and `src/scripts/city3d/combat-sim.ts`.
+Keep those free of DOM and scene code.
+
+The server must never import the city's layout (`solids.ts` and what it brings): Cloudflare
+refuses a Worker that takes over a second to load. What shots stop on is plain data instead:
+`scripts/shotworld.mjs` (`npm run shotworld` at the root) reads it off the city and writes
+`gen/shotworld.json` (not in git), which `src/scripts/net/shotworld.ts` looks things up in.
+`npm run check` and the deploy make it themselves.
 
 ## Deploying from GitHub through Cloudflare (Workers Builds)
 
@@ -97,4 +103,6 @@ Then build the site against it from the repo root:
 PUBLIC_GAME_SERVER=http://localhost:8787 npm run build && npx astro preview
 ```
 
-`npm run check` type-checks the server.
+`npm run check` type-checks the server. `npm run smoke:server` (at the root) starts it and
+joins it with a cityful of players; the "Check game server" Action runs both on every pull request
+that touches the city's code, and deploys nothing.

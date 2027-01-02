@@ -20,7 +20,7 @@ import { LIBERTY_SOLIDS } from './liberty';
 import { HARBOUR_SOLIDS } from './harbour';
 import { BAGS, BLEACHERS, COUNTER, LOCKERS, POSTS, POST_R, SHED, SIGN } from './fightsite';
 import type { LotKind, UnitKind } from './tycoon';
-import { BoxGrid } from './boxgrid';
+import { BoxGrid, stopOnBoxes } from './boxgrid';
 import { METRO_SOLIDS } from './metro';
 import { DECK_CAMERA, PIER_SOLIDS } from './viapiers';
 import { UNDER_SOLIDS } from './viadress';
@@ -410,32 +410,7 @@ export function rayBoxes(from: { x: number; y: number; z: number }, dir: { x: nu
   t = hillsAlong(from, dir, t, 0, 0.5);
   // (and the rolls outside the town, rolls.ts)
   t = rollsAlong(from, dir, t, 0.1, 0.5);
-  const o = [from.x, from.y, from.z];
-  const v = [dir.x, dir.y, dir.z];
   // Only the boxes under the ray's path can stop it
-  for (const list of [SHOT_GRID.alongRay(from, dir, t), extra]) {
-    for (const b of list) {
-      if (b[4] < 0.3) continue;
-      // (a box with a bottom, its sixth number: cover up off the ground, the galleries' fronts)
-      const lo = [b[0], (b as number[])[5] ?? 0, b[1]];
-      const hi = [b[2], b[4], b[3]];
-      let t0 = 0;
-      let t1 = t;
-      let hit = true;
-      for (let k = 0; k < 3 && hit; k++) {
-        if (Math.abs(v[k]) < 1e-6) {
-          if (o[k] < lo[k] || o[k] > hi[k]) hit = false;
-          continue;
-        }
-        let a = (lo[k] - o[k]) / v[k];
-        let c = (hi[k] - o[k]) / v[k];
-        if (a > c) [a, c] = [c, a];
-        t0 = Math.max(t0, a);
-        t1 = Math.min(t1, c);
-        if (t0 > t1) hit = false;
-      }
-      if (hit && t0 > 0.6) t = Math.min(t, t0);
-    }
-  }
+  for (const list of [SHOT_GRID.alongRay(from, dir, t), extra]) t = stopOnBoxes(list, from, dir, t);
   return t;
 }

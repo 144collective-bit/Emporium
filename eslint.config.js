@@ -271,6 +271,9 @@ const DOM_FREE = [
   'src/scripts/city3d/live.ts',
   'src/scripts/net/protocol.ts',
   'src/scripts/net/chat.ts',
+  'src/scripts/net/cities.ts',
+  'src/scripts/net/shotworld.ts',
+  'src/scripts/city3d/shotworlddata.ts',
 ];
 
 export default tseslint.config(

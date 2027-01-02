@@ -98,3 +98,36 @@ export class BoxGrid {
 
 /** A cell's key: both indices in one number (cells run to about ±500,000 either way) */
 const key = (cx: number, cz: number) => (cx + 0x80000) * 0x100000 + (cz + 0x80000);
+
+type P3 = { x: number; y: number; z: number };
+/**
+ * How far along a ray the first of `boxes` it meets is, at most `t` (shots: solids.ts `rayBoxes()` and the game server's
+ * net/shotworld.ts). Boxes the ray starts inside or very near (the shooter's own surroundings) are ignored.
+ */
+export function stopOnBoxes(boxes: readonly Box[], from: P3, dir: P3, t: number) {
+  const o = [from.x, from.y, from.z];
+  const v = [dir.x, dir.y, dir.z];
+  for (const b of boxes) {
+    if (b[4] < 0.3) continue;
+    // (a box with a bottom, its sixth number: cover up off the ground, the galleries' fronts)
+    const lo = [b[0], (b as number[])[5] ?? 0, b[1]];
+    const hi = [b[2], b[4], b[3]];
+    let t0 = 0;
+    let t1 = t;
+    let hit = true;
+    for (let k = 0; k < 3 && hit; k++) {
+      if (Math.abs(v[k]) < 1e-6) {
+        if (o[k] < lo[k] || o[k] > hi[k]) hit = false;
+        continue;
+      }
+      let a = (lo[k] - o[k]) / v[k];
+      let c = (hi[k] - o[k]) / v[k];
+      if (a > c) [a, c] = [c, a];
+      t0 = Math.max(t0, a);
+      t1 = Math.min(t1, c);
+      if (t0 > t1) hit = false;
+    }
+    if (hit && t0 > 0.6) t = Math.min(t, t0);
+  }
+  return t;
+}

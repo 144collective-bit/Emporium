@@ -95,6 +95,8 @@ keep it up to date when what it describes changes.
   after changing walk mode; `SMOKE_SHOTS=dir` keeps a picture a step (`SMOKE_CLEAN=1`: without the `?fps`
   readout over it). It
   takes a few minutes in the software renderer, so it isn't in the Action.
+- `npm run smoke:server` starts the game server and joins it (docs/guide/multiplayer.md); its lobby, the browser's
+  retry at a full city and what its shots stop on: `tests/cities.test.ts`, `tests/netclient.test.ts`, `tests/shotworld.test.ts`.
 - `npm run memcheck` (after a build and the texture bake;
   `scripts/memcheck.mjs`): the whole city built on a headless phone, held
   to `MEMORY_CEILINGS` (`targets.ts`) and its benchmark's slowest CPU frame
