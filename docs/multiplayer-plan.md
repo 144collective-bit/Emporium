@@ -217,7 +217,7 @@ Visitor's browser                         Cloudflare (server/)
    - Log in with a wallet (the `Accounts` Durable Object): a basic profile
      per wallet (name, rank, score, wallet, plots owned), used by the game
      rooms and plot building alike.
-   - Inviting friends into your city by a link *(built 2027-01-01, on no server yet)*.
+   - Inviting friends into your city by a link *(built 2027-01-01; on `emporium-test` since 2027-01-02)*.
 2. **Leaderboards** *(kills built 2026-12-27 on the `multiplayer` branch; on
    `emporium-test` for the owner's test, not on the official server)*: today's, this week's and all time's, by kills, in the hub's
    Online tab (`docs/guide/multiplayer.md`). Not built: target practice's boards, a
