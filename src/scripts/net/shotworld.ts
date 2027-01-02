@@ -21,6 +21,9 @@ export interface ShotWorldData {
   counters: { x: number; z: number }[];
 }
 
+/** Shots stop this far over the ground */
+const PAD = 0.1;
+
 type P3 = { x: number; y: number; z: number };
 
 /** The lattice's heights, packed: `at(i, j)` the height in tiles at its i-th x and j-th z */
@@ -76,18 +79,16 @@ export function createShotWorld(data: ShotWorldData) {
   function ray(o: P3, dir: P3, max: number) {
     let t = max;
     if (dir.y < 0) t = Math.min(t, (o.y - 0.1) / -dir.y);
-    if (Math.min(o.y, o.y + dir.y * t) < top) {
-      const steps = Math.max(2, Math.ceil(t / 0.5));
+    // (marched as rolls.ts `rollsAlong()` is, the last step above the ground the answer: the browser's own shots stop there)
+    if (Math.min(o.y, o.y + dir.y * t) <= top + PAD) {
+      const steps = Math.min(400, Math.max(2, Math.ceil(t / 0.5)));
       let prev = 0;
       for (let s = 0; s <= steps; s++) {
         const d = (t * s) / steps;
         const y = o.y + dir.y * d;
-        if (y < top) {
-          const g = groundAt(o.x + dir.x * d, o.z + dir.z * d);
-          if (g > 0 && y < g) {
-            t = prev;
-            break;
-          }
+        if (y < top + PAD && y < groundAt(o.x + dir.x * d, o.z + dir.z * d) + PAD) {
+          t = s === 0 ? d : prev;
+          break;
         }
         prev = d;
       }
