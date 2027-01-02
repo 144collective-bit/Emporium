@@ -42,8 +42,11 @@ export interface NetClient {
   onState(fn: (state: NetState, detail?: string, code?: number) => void): void;
 }
 
-/** `auth`: the wallet log-in's session token (account.ts): the room opens that wallet's profile */
-export function createNetClient(base: string, auth: () => string | null): NetClient {
+/**
+ * `auth`: the wallet log-in's session token (account.ts): the room opens that wallet's profile. `city`: the number of the city
+ * to ask for (a friend's link, or the one he was in), null for any
+ */
+export function createNetClient(base: string, auth: () => string | null, city: () => number | null = () => null): NetClient {
   // https:// or wss:// both work; a page on https can only open wss://
   const url = base.replace(/\/$/, '').replace(/^http/, 'ws') + '/play';
   let ws: WebSocket | null = null;
@@ -65,7 +68,8 @@ export function createNetClient(base: string, auth: () => string | null): NetCli
     set(tries ? 'retrying' : 'connecting');
     let sock: WebSocket;
     try {
-      sock = new WebSocket(url);
+      const n = city();
+      sock = new WebSocket(n ? `${url}?city=${n}` : url);
     } catch {
       return later();
     }

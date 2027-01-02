@@ -229,7 +229,9 @@ function sockets() {
     onopen!: () => void;
     onmessage!: (e: unknown) => void;
     onclose!: (e: unknown) => void;
-    constructor() {
+    url: string;
+    constructor(url: string) {
+      this.url = url;
       socks.push(this);
     }
     send(s: string) {
@@ -252,6 +254,18 @@ test('the browser says hello with its log-in alone', () => {
   const { socks } = wire();
   socks[0].onopen();
   assert.deepEqual(socks[0].sent, [{ t: 'hello', v: PROTOCOL, auth: TOKEN }]);
+});
+
+test('a friend’s link asks for its city, and a dropped connection for the one he was in', () => {
+  const socks = sockets();
+  let city: number | null = null;
+  const net = createNetClient('https://game.test', () => TOKEN, () => city);
+  net.connect();
+  assert.equal(socks[0].url, 'wss://game.test/play');
+  city = 7;
+  socks[0].onclose({ code: 1006 });
+  mock.timers.tick(1000);
+  assert.equal(socks[1].url, 'wss://game.test/play?city=7');
 });
 
 test('a banned player is told once, and doesn’t come back by themselves', () => {

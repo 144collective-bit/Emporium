@@ -572,6 +572,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
         <p class="walk-skins-head"><span>Multiplayer (beta) · <span data-mp-label>{together ? 'Not in a city' : 'Go online'}</span></span><span data-mp-ping></span></p>
           <p class="mp-status" data-mp-status>Everyone can shoot everyone. Blood and gore. No chat.</p>
           <button type="button" class="walk-fp" data-mp-join hidden={together}>Go online</button>
+          <button type="button" class="walk-fp" data-mp-invite aria-live="polite" hidden>Invite friends</button>
           {/* Phones: the emotes and phrases live here (hub.ts moves them out of the header, docs/controls-plan.md Phase 3) */}
           <div class="hub-emotes" data-hub-emotes></div>
           <ul class="mp-list" data-mp-list></ul>

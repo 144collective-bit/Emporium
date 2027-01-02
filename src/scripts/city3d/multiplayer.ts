@@ -19,11 +19,16 @@
  *   Turned away (a ban, a log-in that has ended) while walking, you stay where
  *   you are, alone, and it says why.
  *
+ * - Invite friends (net/invite.ts): a link to the city you're in, shared or
+ *   copied. Opened with one, or a connection that drops: that city again, if
+ *   it has room.
+ *
  * Only built when the site has a server address (PUBLIC_GAME_SERVER).
  */
 import * as THREE from 'three';
 import { joinScreen } from './joinscreen';
 import { createNetClient, LOG_IN, type NetState } from '../net/client';
+import { inviteLink, invitedTo, missedLine, numberOf } from '../net/invite';
 import type { Heard } from './finish';
 import { FULL_AGAIN, lostNote, SOLO } from '../net/solo';
 import { RANKS } from '../net/profile-data';
@@ -35,7 +40,7 @@ import { loadCar } from './mycar';
 import { loadPlane } from './myplane';
 import { parkedBy } from './remoteveh';
 import { CAR_PAINTS, type PaintId } from './vehicleids';
-import { FLAG, OLD_PAGE, INPUT_HZ, cm, modeBits, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
+import { FLAG, OLD_PAGE, INPUT_HZ, ROOM_SIZE, cm, modeBits, sameVehicle, v3, type Mode, type Parked, type ServerMsg, type Vehicle } from '../net/protocol';
 import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
@@ -115,12 +120,18 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const status = $('[data-mp-status]');
   const pingEl = $('[data-mp-ping]');
   const joinBtn = $<HTMLButtonElement>('[data-mp-join]');
+  const inviteBtn = $<HTMLButtonElement>('[data-mp-invite]');
   const list = $('[data-mp-list]');
   const emotes = $<HTMLDetailsElement>('[data-emotes]');
   const toastEl = $('[data-mp-toast]');
   panel.hidden = false;
 
-  const net = createNetClient(d.server, () => account.token);
+  /** The city to ask for: a friend's link's till he's in one, then the one he was last in */
+  let city = invitedTo(window.location?.search ?? '');
+  let invited = city !== null;
+  /** What a friend's link couldn't do, said once he's out from behind the title screen */
+  let missed: string | null = null;
+  const net = createNetClient(d.server, () => account.token, () => city);
   const boards = createBoardsUi(list, (b) => net.send({ t: 'board', b }));
   const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion, (gain, from) => pvp.dead || d.sfx('step', gain, from));
   const pvp = createPvpView({
@@ -198,6 +209,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   /** Names already reported this visit */
   const reported = new Set<string>();
   let toastTimer = 0;
+  /** While the Invite button says what it did */
+  let inviteSaid = 0;
   /** `stay`: up until the next one */
   function toast(text: string, stay = false) {
     toastEl.textContent = text;
@@ -247,6 +260,9 @@ export function createMultiplayer(d: MultiplayerDeps) {
     );
     if (online()) {
       label.textContent = `${room} · ${people.length + 1}`;
+      const full = people.length + 1 >= ROOM_SIZE;
+      inviteBtn.disabled = full;
+      if (!inviteSaid) inviteBtn.textContent = full ? 'City full' : 'Invite friends';
       status.textContent = people.length ? `${room} · ${people.length} other ${people.length === 1 ? 'Degen' : 'Degens'}` : `${room} · nobody else yet`;
     }
     changed();
@@ -257,6 +273,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     root.classList.toggle('is-online', s === 'online');
     emotes.hidden = s !== 'online';
     boards.online(s === 'online');
+    inviteBtn.hidden = s !== 'online';
     if (s !== 'online') emotes.open = false;
     const out = s === 'off' || s === 'full' || s === 'error';
     joinBtn.textContent = !out ? 'Leave' : SOLO ? 'Go online' : 'Rejoin';
@@ -275,6 +292,20 @@ export function createMultiplayer(d: MultiplayerDeps) {
               ? (detail ?? 'Something went wrong')
               : 'Everyone can shoot everyone · no typing';
     changed();
+  }
+
+  /** Into a city: the one to come back to. What's said if a friend's link asked for another */
+  function arrived(name: string) {
+    const other = invited && numberOf(name) !== city ? missedLine(name) : null;
+    // (the link has done its work: a reload later is a visit like any other)
+    if (invited) {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('city');
+      window.history.replaceState(window.history.state, '', u);
+    }
+    invited = false;
+    city = numberOf(name);
+    return other;
   }
 
   function goOffline() {
@@ -321,6 +352,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         profile.setOnline(m.profile);
         account.profileChanged(m.profile);
         paintState('online');
+        missed = arrived(m.room);
         toast(`Welcome, ${m.profile.name}`);
         break;
       case 'join':
@@ -409,6 +441,35 @@ export function createMultiplayer(d: MultiplayerDeps) {
     else if (!enabled) d.online.set(true);
     // Already Online but the last try failed (a full city, an error): try again
     else join();
+  });
+  // Invite friends: a phone's own share sheet, or the link copied
+  const inviteSays = (text: string) => {
+    inviteBtn.textContent = text;
+    window.clearTimeout(inviteSaid);
+    inviteSaid = window.setTimeout(() => {
+      inviteSaid = 0;
+      paintList();
+    }, 2600);
+  };
+  inviteBtn.addEventListener('click', async () => {
+    const n = online() ? numberOf(room) : null;
+    if (!n) return;
+    const url = inviteLink(window.location, n);
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      try {
+        return await navigator.share({ title: 'The Trenches', text: 'Join me in The Trenches', url });
+      } catch (e) {
+        // (they closed it; anything else: copied instead)
+        if ((e as Error).name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      inviteSays('Link copied');
+    } catch {
+      // (no clipboard here: shown, to copy by hand)
+      window.prompt('Copy this link', url);
+    }
   });
   // Emotes and phrases
   const emoteGrid = $('[data-emote-grid]');
@@ -546,6 +607,10 @@ export function createMultiplayer(d: MultiplayerDeps) {
       if (!online()) return;
       if (net.ping) pingEl.textContent = `${net.ping} ms`;
       if (!walk.active) return;
+      if (missed && !root.classList.contains('has-start')) {
+        toast(missed);
+        missed = null;
+      }
       const pad = navigator.getGamepads?.().find((g) => g?.connected);
       const lb = !!pad?.buttons[4]?.pressed;
       if (lb && !padWas && combat.armed && !pad!.buttons[6]?.pressed) throwNade();

@@ -168,8 +168,8 @@ async function logIn(url) {
 }
 
 const WALK = 4;
-function player(url, token, S) {
-  const ws = new WebSocket(`${url.replace('http', 'ws')}/play`, { headers: { Origin: url } });
+function player(url, token, S, city) {
+  const ws = new WebSocket(`${url.replace('http', 'ws')}/play${city ? `?city=${city}` : ''}`, { headers: { Origin: url } });
   const b = { id: 0, room: '', me: null, closed: null, fixes: 0, sent: 0, got: 0, bytes: 0, snaps: [], pings: [], kills: 0, shots: 0, seen: 0, mode: 'street', stop: () => (clearInterval(beat), ws.close()) };
   let home = null;
   let at = null;
@@ -322,12 +322,23 @@ try {
   if (rooms.size > 1) throw new Error(`They were split up: ${[...rooms].join(', ')}`);
   // One more than it holds: they get a city of their own, and nobody here is put out
   if (PLAYERS === 16) {
-    const extra = player(url, await logIn(url), S);
-    for (let w = 0; w < 200 && !extra.id && !extra.closed; w++) await sleep(50);
-    extra.stop();
-    bots.pop();
-    if (!extra.id || rooms.has(extra.room)) throw new Error(`The 17th player: ${extra.closed ?? extra.room}`);
-    console.log(`The 17th player got ${extra.room}`);
+    const come = async (who, city, want) => {
+      const b = player(url, await logIn(url), S, city);
+      for (let w = 0; w < 200 && !b.id && !b.closed; w++) await sleep(50);
+      if (b.room !== want) throw new Error(`${who} should have got ${want}: ${b.closed ?? b.room}`);
+      console.log(`${who} got ${b.room}`);
+      return b;
+    };
+    const first = await come('The 17th player, by a link to the full city,', 1, 'City 2');
+    // One leaves City 1: the next would go there, but for a friend's link; a link to an empty city is as good as none
+    bots.splice(15, 1)[0].stop();
+    await sleep(500);
+    const friend = await come('A friend, by a link to City 2,', 2, 'City 2');
+    await come('Somebody by a link to an empty city', 9, 'City 1');
+    for (const b of [first, friend]) {
+      b.stop();
+      bots.splice(bots.indexOf(b), 1);
+    }
   }
   await sleep(2000);
   const all = [];

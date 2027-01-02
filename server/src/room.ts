@@ -93,6 +93,8 @@ const INPUT_STALE = 250;
 const IDLE_KICK = 90_000;
 /** The Desk takes a room silent for 60 s as empty */
 const TELL_EVERY = 20_000;
+/** The Lobby takes a city silent for two minutes as empty */
+const REPORT_EVERY = 45_000;
 /** How long telling the Desk may take, before the next telling goes without it */
 const TELL_LIMIT = 10_000;
 /** How long a join waits for the Desk, which itself waits 2 seconds at most for the records */
@@ -203,6 +205,8 @@ export class City {
   private last = 0;
   private frame = 0;
   private flushAt = 0;
+  /** When the Lobby was last told how many are here */
+  private reportedAt = 0;
   /** When the Desk was last told who is here, and the telling itself (in order) */
   private toldAt = 0;
   private telling: Promise<unknown> = Promise.resolve();
@@ -417,7 +421,11 @@ export class City {
     }
   }
 
+  get heads() {
+    return this.players.size;
+  }
   private report() {
+    this.reportedAt = Date.now();
     this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
       .report(this.name, this.players.size)
       .catch(() => {});
@@ -965,6 +973,7 @@ export class City {
     }
     if (out.length) this.broadcastRaw(JSON.stringify({ t: 'ev', e: out }));
     if (++this.frame % (LOOP_HZ / SNAP_HZ) === 0) this.snapshot(now);
+    if (now - this.reportedAt >= REPORT_EVERY) this.report();
     if (now - this.toldAt >= TELL_EVERY) this.tellDesk();
     if (now - this.flushAt > 5000) {
       this.flushAt = now;

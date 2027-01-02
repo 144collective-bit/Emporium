@@ -234,6 +234,15 @@ keep it up to date when what it describes changes.
   unreachable. It reads "On / Off" up to 900px wide; up to 420px only the
   current side shows (a tap flips it) and City / Walk are icons, so
   the mode header keeps the title.
+- **Inviting friends** (the owner's ask, 2027-01-01; `net/invite.ts`, DOM-free, `tests/invite.test.ts`): **Invite friends** in
+  the hub's Online tab, while in a city, gives a link to it, `?city=3`: a phone's share sheet, or copied ("Link copied"); "City
+  full" when it is. Anybody with the link can use it, and it still takes a wallet log-in. The page asks `/play?city=3`, and the server (`cityFor()`, index.ts)
+  asks that city itself how many are in it: with somebody there and room, in they go; full or empty, the first city
+  with room as ever, and once he's on the street he's told ("Your friend's city is full or empty · you're in City 1"). The
+  number goes from the address once he's in. From then on he asks for the city he was last in, so a dropped
+  connection comes back to the same one if it has room. A city tells the Lobby its head count every 45 seconds as well as when
+  somebody joins or leaves: before, one where nobody had come or gone for two minutes was taken as empty, and the next
+  player was sent to a full city and had to try again.
 - **A quicker way in** (2026-12-30, about 14.5 s to 12 on a machine with no
   graphics card): the city's files are named in the page's head, so they come
   beside the page's script (`scripts/preload-city.mjs`); the page asks the

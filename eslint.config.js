@@ -299,6 +299,7 @@ const DOM_FREE = [
   'server/src/desk-rules.ts',
   'src/scripts/net/boards.ts',
   'src/scripts/net/door.ts',
+  'src/scripts/net/invite.ts',
   'src/scripts/net/joining.ts',
   'src/scripts/net/solo.ts',
   'src/scripts/net/deeds.ts',

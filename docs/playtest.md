@@ -22,7 +22,7 @@ Its players, scores and boards are its own. About 45 minutes. What it's for: wha
 
 | Minutes | Do | Watch for |
 | --- | --- | --- |
-| 0-10 | Everyone gets in | Who couldn't, and on what phone or browser. All in the same city? |
+| 0-10 | Everyone gets in | Who couldn't, and on what phone or browser. All in the same city? One sends the rest a link (Menu, Online, Invite friends) |
 | 10-15 | Meet up, wave, send a phrase | Anyone missing, frozen, sliding or jumping about |
 | 15-30 | Everyone fights | Shots that should have hit, deaths that felt unfair, a gun that always wins |
 | 30-35 | Cars, bikes and a flight | Being pulled back, cars jumping, cover that doesn't stop shots |

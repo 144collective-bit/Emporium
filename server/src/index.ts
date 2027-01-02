@@ -4,7 +4,8 @@
  * - GET /health: a quick "ok" (`?city`: the next player's city opened, and the version of the game it's on, "ok 12").
  * - GET /play (WebSocket): the Lobby picks a city with room (16 players each,
  *   more cities open as they fill) and the connection is handed to that city's
- *   Room, which runs the game and talks to each player's Profile.
+ *   Room, which runs the game and talks to each player's Profile. `?city=3`, from a friend's link: that city, if
+ *   there's somebody in it and room.
  *
  * - /auth (HTTP, JSON): logging in with a wallet and its basic profile, see accounts.ts.
  * - GET /deeds/door (JSON): the deeds experiment (docs/deeds-plan.md): does a home's front door open for whoever asks?
@@ -17,6 +18,7 @@
  */
 import { doorAnswer, linksOf, pretendStands } from '../../src/scripts/net/deeds';
 import type { DoorAnswer, HomesAnswer } from '../../src/scripts/net/door';
+import { canTake, cityName, cityNumber } from '../../src/scripts/net/invite';
 import { Accounts, bearer } from './accounts';
 import { Boards } from './boards';
 import { Deeds } from './deeds';
@@ -67,6 +69,22 @@ export interface Env {
 
 const allowed = (origin: string | null, env: Env) => !!origin && env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).includes(origin);
 
+/** The city a player goes to: the one a friend's link asks for if it'll have them (the city says so itself, the Lobby may have forgotten it), or the first with room */
+async function cityFor(env: Env, asked: number | null) {
+  const lobby = env.LOBBY.get(env.LOBBY.idFromName('main'));
+  if (asked) {
+    const name = cityName(asked);
+    const n = await env.ROOMS.get(env.ROOMS.idFromName(name))
+      .heads()
+      .catch(() => 0);
+    if (canTake(n)) {
+      await lobby.take(name, n);
+      return name;
+    }
+  }
+  return lobby.assign();
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
@@ -87,7 +105,7 @@ export default {
     if (url.pathname === '/play') {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
       if (!allowed(req.headers.get('Origin'), env)) return new Response('Forbidden', { status: 403 });
-      const room = await env.LOBBY.get(env.LOBBY.idFromName('main')).assign();
+      const room = await cityFor(env, cityNumber(url.searchParams.get('city')));
       const headers = new Headers(req.headers);
       headers.set('X-Room', room);
       return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(new Request(req, { headers }));
